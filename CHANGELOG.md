@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1] - 2026-12-11
+
+### Fixed
+- Builds with any JDK 17 or newer, such as the JDK 21 on F-Droid's build server, instead of
+  requiring a JDK 17 toolchain to be installed.
+
 ## [1.0.0] - 2026-12-11
 
 First public release.
