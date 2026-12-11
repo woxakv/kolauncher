@@ -1,0 +1,422 @@
+package io.github.woxakv.koreaderlauncher.presentation.settings
+
+import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyAppearanceLookUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearancePreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundImageStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.ImportCustomFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.ResetCustomFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBoldTextUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetLabelAlignmentUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetReduceAnimationsUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.PaperInk
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBorderWidthUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetCornerRadiusUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetCardFillUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetInkUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetTextSizeUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetPaperUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetSlideBetweenPagesUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetThemeUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.StepDrawerBackgroundOpacityUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.StepHomeBackgroundOpacityUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.StepTextScaleUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import io.github.woxakv.koreaderlauncher.presentation.FakeAppearanceSettingsRepository
+import io.github.woxakv.koreaderlauncher.presentation.testApplyEinkPreset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppearanceSettingsViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(testDispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val appearanceSettings = FakeAppearanceSettingsRepository()
+    private val fonts = FakeCustomFontStore()
+    private val viewModel by lazy {
+        AppearanceSettingsViewModel(
+            appearanceSettings = appearanceSettings,
+            setTheme = SetThemeUseCase(appearanceSettings),
+            stepHomeBackgroundOpacity = StepHomeBackgroundOpacityUseCase(appearanceSettings),
+            stepDrawerBackgroundOpacity = StepDrawerBackgroundOpacityUseCase(appearanceSettings),
+            setBoldText = SetBoldTextUseCase(appearanceSettings),
+            stepTextScale = StepTextScaleUseCase(appearanceSettings),
+            setLabelAlignment = SetLabelAlignmentUseCase(appearanceSettings),
+            setReduceAnimations = SetReduceAnimationsUseCase(appearanceSettings),
+            setSlideBetweenPages = SetSlideBetweenPagesUseCase(appearanceSettings),
+            setPaper = SetPaperUseCase(appearanceSettings),
+            setInk = SetInkUseCase(appearanceSettings),
+            setCardFill = SetCardFillUseCase(appearanceSettings),
+            setCornerRadius = SetCornerRadiusUseCase(appearanceSettings),
+            setTextSize = SetTextSizeUseCase(appearanceSettings),
+            setBorderWidth = SetBorderWidthUseCase(appearanceSettings),
+            importCustomFont = ImportCustomFontUseCase(appearanceSettings, fonts),
+            resetCustomFont = ResetCustomFontUseCase(appearanceSettings, fonts),
+            applyEinkPreset = testApplyEinkPreset(appearanceSettings),
+            importBackgroundImage = ImportBackgroundImageUseCase(appearanceSettings, noImages),
+            removeBackgroundImage = RemoveBackgroundImageUseCase(appearanceSettings, noImages),
+            applyLook = ApplyAppearanceLookUseCase(appearanceSettings),
+            setShadow = io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase(appearanceSettings),
+            saveCurrentLook = io.github.woxakv.koreaderlauncher.domain.appearance.SaveCurrentLookUseCase(appearanceSettings),
+            deleteSavedPreset = io.github.woxakv.koreaderlauncher.domain.appearance.DeleteSavedPresetUseCase(appearanceSettings),
+        )
+    }
+
+    private fun TestScope.observe() {
+        backgroundScope.launch { viewModel.appearance.collect {} }
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `applying a preset can be undone`() = runTest {
+        observe()
+        viewModel.onApplyPreset(AppearancePreset.SOFT)
+        advanceUntilIdle()
+        assertEquals(AppearancePreset.SOFT, AppearancePreset.matching(viewModel.appearance.value))
+
+        viewModel.onUndoPreset()
+        advanceUntilIdle()
+        assertEquals(null, AppearancePreset.matching(viewModel.appearance.value))
+        assertEquals(8, viewModel.appearance.value.cornerRadiusDp)
+    }
+
+    @Test
+    fun `a saved look can be applied again and deleted`() = runTest {
+        observe()
+        viewModel.onApplyPreset(AppearancePreset.SOFT)
+        viewModel.onShadowStep(1)
+        advanceUntilIdle()
+        viewModel.onSaveCurrentLook("Mine")
+        advanceUntilIdle()
+        val saved = viewModel.appearance.value.savedPresets.single()
+        assertEquals("Mine", saved.name)
+        assertEquals(5, saved.look.shadowDp)
+
+        viewModel.onApplyPreset(AppearancePreset.EINK)
+        advanceUntilIdle()
+        assertEquals(0, viewModel.appearance.value.shadowDp)
+        viewModel.onApplySavedPreset(saved)
+        advanceUntilIdle()
+        assertEquals(5, viewModel.appearance.value.shadowDp)
+
+        viewModel.onDeleteSavedPreset(saved.id)
+        advanceUntilIdle()
+        assertEquals(emptyList<Any>(), viewModel.appearance.value.savedPresets)
+    }
+
+    @Test
+    fun `the theme choice is stored`() = runTest {
+        observe()
+        assertEquals(ThemeMode.LIGHT, viewModel.appearance.value.theme)
+
+        viewModel.onThemeSelected(ThemeMode.DARK)
+        advanceUntilIdle()
+        assertEquals(ThemeMode.DARK, appearanceSettings.appearance.value.theme)
+        assertEquals(ThemeMode.DARK, viewModel.appearance.value.theme)
+
+        viewModel.onThemeSelected(ThemeMode.FOLLOW_SYSTEM)
+        advanceUntilIdle()
+        assertEquals(ThemeMode.FOLLOW_SYSTEM, appearanceSettings.appearance.value.theme)
+    }
+
+    @Test
+    fun `background opacity steps by ten percent between see-through and solid`() = runTest {
+        observe()
+        assertEquals(100, viewModel.appearance.value.homeBackgroundOpacity)
+
+        viewModel.onHomeBackgroundOpacityStep(-3)
+        advanceUntilIdle()
+        assertEquals(70, appearanceSettings.appearance.value.homeBackgroundOpacity)
+
+        viewModel.onHomeBackgroundOpacityStep(-20)
+        advanceUntilIdle()
+        assertEquals(0, appearanceSettings.appearance.value.homeBackgroundOpacity)
+
+        viewModel.onHomeBackgroundOpacityStep(+20)
+        advanceUntilIdle()
+        assertEquals(100, appearanceSettings.appearance.value.homeBackgroundOpacity)
+    }
+
+    @Test
+    fun `bold text is stored`() = runTest {
+        viewModel.onBoldTextChange(true)
+        advanceUntilIdle()
+        assertTrue(appearanceSettings.appearance.value.boldText)
+
+        viewModel.onBoldTextChange(false)
+        advanceUntilIdle()
+        assertFalse(appearanceSettings.appearance.value.boldText)
+    }
+
+    @Test
+    fun `text size steps by a tenth within range`() = runTest {
+        viewModel.onTextScaleStep(+2)
+        advanceUntilIdle()
+        assertEquals(1.2f, appearanceSettings.appearance.value.textScale)
+
+        repeat(20) { viewModel.onTextScaleStep(-1); advanceUntilIdle() }
+        assertEquals(AppearanceSettings.MIN_TEXT_SCALE, appearanceSettings.appearance.value.textScale)
+    }
+
+    @Test
+    fun `label alignment is stored`() = runTest {
+        viewModel.onLabelAlignmentSelected(HorizontalAlignment.CENTER)
+        advanceUntilIdle()
+        assertEquals(HorizontalAlignment.CENTER, appearanceSettings.appearance.value.labelAlignment)
+    }
+
+    @Test
+    fun `reduce animations is stored`() = runTest {
+        viewModel.onReduceAnimationsChange(true)
+        advanceUntilIdle()
+        assertTrue(appearanceSettings.appearance.value.reduceAnimations)
+    }
+
+    @Test
+    fun `slide between pages is stored and leaves reduce animations alone`() = runTest {
+        viewModel.onReduceAnimationsChange(true)
+        viewModel.onSlideBetweenPagesChange(true)
+        advanceUntilIdle()
+        assertTrue(appearanceSettings.appearance.value.slideBetweenPages)
+        assertTrue(appearanceSettings.appearance.value.reduceAnimations)
+    }
+
+    @Test
+    fun `paper and ink are stored per theme and can be reset`() = runTest {
+        viewModel.onPaperChange(dark = false, color = 0xF4ECD8)
+        viewModel.onInkChange(dark = true, color = 0xE8E8E8)
+        advanceUntilIdle()
+        assertEquals(0xF4ECD8, appearanceSettings.appearance.value.lightPaper)
+        assertEquals(0xE8E8E8, appearanceSettings.appearance.value.darkInk)
+        assertEquals(null, appearanceSettings.appearance.value.darkPaper)
+
+        viewModel.onPaperChange(dark = false, color = null)
+        advanceUntilIdle()
+        assertEquals(null, appearanceSettings.appearance.value.lightPaper)
+    }
+
+    @Test
+    fun `card fill is stored per theme and can be reset to paper`() = runTest {
+        viewModel.onCardFillChange(dark = false, color = 0xEFE8D2)
+        advanceUntilIdle()
+        assertEquals(0xEFE8D2, appearanceSettings.appearance.value.lightCardFill)
+        assertEquals(null, appearanceSettings.appearance.value.darkCardFill)
+
+        viewModel.onCardFillChange(dark = false, color = null)
+        advanceUntilIdle()
+        assertEquals(null, appearanceSettings.appearance.value.lightCardFill)
+    }
+
+    @Test
+    fun `fixing the card contrast makes the ink read on the card and on the paper`() = runTest {
+        viewModel.onCardFillChange(dark = false, color = 0xD8C9A3)
+        viewModel.onInkChange(dark = false, color = 0x888888)
+        advanceUntilIdle()
+
+        viewModel.onFixCardContrast(dark = false)
+        advanceUntilIdle()
+
+        val s = appearanceSettings.appearance.value
+        assertTrue(PaperInk.isReadable(0xD8C9A3, s.lightInk!!))
+        assertTrue(PaperInk.isReadable(0xFFFFFF, s.lightInk!!))
+    }
+
+    @Test
+    fun `fixing the contrast moves only the ink until it reads`() = runTest {
+        viewModel.onInkChange(dark = false, color = 0xBBBBBB)
+        advanceUntilIdle()
+
+        viewModel.onFixContrast(dark = false)
+        advanceUntilIdle()
+
+        val settings = appearanceSettings.appearance.value
+        assertTrue(PaperInk.isReadable(0xFFFFFF, settings.lightInk!!))
+        assertEquals(null, settings.lightPaper)
+    }
+
+    @Test
+    fun `corner radius and border width step within their ranges`() = runTest {
+        viewModel.onCornerRadiusStep(+4)
+        viewModel.onBorderWidthStep(+1)
+        advanceUntilIdle()
+        assertEquals(12, appearanceSettings.appearance.value.cornerRadiusDp)
+        assertEquals(2, appearanceSettings.appearance.value.borderWidthDp)
+
+        repeat(40) { viewModel.onCornerRadiusStep(+1); viewModel.onBorderWidthStep(-1); advanceUntilIdle() }
+        assertEquals(AppearanceSettings.MAX_CORNER_RADIUS, appearanceSettings.appearance.value.cornerRadiusDp)
+        assertEquals(AppearanceSettings.MIN_BORDER_WIDTH, appearanceSettings.appearance.value.borderWidthDp)
+    }
+
+    @Test
+    fun `each text role steps on its own within 14 to 40 sp`() = runTest {
+        viewModel.onTextSizeStep(TextRole.SCREEN_TITLE, +4)
+        viewModel.onTextSizeStep(TextRole.CAPTION, -5)
+        advanceUntilIdle()
+        val sizes = appearanceSettings.appearance.value.textSizes
+        assertEquals(32, sizes.screenTitle)
+        assertEquals(14, sizes.caption)
+        assertEquals(18, sizes.body)
+
+        repeat(40) { viewModel.onTextSizeStep(TextRole.BODY, +1); advanceUntilIdle() }
+        assertEquals(40, appearanceSettings.appearance.value.textSizes.body)
+    }
+
+    @Test
+    fun `resetting the design tokens restores 8dp corners and a 1dp border`() = runTest {
+        viewModel.onCornerRadiusStep(+10)
+        viewModel.onBorderWidthStep(+3)
+        advanceUntilIdle()
+
+        viewModel.onTextSizeStep(TextRole.BODY, +6)
+        advanceUntilIdle()
+
+        viewModel.onResetDesignTokens()
+        advanceUntilIdle()
+
+        assertEquals(TextSizes(), appearanceSettings.appearance.value.textSizes)
+        assertEquals(8, appearanceSettings.appearance.value.cornerRadiusDp)
+        assertEquals(1, appearanceSettings.appearance.value.borderWidthDp)
+    }
+
+    @Test
+    fun `a picked font is copied into app storage and remembered by name`() = runTest {
+        fonts.nextImport = "Literata.ttf"
+
+        viewModel.onFontPicked("content://fonts/literata")
+        advanceUntilIdle()
+
+        assertEquals(listOf("content://fonts/literata"), fonts.imported)
+        assertEquals("Literata.ttf", appearanceSettings.appearance.value.customFontName)
+        assertFalse(viewModel.fontRejected.value)
+    }
+
+    @Test
+    fun `a file that is not a font is rejected and the current font kept`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(customFontName = "Literata.ttf")
+        fonts.nextImport = null
+
+        viewModel.onFontPicked("content://docs/notes.pdf")
+        advanceUntilIdle()
+
+        assertEquals("Literata.ttf", appearanceSettings.appearance.value.customFontName)
+        assertTrue(viewModel.fontRejected.value)
+    }
+
+    @Test
+    fun `resetting the font deletes the copy and goes back to the system font`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(customFontName = "Literata.ttf")
+
+        viewModel.onResetFont()
+        advanceUntilIdle()
+
+        assertTrue(fonts.cleared)
+        assertNull(appearanceSettings.appearance.value.customFontName)
+    }
+
+    @Test
+    fun `Apply E-ink preset sets its four settings and keeps the rest`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(
+            theme = ThemeMode.DARK,
+            homeBackgroundOpacity = 30,
+            drawerBackgroundOpacity = 20,
+            customFontName = "Literata.ttf",
+            textScale = 1.3f,
+            labelAlignment = HorizontalAlignment.END,
+        )
+
+        viewModel.onApplyEinkPreset()
+        advanceUntilIdle()
+
+        assertEquals(
+            AppearanceSettings(
+                theme = ThemeMode.LIGHT,
+                homeBackgroundOpacity = 100,
+                drawerBackgroundOpacity = 100,
+                customFontName = "Literata.ttf",
+                boldText = true,
+                textScale = 1.3f,
+                labelAlignment = HorizontalAlignment.END,
+                reduceAnimations = true,
+            ),
+            appearanceSettings.appearance.value,
+        )
+    }
+
+    @Test
+    fun `the Home and App drawer opacities step on their own`() = runTest {
+        viewModel.onHomeBackgroundOpacityStep(-3)
+        viewModel.onDrawerBackgroundOpacityStep(-6)
+        advanceUntilIdle()
+
+        assertEquals(70, appearanceSettings.appearance.value.homeBackgroundOpacity)
+        assertEquals(40, appearanceSettings.appearance.value.drawerBackgroundOpacity)
+    }
+
+    @Test
+    fun `every setting the E-ink preset wrote can be changed afterwards`() = runTest {
+        viewModel.onApplyEinkPreset()
+        advanceUntilIdle()
+
+        viewModel.onThemeSelected(ThemeMode.DARK)
+        viewModel.onHomeBackgroundOpacityStep(-5)
+        viewModel.onBoldTextChange(false)
+        viewModel.onReduceAnimationsChange(false)
+        advanceUntilIdle()
+
+        val appearance = appearanceSettings.appearance.value
+        assertEquals(ThemeMode.DARK, appearance.theme)
+        assertEquals(50, appearance.homeBackgroundOpacity)
+        assertFalse(appearance.boldText)
+        assertFalse(appearance.reduceAnimations)
+    }
+}
+
+private class FakeCustomFontStore : CustomFontStore {
+    var nextImport: String? = null
+    val imported = mutableListOf<String>()
+    var cleared = false
+
+    override suspend fun import(uri: String): String? {
+        imported += uri
+        return nextImport
+    }
+
+    override suspend fun clear() {
+        cleared = true
+    }
+
+    override suspend fun storedFontFile(): java.io.File? = null
+}
+
+private val noImages = object : BackgroundImageStore {
+    override suspend fun import(uri: String): String? = null
+    override suspend fun clear() {}
+    override suspend fun file(name: String): java.io.File? = null
+}

@@ -1,0 +1,171 @@
+package io.github.woxakv.koreaderlauncher.data.repository
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent
+import io.github.woxakv.koreaderlauncher.domain.page.GridSettings
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class AppearanceSettingsRepositoryImplTest {
+
+    private val dataStore = File.createTempFile("appearance_settings_test", ".preferences_pb")
+        .apply { deleteOnExit() }
+        .let { file -> PreferenceDataStoreFactory.create(produceFile = { file }) }
+    private val repository = AppearanceSettingsRepositoryImpl(dataStore)
+
+    @Test
+    fun `the single opacity stored by an earlier version starts both new ones`() = runTest {
+        dataStore.edit { it[intPreferencesKey("appearance_background_opacity")] = 40 }
+
+        val appearance = repository.appearance.first()
+        assertEquals(40, appearance.homeBackgroundOpacity)
+        assertEquals(40, appearance.drawerBackgroundOpacity)
+
+        repository.setHomeBackgroundOpacity(90)
+        val after = repository.appearance.first()
+        assertEquals(90, after.homeBackgroundOpacity)
+        assertEquals(40, after.drawerBackgroundOpacity)
+    }
+
+    @Test
+    fun `appearance defaults to light, solid, system font, regular weight and normal size`() = runTest {
+        val appearance = repository.appearance.first()
+
+        assertEquals(ThemeMode.LIGHT, appearance.theme)
+        assertEquals(100, appearance.homeBackgroundOpacity)
+        assertEquals(100, appearance.drawerBackgroundOpacity)
+        assertNull(appearance.customFontName)
+        assertEquals(false, appearance.boldText)
+        assertEquals(1f, appearance.textScale)
+        assertEquals(HorizontalAlignment.START, appearance.labelAlignment)
+        assertEquals(false, appearance.reduceAnimations)
+        assertEquals(false, appearance.slideBetweenPages)
+        assertEquals(null, appearance.lightPaper)
+        assertEquals(null, appearance.darkInk)
+        assertEquals(null, appearance.lightCardFill)
+        assertEquals(TextSizes(), appearance.textSizes)
+        assertEquals(8, appearance.cornerRadiusDp)
+        assertEquals(1, appearance.borderWidthDp)
+    }
+
+    @Test
+    fun `each appearance setting persists on its own`() = runTest {
+        repository.setThemeMode(ThemeMode.DARK)
+        repository.setHomeBackgroundOpacity(40)
+        repository.setDrawerBackgroundOpacity(70)
+        repository.setCustomFontName("Literata.ttf")
+        repository.setBoldText(true)
+        repository.setTextScale(1.3f)
+        repository.setLabelAlignment(HorizontalAlignment.END)
+        repository.setReduceAnimations(true)
+        repository.setSlideBetweenPages(true)
+        repository.setPaper(dark = false, 0xF4ECD8)
+        repository.setInk(dark = true, 0xE8E8E8)
+        repository.setCardFill(dark = false, 0xEFE8D2)
+        repository.setTextSize(TextRole.BODY, 22)
+        repository.setTextSize(TextRole.CAPTION, 3)
+        repository.setCornerRadius(16)
+        repository.setBorderWidth(99)
+
+        assertEquals(
+            AppearanceSettings(
+                theme = ThemeMode.DARK,
+                homeBackgroundOpacity = 40,
+                drawerBackgroundOpacity = 70,
+                customFontName = "Literata.ttf",
+                boldText = true,
+                textScale = 1.3f,
+                labelAlignment = HorizontalAlignment.END,
+                reduceAnimations = true,
+                slideBetweenPages = true,
+                lightPaper = 0xF4ECD8,
+                darkInk = 0xE8E8E8,
+                lightCardFill = 0xEFE8D2,
+                textSizes = TextSizes(body = 22, caption = 14),
+                cornerRadiusDp = 16,
+                borderWidthDp = 4,
+            ),
+            repository.appearance.first(),
+        )
+
+        repository.setCustomFontName(null)
+        repository.setThemeMode(ThemeMode.FOLLOW_SYSTEM)
+        val after = repository.appearance.first()
+        assertNull(after.customFontName)
+        assertEquals(ThemeMode.FOLLOW_SYSTEM, after.theme)
+        assertEquals(40, after.homeBackgroundOpacity)
+        assertEquals(70, after.drawerBackgroundOpacity)
+        assertEquals(true, after.boldText)
+    }
+
+    @Test
+    fun `opacity and text scale stay within range`() = runTest {
+        repository.setHomeBackgroundOpacity(150)
+        repository.setDrawerBackgroundOpacity(150)
+        repository.setTextScale(9f)
+        assertEquals(100, repository.appearance.first().homeBackgroundOpacity)
+        assertEquals(100, repository.appearance.first().drawerBackgroundOpacity)
+        assertEquals(AppearanceSettings.MAX_TEXT_SCALE, repository.appearance.first().textScale)
+
+        repository.setHomeBackgroundOpacity(-5)
+        repository.setDrawerBackgroundOpacity(-5)
+        repository.setTextScale(0.1f)
+        assertEquals(0, repository.appearance.first().homeBackgroundOpacity)
+        assertEquals(0, repository.appearance.first().drawerBackgroundOpacity)
+        assertEquals(AppearanceSettings.MIN_TEXT_SCALE, repository.appearance.first().textScale)
+    }
+
+    @Test
+    fun `the Accent is Off with no colour until set`() = runTest {
+        val appearance = repository.appearance.first()
+
+        assertEquals(AccentMode.OFF, appearance.accentMode)
+        assertNull(appearance.accentColor)
+    }
+
+    @Test
+    fun `the Accent mode and custom colour persist, and the colour can be cleared`() = runTest {
+        repository.setAccentMode(AccentMode.CUSTOM)
+        repository.setAccentColor(0x1A73E8)
+
+        val set = repository.appearance.first()
+        assertEquals(AccentMode.CUSTOM, set.accentMode)
+        assertEquals(0x1A73E8, set.accentColor)
+
+        repository.setAccentColor(null)
+        assertNull(repository.appearance.first().accentColor)
+    }
+
+    @Test
+    fun `an unknown stored Accent mode reads as Off`() = runTest {
+        dataStore.edit { it[stringPreferencesKey("appearance_accent_mode")] = "RAINBOW" }
+
+        assertEquals(AccentMode.OFF, repository.appearance.first().accentMode)
+    }
+
+    @Test
+    fun `the widget accent is none until synced, then keeps both themes and can be cleared`() = runTest {
+        assertEquals(WidgetAccent.NONE, repository.appearance.first().widgetAccent)
+
+        repository.setWidgetAccent(WidgetAccent(0x0B57D0, 0xA8C7FA))
+        assertEquals(WidgetAccent(0x0B57D0, 0xA8C7FA), repository.appearance.first().widgetAccent)
+
+        repository.setWidgetAccent(WidgetAccent.NONE)
+        assertEquals(WidgetAccent.NONE, repository.appearance.first().widgetAccent)
+    }
+}

@@ -1,0 +1,204 @@
+package io.github.woxakv.koreaderlauncher.data.repository
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
+import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
+import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Stored in the app's shared DataStore<Preferences>, one key per setting. Enums are stored by name;
+ * an unknown name (from a later version) falls back to the default.
+ */
+@Singleton
+class AppearanceSettingsRepositoryImpl @Inject constructor(
+    private val dataStore: DataStore<Preferences>,
+) : AppearanceSettingsRepository {
+
+    private val themeModeKey = stringPreferencesKey("appearance_theme")
+    // The single opacity of earlier versions: still read as the starting value of both new ones.
+    private val legacyBackgroundOpacityKey = intPreferencesKey("appearance_background_opacity")
+    private val homeBackgroundOpacityKey = intPreferencesKey("appearance_home_background_opacity")
+    private val drawerBackgroundOpacityKey = intPreferencesKey("appearance_drawer_background_opacity")
+    private val customFontNameKey = stringPreferencesKey("appearance_custom_font_name")
+    private val backgroundImageKey = stringPreferencesKey("appearance_background_image")
+    private val boldTextKey = booleanPreferencesKey("appearance_bold_text")
+    private val textScaleKey = floatPreferencesKey("appearance_text_scale")
+    private val labelAlignmentKey = stringPreferencesKey("appearance_label_alignment")
+    private val reduceAnimationsKey = booleanPreferencesKey("appearance_reduce_animations")
+    private val slideBetweenPagesKey = booleanPreferencesKey("appearance_slide_between_pages")
+    private fun textSizeKey(role: TextRole) = intPreferencesKey("appearance_text_size_${role.name.lowercase()}_sp")
+    private val cornerRadiusKey = intPreferencesKey("appearance_corner_radius_dp")
+    private val borderWidthKey = intPreferencesKey("appearance_border_width_dp")
+    private val shadowKey = intPreferencesKey("appearance_shadow_dp")
+    private val savedPresetsKey = stringPreferencesKey("appearance_saved_presets")
+    private val lightPaperKey = intPreferencesKey("appearance_light_paper")
+    private val lightInkKey = intPreferencesKey("appearance_light_ink")
+    private val darkPaperKey = intPreferencesKey("appearance_dark_paper")
+    private val darkInkKey = intPreferencesKey("appearance_dark_ink")
+    private val lightCardFillKey = intPreferencesKey("appearance_light_card_fill")
+    private val darkCardFillKey = intPreferencesKey("appearance_dark_card_fill")
+    private val accentModeKey = stringPreferencesKey("appearance_accent_mode")
+    private val accentColorKey = intPreferencesKey("appearance_accent_color")
+    private val widgetAccentLightKey = intPreferencesKey("appearance_widget_accent_light")
+    private val widgetAccentDarkKey = intPreferencesKey("appearance_widget_accent_dark")
+
+    override val appearance: Flow<AppearanceSettings> = dataStore.data
+        .map { prefs ->
+            val defaults = AppearanceSettings()
+            AppearanceSettings(
+                theme = enumOrNull<ThemeMode>(prefs[themeModeKey]) ?: defaults.theme,
+                homeBackgroundOpacity = AppearanceSettings.coerceOpacity(
+                    prefs[homeBackgroundOpacityKey] ?: prefs[legacyBackgroundOpacityKey]
+                        ?: defaults.homeBackgroundOpacity,
+                ),
+                drawerBackgroundOpacity = AppearanceSettings.coerceOpacity(
+                    prefs[drawerBackgroundOpacityKey] ?: prefs[legacyBackgroundOpacityKey]
+                        ?: defaults.drawerBackgroundOpacity,
+                ),
+                customFontName = prefs[customFontNameKey],
+                backgroundImage = prefs[backgroundImageKey],
+                boldText = prefs[boldTextKey] ?: defaults.boldText,
+                textScale = AppearanceSettings.coerceTextScale(prefs[textScaleKey] ?: defaults.textScale),
+                labelAlignment = enumOrNull<HorizontalAlignment>(prefs[labelAlignmentKey])
+                    ?: defaults.labelAlignment,
+                reduceAnimations = prefs[reduceAnimationsKey] ?: defaults.reduceAnimations,
+                slideBetweenPages = prefs[slideBetweenPagesKey] ?: defaults.slideBetweenPages,
+                lightPaper = prefs[lightPaperKey],
+                lightInk = prefs[lightInkKey],
+                darkPaper = prefs[darkPaperKey],
+                darkInk = prefs[darkInkKey],
+                lightCardFill = prefs[lightCardFillKey],
+                darkCardFill = prefs[darkCardFillKey],
+                textSizes = TextRole.entries.fold(TextSizes()) { sizes, role ->
+                    sizes.with(role, prefs[textSizeKey(role)] ?: role.defaultSp)
+                },
+                cornerRadiusDp = AppearanceSettings.coerceCornerRadius(prefs[cornerRadiusKey] ?: defaults.cornerRadiusDp),
+                borderWidthDp = AppearanceSettings.coerceBorderWidth(prefs[borderWidthKey] ?: defaults.borderWidthDp),
+                shadowDp = AppearanceSettings.coerceShadow(prefs[shadowKey] ?: defaults.shadowDp),
+                savedPresets = decodeSavedPresets(prefs[savedPresetsKey]),
+                accentMode = enumOrNull<AccentMode>(prefs[accentModeKey]) ?: defaults.accentMode,
+                accentColor = prefs[accentColorKey],
+                widgetAccent = WidgetAccent(prefs[widgetAccentLightKey], prefs[widgetAccentDarkKey]),
+            )
+        }
+        .distinctUntilChanged()
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { it[themeModeKey] = mode.name }
+    }
+
+    override suspend fun setHomeBackgroundOpacity(percent: Int) {
+        dataStore.edit { it[homeBackgroundOpacityKey] = AppearanceSettings.coerceOpacity(percent) }
+    }
+
+    override suspend fun setDrawerBackgroundOpacity(percent: Int) {
+        dataStore.edit { it[drawerBackgroundOpacityKey] = AppearanceSettings.coerceOpacity(percent) }
+    }
+
+    override suspend fun setCustomFontName(name: String?) {
+        dataStore.edit { if (name == null) it.remove(customFontNameKey) else it[customFontNameKey] = name }
+    }
+
+    override suspend fun setBackgroundImage(name: String?) {
+        dataStore.edit { if (name == null) it.remove(backgroundImageKey) else it[backgroundImageKey] = name }
+    }
+
+    override suspend fun setBoldText(enabled: Boolean) {
+        dataStore.edit { it[boldTextKey] = enabled }
+    }
+
+    override suspend fun setTextScale(scale: Float) {
+        dataStore.edit { it[textScaleKey] = AppearanceSettings.coerceTextScale(scale) }
+    }
+
+    override suspend fun setLabelAlignment(alignment: HorizontalAlignment) {
+        dataStore.edit { it[labelAlignmentKey] = alignment.name }
+    }
+
+    override suspend fun setReduceAnimations(enabled: Boolean) {
+        dataStore.edit { it[reduceAnimationsKey] = enabled }
+    }
+
+    override suspend fun setTextSize(role: TextRole, sp: Int) {
+        dataStore.edit { it[textSizeKey(role)] = TextSizes().with(role, sp)[role] }
+    }
+
+    override suspend fun setCornerRadius(dp: Int) {
+        dataStore.edit { it[cornerRadiusKey] = AppearanceSettings.coerceCornerRadius(dp) }
+    }
+
+    override suspend fun setBorderWidth(dp: Int) {
+        dataStore.edit { it[borderWidthKey] = AppearanceSettings.coerceBorderWidth(dp) }
+    }
+
+    override suspend fun setShadow(dp: Int) {
+        dataStore.edit { it[shadowKey] = AppearanceSettings.coerceShadow(dp) }
+    }
+
+    override suspend fun setSavedPresets(presets: List<SavedPreset>) {
+        dataStore.edit { it[savedPresetsKey] = encodeSavedPresets(presets) }
+    }
+
+    override suspend fun setPaper(dark: Boolean, color: Int?) {
+        dataStore.edit { it.setColour(if (dark) darkPaperKey else lightPaperKey, color) }
+    }
+
+    override suspend fun setCardFill(dark: Boolean, color: Int?) {
+        dataStore.edit { it.setColour(if (dark) darkCardFillKey else lightCardFillKey, color) }
+    }
+
+    override suspend fun setInk(dark: Boolean, color: Int?) {
+        dataStore.edit { it.setColour(if (dark) darkInkKey else lightInkKey, color) }
+    }
+
+    private fun MutablePreferences.setColour(key: Preferences.Key<Int>, color: Int?) {
+        if (color == null) remove(key) else this[key] = color and 0xFFFFFF
+    }
+
+    override suspend fun setSlideBetweenPages(enabled: Boolean) {
+        dataStore.edit { it[slideBetweenPagesKey] = enabled }
+    }
+
+    override suspend fun setAccentMode(mode: AccentMode) {
+        dataStore.edit { it[accentModeKey] = mode.name }
+    }
+
+    override suspend fun setAccentColor(color: Int?) {
+        dataStore.edit { if (color == null) it.remove(accentColorKey) else it[accentColorKey] = color and 0xFFFFFF }
+    }
+
+    override suspend fun setWidgetAccent(accent: WidgetAccent) {
+        dataStore.edit {
+            it.setOrRemove(widgetAccentLightKey, accent.light?.and(0xFFFFFF))
+            it.setOrRemove(widgetAccentDarkKey, accent.dark?.and(0xFFFFFF))
+        }
+    }
+
+    private fun androidx.datastore.preferences.core.MutablePreferences.setOrRemove(
+        key: androidx.datastore.preferences.core.Preferences.Key<Int>,
+        value: Int?,
+    ) {
+        if (value == null) remove(key) else this[key] = value
+    }
+
+    private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? =
+        name?.let { stored -> enumValues<E>().firstOrNull { it.name == stored } }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sized for the default layout: four covers side by side, each with a title under it.
+     widgetFeatures is Android 9+; older launchers always open the configuration screen on add. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="io.github.woxakv.koreaderlauncher.app.widget.BookshelfConfigureActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    tools:targetApi="28"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewImage="@drawable/preview_bookshelf"
+    android:minWidth="300dp"
+    android:minHeight="140dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_bookshelf_description" />

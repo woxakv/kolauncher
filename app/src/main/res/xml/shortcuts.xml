@@ -1,0 +1,13 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continue_reading"
+        android:enabled="true"
+        android:icon="@drawable/ic_continue_reading"
+        android:shortcutShortLabel="@string/shortcut_continue_reading_short"
+        android:shortcutLongLabel="@string/shortcut_continue_reading_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.woxakv.koreaderlauncher"
+            android:targetClass="io.github.woxakv.koreaderlauncher.app.ContinueReadingActivity" />
+    </shortcut>
+</shortcuts>

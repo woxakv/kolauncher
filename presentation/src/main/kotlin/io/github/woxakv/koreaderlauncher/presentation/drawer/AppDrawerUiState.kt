@@ -1,0 +1,69 @@
+package io.github.woxakv.koreaderlauncher.presentation.drawer
+
+import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.InstalledApp
+import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
+import io.github.woxakv.koreaderlauncher.domain.apps.UserProfile
+import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
+import io.github.woxakv.koreaderlauncher.domain.shortcuts.PinnedShortcut
+
+/** The app's own screens that appear in the drawer alongside installed apps. */
+enum class DrawerScreen(val label: String) {
+    STATS("Reading stats"),
+    VOCABULARY("Vocabulary"),
+}
+
+/** One row of the app drawer. */
+sealed interface DrawerEntry {
+    val label: String
+    val profile: ProfileType
+
+    data class App(val app: InstalledApp) : DrawerEntry {
+        override val label: String get() = app.label
+        override val profile: ProfileType get() = app.profile
+    }
+
+    /** A shortcut another app pinned to the launcher, listed with its profile's apps. */
+    data class Shortcut(val shortcut: PinnedShortcut) : DrawerEntry {
+        override val label: String get() = shortcut.label
+        override val profile: ProfileType get() = shortcut.profile
+    }
+
+    /** The app's own screens belong with the personal apps. */
+    data class Screen(val screen: DrawerScreen) : DrawerEntry {
+        override val label: String get() = screen.label
+        override val profile: ProfileType get() = ProfileType.PERSONAL
+    }
+}
+
+/**
+ * The drawer rows of one profile. [profile] is null if the system didn't
+ * report it; otherwise its pause (work) or lock (Private Space) state.
+ */
+data class DrawerSection(
+    val type: ProfileType,
+    val profile: UserProfile?,
+    val entries: List<DrawerEntry>,
+)
+
+data class AppDrawerUiState(
+    val query: String = "",
+    /** The profiles that have a tab, in order; empty (no tab row) with a single profile. */
+    val tabs: List<ProfileType> = emptyList(),
+    val selectedTab: ProfileType = ProfileType.PERSONAL,
+    val sections: List<DrawerSection> = emptyList(),
+    val autoOpenKeyboard: Boolean = false,
+    /** Where the list sits down the screen. */
+    val verticalAlignment: VerticalAlignment = VerticalAlignment.TOP,
+    val icons: IconPosition = IconPosition.OFF,
+) {
+    /** Every row in display order, across sections. */
+    val entries: List<DrawerEntry> get() = sections.flatMap { it.entries }
+}
+
+sealed interface AppDrawerEvent {
+    /** An app was launched: leave the drawer so Home returns to the Page. */
+    data object Close : AppDrawerEvent
+
+    data class OpenScreen(val screen: DrawerScreen) : AppDrawerEvent
+}

@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">KoLauncher</string>
+    <string name="shortcut_continue_reading_short">Continue</string>
+    <string name="shortcut_continue_reading_long">Continue reading</string>
+    <string name="tile_continue_reading_label">Continue reading</string>
+    <string name="widget_stats_label">Reading Stats</string>
+    <string name="widget_stats_description">Daily reading stats at a glance (needs the KOReader folder)</string>
+    <string name="widget_calendar_grid_graph_label">Reading Activity</string>
+    <string name="widget_calendar_grid_graph_description">Your reading activity over the last 3 months (needs the KOReader folder)</string>
+    <string name="widget_currently_reading_label">KOReader - Current book</string>
+    <string name="widget_currently_reading_description">The book you\'re currently reading in KOReader (needs the KOReader folder)</string>
+    <string name="widget_bookshelf_label">KOReader - Bookshelf</string>
+    <string name="widget_bookshelf_description">Covers of the books you opened or added last (needs the KOReader folder)</string>
+    <string name="lock_accessibility_label">KoLauncher double-tap lock</string>
+    <string name="lock_accessibility_description">Lets a double-tap on the KoLauncher home screen turn the screen off. It reads nothing on screen and does nothing else.</string>
+    <string name="lock_device_admin_label">KoLauncher double-tap lock</string>
+    <string name="lock_device_admin_description">Lets a double-tap on the home screen lock the device.</string>
+    <string name="widget_next_in_series_label">KOReader - Next in series</string>
+    <string name="widget_next_in_series_description">The book to read now in a series (needs the KOReader folder)</string>
+    <string name="widget_word_of_the_day_label">KOReader - Word of the day</string>
+    <string name="widget_word_of_the_day_description">A word from your KOReader vocabulary, changing daily (needs the KOReader folder)</string>
+    <string name="widget_highlight_of_the_day_label">KOReader - Highlight of the day</string>
+    <string name="widget_highlight_of_the_day_description">A passage you highlighted in KOReader, changing daily (needs the KOReader folder)</string>
+    <string name="widget_highlight_of_the_day_preview_text">It is a truth universally acknowledged.</string>
+    <string name="widget_word_of_the_day_preview_word">serendipity</string>
+    <string name="widget_word_of_the_day_preview_definition">The luck of finding something good without looking for it.</string>
+</resources>

@@ -1,0 +1,289 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Only for the receive-a-book page on the local network (Library > Receive); the app makes no outgoing connections. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+        Required for Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Config screen's
+        "Allow background refresh" row - see BatteryOptimization.kt). Without this, AOSP's
+        RequestIgnoreBatteryOptimizations activity checks the caller for this permission on
+        entry and silently finishes() with no dialog and no error if it's missing - confirmed
+        by on-device testing (Palma 2, serial c9a2dd38): the button appeared to do nothing.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Lets the app drawer ask the system to uninstall an app (ACTION_DELETE). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Android 15+: lets the default home app see Private Space and list its apps in the
+         drawer. The system grants it only while this app holds the HOME role. -->
+    <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
+
+    <!-- Swipe down on the Page opens the notification shade. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
+    <queries>
+        <!-- So a Reading widget tap can find KOReader and open the book's file in it. -->
+        <package android:name="org.koreader.launcher" />
+        <package android:name="org.koreader.launcher.fdroid" />
+        <!-- Package visibility for every launchable app, so the app drawer can list them
+             without QUERY_ALL_PACKAGES. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".app.KoreaderLauncherApplication"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <!--
+            The home activity. singleTask + an empty taskAffinity keep exactly one
+            instance in its own task, so every Home press and widget tap is delivered
+            to onNewIntent rather than stacking new copies. excludeFromRecents keeps
+            the home screen out of the recents list, as launchers do.
+        -->
+        <activity
+            android:name=".app.MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- A book shared to the launcher is saved in the Books folder. -->
+        <activity
+            android:name=".app.ReceiveBookActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="Save in Books"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/vnd.comicbook+zip" />
+                <data android:mimeType="application/vnd.comicbook-rar" />
+                <data android:mimeType="image/vnd.djvu" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
+        <!-- Opens the current book in KOReader, from the launcher shortcut or the Quick Settings tile. -->
+        <activity
+            android:name=".app.ContinueReadingActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name=".app.system.ContinueReadingTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_continue_reading"
+            android:label="@string/tile_continue_reading_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Invisible: hands a Reading widget tap on to KOReader. -->
+        <activity
+            android:name=".app.OpenBookActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Accepts other apps' requests to pin a shortcut or a widget to the launcher. -->
+        <activity
+            android:name=".app.pin.PinItemActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Double-tap to lock, Android 9+. Runs in the app's own process so the launcher can
+             call it directly. -->
+        <service
+            android:name=".app.system.LockAccessibilityService"
+            android:exported="false"
+            android:label="@string/lock_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lock_accessibility_service" />
+        </service>
+
+        <!-- Double-tap to lock below Android 9. -->
+        <receiver
+            android:name=".app.system.LockDeviceAdminReceiver"
+            android:description="@string/lock_device_admin_description"
+            android:exported="true"
+            android:label="@string/lock_device_admin_label"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/lock_device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.CurrentlyReadingWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_currently_reading_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/currently_reading_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.StatsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_stats_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stats_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.CalendarGridGraphWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_calendar_grid_graph_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_grid_graph_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.WordOfTheDayWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_word_of_the_day_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/word_of_the_day_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.HighlightOfTheDayWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_highlight_of_the_day_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/highlight_of_the_day_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.BookshelfWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_bookshelf_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/bookshelf_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".app.widget.NextInSeriesWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_next_in_series_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_in_series_widget_info" />
+        </receiver>
+
+        <!-- A Bookshelf's settings. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.BookshelfConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_bookshelf_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- A Next in series widget's settings. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.NextInSeriesConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_next_in_series_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+    </application>
+
+</manifest>

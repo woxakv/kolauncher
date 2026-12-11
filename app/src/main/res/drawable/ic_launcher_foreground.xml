@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A black ring holding a bold KO (outlines of Arial Black's K and O) with a bar underneath, inside
+  the 66dp adaptive-icon safe zone. Opaque shapes only, so the same drawable is the themed
+  (monochrome) icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,21a33,33 0 1,0 0.01,0z M54,24.5a29.5,29.5 0 1,1 -0.01,0z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M32.3 40H38.48V47.56L44.96 40H53.17L45.89 47.54L53.5 60H45.89L41.67 51.77L38.48 55.12V60H32.3Z" />
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M55.77 50.01Q55.77 45.12 58.5 42.39Q61.23 39.66 66.1 39.66Q71.09 39.66 73.79 42.34Q76.49 45.02 76.49 49.85Q76.49 53.36 75.31 55.6Q74.13 57.84 71.9 59.09Q69.67 60.34 66.34 60.34Q62.96 60.34 60.74 59.26Q58.52 58.19 57.15 55.85Q55.77 53.52 55.77 50.01ZM61.95 50.04Q61.95 53.07 63.07 54.39Q64.2 55.72 66.14 55.72Q68.13 55.72 69.22 54.42Q70.31 53.12 70.31 49.77Q70.31 46.94 69.17 45.64Q68.03 44.34 66.08 44.34Q64.21 44.34 63.08 45.66Q61.95 46.98 61.95 50.04Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M40,67h28a2.5,2.5 0 0,1 0,5h-28a2.5,2.5 0 0,1 0,-5z" />
+</vector>

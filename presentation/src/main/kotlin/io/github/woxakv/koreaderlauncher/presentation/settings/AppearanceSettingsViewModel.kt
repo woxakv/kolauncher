@@ -1,0 +1,242 @@
+package io.github.woxakv.koreaderlauncher.presentation.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
+import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyAppearanceLookUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearancePreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceLook
+import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyEinkPresetUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteSavedPresetUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SaveCurrentLookUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.look
+import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.ImportCustomFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.ResetCustomFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBoldTextUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetLabelAlignmentUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetReduceAnimationsUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.PaperInk
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBorderWidthUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetCornerRadiusUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetCardFillUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetInkUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetTextSizeUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetPaperUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetSlideBetweenPagesUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetThemeUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.StepDrawerBackgroundOpacityUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.StepHomeBackgroundOpacityUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.StepTextScaleUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** The Appearance section of Settings. Each control writes one setting. */
+@HiltViewModel
+class AppearanceSettingsViewModel @Inject constructor(
+    private val appearanceSettings: AppearanceSettingsRepository,
+    private val setTheme: SetThemeUseCase,
+    private val stepHomeBackgroundOpacity: StepHomeBackgroundOpacityUseCase,
+    private val stepDrawerBackgroundOpacity: StepDrawerBackgroundOpacityUseCase,
+    private val setBoldText: SetBoldTextUseCase,
+    private val stepTextScale: StepTextScaleUseCase,
+    private val setLabelAlignment: SetLabelAlignmentUseCase,
+    private val setReduceAnimations: SetReduceAnimationsUseCase,
+    private val setSlideBetweenPages: SetSlideBetweenPagesUseCase,
+    private val setPaper: SetPaperUseCase,
+    private val setCornerRadius: SetCornerRadiusUseCase,
+    private val setTextSize: SetTextSizeUseCase,
+    private val setBorderWidth: SetBorderWidthUseCase,
+    private val setInk: SetInkUseCase,
+    private val setCardFill: SetCardFillUseCase,
+    private val importCustomFont: ImportCustomFontUseCase,
+    private val resetCustomFont: ResetCustomFontUseCase,
+    private val applyEinkPreset: ApplyEinkPresetUseCase,
+    private val importBackgroundImage: ImportBackgroundImageUseCase,
+    private val removeBackgroundImage: RemoveBackgroundImageUseCase,
+    private val applyLook: ApplyAppearanceLookUseCase,
+    private val setShadow: SetShadowUseCase,
+    private val saveCurrentLook: SaveCurrentLookUseCase,
+    private val deleteSavedPreset: DeleteSavedPresetUseCase,
+) : ViewModel() {
+
+    val appearance: StateFlow<AppearanceSettings> = appearanceSettings.appearance
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearanceSettings())
+
+    private val _fontRejected = MutableStateFlow(false)
+
+    /** True after the last picked file turned out not to be a usable font. */
+    val fontRejected: StateFlow<Boolean> = _fontRejected.asStateFlow()
+
+    private val _imageRejected = MutableStateFlow(false)
+
+    /** True after the last picked file turned out not to be a readable picture. */
+    val imageRejected: StateFlow<Boolean> = _imageRejected.asStateFlow()
+
+    /** [uri] is the document the system file picker returned. */
+    fun onBackgroundImagePicked(uri: String) {
+        viewModelScope.launch { _imageRejected.value = !importBackgroundImage(uri) }
+    }
+
+    fun onRemoveBackgroundImage() {
+        _imageRejected.value = false
+        viewModelScope.launch { removeBackgroundImage() }
+    }
+
+    fun onThemeSelected(mode: ThemeMode) {
+        viewModelScope.launch { setTheme(mode) }
+    }
+
+    /** Changes the opacity by [steps] of [AppearanceSettings.OPACITY_STEP] percent. */
+    fun onHomeBackgroundOpacityStep(steps: Int) {
+        viewModelScope.launch { stepHomeBackgroundOpacity(steps) }
+    }
+
+    fun onDrawerBackgroundOpacityStep(steps: Int) {
+        viewModelScope.launch { stepDrawerBackgroundOpacity(steps) }
+    }
+
+    fun onBoldTextChange(enabled: Boolean) {
+        viewModelScope.launch { setBoldText(enabled) }
+    }
+
+    /** Changes the text size by [steps] of [AppearanceSettings.TEXT_SCALE_STEP]. */
+    fun onTextScaleStep(steps: Int) {
+        viewModelScope.launch { stepTextScale(steps) }
+    }
+
+    fun onLabelAlignmentSelected(alignment: HorizontalAlignment) {
+        viewModelScope.launch { setLabelAlignment(alignment) }
+    }
+
+    fun onReduceAnimationsChange(enabled: Boolean) {
+        viewModelScope.launch { setReduceAnimations(enabled) }
+    }
+
+    fun onSlideBetweenPagesChange(enabled: Boolean) {
+        viewModelScope.launch { setSlideBetweenPages(enabled) }
+    }
+
+    /** [color] is 0xRRGGBB; null restores the theme's white or black. */
+    fun onPaperChange(dark: Boolean, color: Int?) {
+        viewModelScope.launch { setPaper(dark, color) }
+    }
+
+    fun onInkChange(dark: Boolean, color: Int?) {
+        viewModelScope.launch { setInk(dark, color) }
+    }
+
+    /** [color] is 0xRRGGBB; null restores Paper. */
+    fun onCardFillChange(dark: Boolean, color: Int?) {
+        viewModelScope.launch { setCardFill(dark, color) }
+    }
+
+    /**
+     * Moves the theme's Ink until it reads on its Card fill, then on its Paper. A card and a Paper
+     * far apart in lightness have no common Ink, and then the Paper wins.
+     */
+    fun onFixCardContrast(dark: Boolean) {
+        val settings = appearance.value
+        val paper = settings.paper(dark) ?: if (dark) 0x000000 else 0xFFFFFF
+        val card = settings.cardFill(dark) ?: paper
+        val ink = settings.ink(dark) ?: if (dark) 0xFFFFFF else 0x000000
+        viewModelScope.launch { setInk(dark, PaperInk.fixInk(paper, PaperInk.fixInk(card, ink))) }
+    }
+
+    /** Moves the theme's Ink until it reads on its Paper (see PaperInk.fixInk). */
+    fun onFixContrast(dark: Boolean) {
+        val settings = appearance.value
+        val paper = settings.paper(dark) ?: if (dark) 0x000000 else 0xFFFFFF
+        val ink = settings.ink(dark) ?: if (dark) 0xFFFFFF else 0x000000
+        viewModelScope.launch { setInk(dark, PaperInk.fixInk(paper, ink)) }
+    }
+
+    /** Changes the corner radius by [steps] dp, within its range. */
+    fun onCornerRadiusStep(steps: Int) {
+        viewModelScope.launch { setCornerRadius(appearanceSettings.appearance.first().cornerRadiusDp + steps) }
+    }
+
+    /** Changes the border width by [steps] dp, within its range; 0 draws no outline. */
+    fun onBorderWidthStep(steps: Int) {
+        viewModelScope.launch { setBorderWidth(appearanceSettings.appearance.first().borderWidthDp + steps) }
+    }
+
+    /** Changes the size of [role] by [steps] sp, within 14 to 40. */
+    fun onTextSizeStep(role: TextRole, steps: Int) {
+        viewModelScope.launch { setTextSize(role, appearanceSettings.appearance.first().textSizes[role] + steps) }
+    }
+
+    /** Puts the Design tokens back to the Hairline look: 8dp corners, a 1dp border, the default text sizes. */
+    fun onResetDesignTokens() {
+        viewModelScope.launch {
+            TextRole.entries.forEach { setTextSize(it, it.defaultSp) }
+            setCornerRadius(AppearanceSettings.DEFAULT_CORNER_RADIUS)
+            setBorderWidth(AppearanceSettings.DEFAULT_BORDER_WIDTH)
+            setShadow(AppearanceSettings.DEFAULT_SHADOW)
+        }
+    }
+
+    private val _undoLook = MutableStateFlow<AppearanceLook?>(null)
+
+    /** The look from before the last preset was applied, while it can still be undone. */
+    val undoLook: StateFlow<AppearanceLook?> = _undoLook.asStateFlow()
+
+    fun onApplyPreset(preset: AppearancePreset) = applyLookWithUndo(preset.look)
+
+    fun onApplySavedPreset(preset: SavedPreset) = applyLookWithUndo(preset.look)
+
+    fun onSaveCurrentLook(name: String) {
+        viewModelScope.launch { saveCurrentLook(name) }
+    }
+
+    fun onDeleteSavedPreset(id: String) {
+        viewModelScope.launch { deleteSavedPreset(id) }
+    }
+
+    fun onShadowStep(steps: Int) {
+        viewModelScope.launch { setShadow(appearanceSettings.appearance.first().shadowDp + steps) }
+    }
+
+    private fun applyLookWithUndo(look: AppearanceLook) {
+        viewModelScope.launch {
+            val before = appearanceSettings.appearance.first().look()
+            if (before == look) return@launch
+            _undoLook.value = before
+            applyLook(look)
+        }
+    }
+
+    fun onUndoPreset() {
+        val before = _undoLook.value ?: return
+        _undoLook.value = null
+        viewModelScope.launch { applyLook(before) }
+    }
+
+    fun onApplyEinkPreset() {
+        viewModelScope.launch { applyEinkPreset() }
+    }
+
+    /** [uri] is the document the system file picker returned. */
+    fun onFontPicked(uri: String) {
+        viewModelScope.launch { _fontRejected.value = !importCustomFont(uri) }
+    }
+
+    fun onResetFont() {
+        _fontRejected.value = false
+        viewModelScope.launch { resetCustomFont() }
+    }
+}

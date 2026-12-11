@@ -1,0 +1,156 @@
+package io.github.woxakv.koreaderlauncher.presentation.page
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.page.AppListEntry
+import io.github.woxakv.koreaderlauncher.presentation.apps.APP_ICON_SIZE
+import io.github.woxakv.koreaderlauncher.presentation.apps.AppIcon
+import io.github.woxakv.koreaderlauncher.domain.page.label
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import io.github.woxakv.koreaderlauncher.domain.page.ListDirection
+
+/**
+ * The App List Launcher widget: one line of text per entry (with its icon if [icons] says so), sharing the item's length equally along
+ * [direction]. [alignment] places each entry across the list (start/centre/end of its row when
+ * vertical, top/centre/bottom of its column when horizontal). An empty slot shows a placeholder (with a
+ * "+" for its icon) and an uninstalled app is dimmed.
+ *
+ * [onEntryTap] is null while the Page is being edited, so taps reach the grid and select instead.
+ */
+@Composable
+fun AppListWidget(
+    entries: List<AppListEntry>,
+    direction: ListDirection,
+    alignment: HorizontalAlignment,
+    onEntryTap: ((index: Int, entry: AppListEntry) -> Unit)?,
+    modifier: Modifier = Modifier,
+    icons: IconPosition = IconPosition.OFF,
+) {
+    val horizontal = direction == ListDirection.HORIZONTAL
+    val slotAlignment = when (alignment) {
+        HorizontalAlignment.START -> if (horizontal) Alignment.TopStart else Alignment.CenterStart
+        HorizontalAlignment.CENTER -> Alignment.Center
+        HorizontalAlignment.END -> if (horizontal) Alignment.BottomStart else Alignment.CenterEnd
+    }
+    val slot: @Composable (Modifier, Int, AppListEntry) -> Unit = { slotModifier, index, entry ->
+        AppListSlot(entry, slotAlignment, icons, onEntryTap?.let { tap -> { tap(index, entry) } }, slotModifier)
+    }
+
+    if (horizontal) {
+        Row(modifier.fillMaxSize()) {
+            entries.forEachIndexed { index, entry -> slot(Modifier.weight(1f).fillMaxHeight(), index, entry) }
+        }
+    } else {
+        Column(modifier.fillMaxSize()) {
+            entries.forEachIndexed { index, entry -> slot(Modifier.weight(1f).fillMaxWidth(), index, entry) }
+        }
+    }
+}
+
+@Composable
+private fun AppListSlot(
+    entry: AppListEntry,
+    contentAlignment: Alignment,
+    icons: IconPosition,
+    onTap: (() -> Unit)?,
+    modifier: Modifier,
+) {
+    val label = entry.label ?: EMPTY_SLOT_LABEL
+    Box(
+        contentAlignment = contentAlignment,
+        modifier = modifier
+            .then(if (onTap != null) Modifier.slotTap(label, onTap) else Modifier)
+            .padding(horizontal = KoSpacing.XS),
+    ) {
+        // An installed app shows its icon, an empty slot a "+"; an uninstalled app has neither.
+        val app = (entry as? AppListEntry.App)?.app
+        val empty = entry == AppListEntry.Empty
+        val icon: @Composable (Modifier) -> Unit = { iconModifier ->
+            if (app != null) AppIcon(app, iconModifier) else if (empty) AddAppIcon(iconModifier)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icons == IconPosition.LEFT) icon(Modifier.padding(end = KoSpacing.S))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .then(if (app != null || empty) Modifier else Modifier.alpha(DIMMED_ALPHA)),
+            )
+            if (icons == IconPosition.RIGHT) icon(Modifier.padding(start = KoSpacing.S))
+        }
+    }
+}
+
+/** Stands where an empty slot's app icon would be. Decorative: the slot itself takes the tap. */
+@Composable
+private fun AddAppIcon(modifier: Modifier) {
+    val color = MaterialTheme.colorScheme.onBackground
+    Canvas(modifier.size(APP_ICON_SIZE).padding(3.dp)) {
+        val stroke = 2.dp.toPx()
+        drawRoundRect(color, cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(stroke))
+        val arm = size.minDimension / 4
+        drawLine(color, center.copy(x = center.x - arm), center.copy(x = center.x + arm), stroke)
+        drawLine(color, center.copy(y = center.y - arm), center.copy(y = center.y + arm), stroke)
+    }
+}
+
+/**
+ * A tap on one entry. Unlike clickable, it never consumes the press, so a long-press still reaches
+ * the grid (which starts editing) and a swipe still reaches the Page; a press held past the
+ * long-press timeout is not a tap.
+ */
+@Composable
+private fun Modifier.slotTap(label: String, onTap: () -> Unit): Modifier {
+    val tap by rememberUpdatedState(onTap)
+    return this
+        .semantics {
+            role = Role.Button
+            onClick(label = label) { tap(); true }
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                if (up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
+                    up.consume()
+                    tap()
+                }
+            }
+        }
+}
+
+private const val EMPTY_SLOT_LABEL = "App"
+private const val DIMMED_ALPHA = 0.4f

@@ -1,0 +1,150 @@
+package io.github.woxakv.koreaderlauncher.presentation.page
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.provider.AlarmClock
+import android.text.format.DateFormat
+import android.util.Log
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+
+/**
+ * The Clock Launcher widget: the time (and, when [LauncherWidget.Clock.showDate] is on and the item is tall enough for both, the date under it at 40% of its size but never below 11sp), as large as the item's height allows. It redraws once a
+ * minute (the system's time tick), when the time or zone changes, and when the Page comes back.
+ */
+@Composable
+fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                now = System.currentTimeMillis()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = System.currentTimeMillis() }
+
+    val pattern = if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm"
+    val text = remember(now, pattern) { SimpleDateFormat(pattern, Locale.getDefault()).format(Date(now)) }
+    val fontSize = with(LocalDensity.current) { (heightPx * CLOCK_TEXT_HEIGHT_RATIO).toSp() }
+
+    val textAlign = clock.alignment.toTextAlign()
+    val color = MaterialTheme.colorScheme.onBackground
+    val density = LocalDensity.current
+    val sizes = if (clock.showDate) {
+        clockSizes(heightPx, heightPx * CLOCK_TEXT_HEIGHT_RATIO, with(density) { CLOCK_MIN_DATE_SIZE.toPx() })
+    } else {
+        null
+    }
+    if (sizes == null) {
+        Text(
+            text = text,
+            fontSize = fontSize,
+            lineHeight = fontSize,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = textAlign,
+            color = color,
+            modifier = modifier
+                .fillMaxSize()
+                .wrapContentHeight(Alignment.CenterVertically),
+        )
+    } else {
+        val date = remember(now) { dateFormatter().format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())) }
+        val timeSize = with(density) { sizes.timePx.toSp() }
+        val dateSize = with(density) { sizes.datePx.toSp() }
+        Column(
+            horizontalAlignment = clock.alignment.toHorizontalAlignment(),
+            modifier = modifier
+                .fillMaxSize()
+                .wrapContentHeight(Alignment.CenterVertically),
+        ) {
+            Text(text = text, fontSize = timeSize, lineHeight = timeSize, maxLines = 1, softWrap = false, textAlign = textAlign, color = color)
+            Text(text = date, fontSize = dateSize, lineHeight = dateSize, maxLines = 1, softWrap = false, textAlign = textAlign, color = color)
+        }
+    }
+}
+
+private fun dateFormatter(): DateTimeFormatter = DateTimeFormatter.ofPattern(CLOCK_DATE_PATTERN, Locale.getDefault())
+
+private const val CLOCK_DATE_PATTERN = "EEE, d MMM"
+
+/** The date's font size relative to the time's. */
+private const val CLOCK_DATE_SIZE_RATIO = 0.4f
+
+/** The smallest the date is drawn; an item too short for it and the time shows the time only. */
+private val CLOCK_MIN_DATE_SIZE = 12.sp
+
+/** Font sizes, in pixels, of a Clock showing time and date. */
+internal class ClockSizes(val timePx: Float, val datePx: Float)
+
+/**
+ * The time and date sizes for an item [heightPx] high, or null when the two lines (never smaller
+ * than [minDatePx] for the date) do not fit and only the time should show. [timeOnlyPx] is the
+ * time's size without a date; with a date the time shrinks so both take the usual share.
+ */
+internal fun clockSizes(heightPx: Int, timeOnlyPx: Float, minDatePx: Float): ClockSizes? {
+    val time = timeOnlyPx / (1f + CLOCK_DATE_SIZE_RATIO)
+    val date = maxOf(time * CLOCK_DATE_SIZE_RATIO, minDatePx)
+    return if (time + date <= heightPx) ClockSizes(time, date) else null
+}
+
+private fun HorizontalAlignment.toHorizontalAlignment(): Alignment.Horizontal = when (this) {
+    HorizontalAlignment.START -> Alignment.Start
+    HorizontalAlignment.CENTER -> Alignment.CenterHorizontally
+    HorizontalAlignment.END -> Alignment.End
+}
+
+/** Digits take about this share of the item's height, leaving room for the font's line spacing. */
+private const val CLOCK_TEXT_HEIGHT_RATIO = 0.6f
+
+internal fun HorizontalAlignment.toTextAlign(): TextAlign = when (this) {
+    HorizontalAlignment.START -> TextAlign.Start
+    HorizontalAlignment.CENTER -> TextAlign.Center
+    HorizontalAlignment.END -> TextAlign.End
+}
+
+/** What a Clock opens when no app has been chosen for it: the system's alarm screen. */
+internal fun openSystemAlarms(context: Context) {
+    val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(intent) }
+        .onFailure { Log.w("ClockWidget", "No app handles the alarm screen", it) }
+}

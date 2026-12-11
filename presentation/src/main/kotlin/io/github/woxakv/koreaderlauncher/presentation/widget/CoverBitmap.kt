@@ -1,0 +1,202 @@
+package io.github.woxakv.koreaderlauncher.presentation.widget
+
+import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import io.github.woxakv.koreaderlauncher.domain.library.CoverMarks
+import java.math.BigDecimal
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** How much of a cover bitmap's width the cover itself takes; the rest holds the shadow and tags. */
+internal const val COVER_ART_WIDTH = 0.92f
+
+// Everything below is a fraction of the bitmap's width, so marks scale with the cover.
+private const val ART_LEFT = 0.02f
+private const val ART_TOP = 0.07f
+// About 6dp at a typical cover (the Bookshelf's 8dp before): the corner is a share of the bitmap's width.
+private const val CORNER = 0.053f
+private const val BORDER = 0.02f
+private const val SHADOW = 0.04f
+private const val TEXT_SIZE = 0.13f
+private const val BADGE_HEIGHT = 0.18f
+private const val BADGE_PADDING = 0.04f
+private const val BADGE_CORNER = 0.05f
+private const val LINE = 0.014f
+private const val SERIES_OVERHANG = 0.05f
+private const val PAGES_OVERHANG = 0.025f
+private const val INSET = 0.06f
+private const val BAR_HEIGHT = 0.085f
+private const val CHECK_RADIUS = 0.1f
+
+// Steps of the shared gray ramp: the cover's placeholder, its shadow and the progress fill.
+private const val PLACEHOLDER_STEP = 0
+private const val SHADOW_STEP = 1
+private const val BAR_STEP = 2
+
+/** "#3", or "#1.5" for a book between two others. */
+internal fun seriesTag(number: Double): String = "#" + BigDecimal.valueOf(number).stripTrailingZeros().toPlainString()
+
+/** The title and everything marked on the cover, for a screen reader. */
+internal fun coverDescription(title: String, marks: CoverMarks): String = listOfNotNull(
+    title,
+    when {
+        marks.finished -> "finished"
+        marks.progress > 0f -> "${(marks.progress * 100).roundToInt()}% read"
+        else -> "unread"
+    },
+    marks.pageCount?.let { "$it pages" },
+    marks.seriesNumber?.let { "series ${seriesTag(it)}" },
+).joinToString()
+
+/**
+ * A cover as KOReader marks it, drawn whole into one bitmap of [size]: border and drop shadow, a
+ * progress bar bottom left (a check mark once finished), the page count bottom right and the series
+ * number top right. [path] is the cover image; without one to read the cover is plain.
+ */
+internal fun coverBitmap(path: String?, size: CoverSize, marks: CoverMarks, dark: Boolean, accent: Int? = null): Bitmap =
+    coverBitmap(path?.let(BitmapFactory::decodeFile), size, marks, dark, accent)
+
+/** The same marks around an already decoded cover. [accent] is ARGB, or null for none. */
+internal fun coverBitmap(source: Bitmap?, size: CoverSize, marks: CoverMarks, dark: Boolean, accent: Int? = null): Bitmap {
+    val output = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(output)
+    val unit = size.width.toFloat()
+    val foreground = if (dark) Color.WHITE else Color.BLACK
+    val paper = if (dark) Color.BLACK else Color.WHITE
+    val artWidth = unit * COVER_ART_WIDTH
+    val art = RectF(unit * ART_LEFT, unit * ART_TOP, unit * ART_LEFT + artWidth, unit * ART_TOP + artWidth * 1.5f)
+
+    val ramp = grayRamp(dark)
+    val accent = accent?.let(AccentResolver::opaque)
+    drawArt(canvas, art, unit, source, foreground, ramp[PLACEHOLDER_STEP], ramp[SHADOW_STEP])
+
+    val pages = marks.pageCount?.let { count ->
+        drawBadge(canvas, "${count}p", unit, foreground, paper) { width ->
+            val right = art.right + unit * PAGES_OVERHANG
+            val bottom = art.bottom - unit * INSET
+            RectF(right - width, bottom - unit * BADGE_HEIGHT, right, bottom)
+        }
+    }
+    marks.seriesNumber?.let { number ->
+        drawBadge(canvas, seriesTag(number), unit, foreground, paper, accent) { width ->
+            val right = art.right + unit * SERIES_OVERHANG
+            val top = art.top - unit * SERIES_OVERHANG
+            RectF(right - width, top, right, top + unit * BADGE_HEIGHT)
+        }
+    }
+
+    if (marks.finished) {
+        drawCheck(canvas, art, unit, foreground, paper)
+    } else {
+        val right = pages?.let { it.left - unit * BADGE_PADDING } ?: (art.right - unit * INSET)
+        // Level with the middle of the page badge.
+        val middle = art.bottom - unit * (INSET + BADGE_HEIGHT / 2)
+        val bar = RectF(
+            art.left + unit * INSET,
+            middle - unit * BAR_HEIGHT / 2,
+            right,
+            middle + unit * BAR_HEIGHT / 2,
+        )
+        drawBar(canvas, bar, unit, marks.progress, foreground, paper, accent ?: ramp[BAR_STEP])
+    }
+    return output
+}
+
+/** The shadow, then the cover image cropped to [art] with rounded corners, then its border. */
+private fun drawArt(
+    canvas: Canvas,
+    art: RectF,
+    unit: Float,
+    source: Bitmap?,
+    foreground: Int,
+    placeholder: Int,
+    shadowColour: Int,
+) {
+    val corner = unit * CORNER
+    val shadow = RectF(art).apply { offset(unit * SHADOW, unit * SHADOW) }
+    canvas.drawRoundRect(shadow, corner, corner, fill(shadowColour))
+
+    val paint = fill(placeholder)
+    if (source != null) {
+        val scale = maxOf(art.width() / source.width, art.height() / source.height)
+        paint.isFilterBitmap = true
+        paint.shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(
+                Matrix().apply {
+                    setScale(scale, scale)
+                    postTranslate(art.centerX() - source.width * scale / 2, art.centerY() - source.height * scale / 2)
+                },
+            )
+        }
+    }
+    canvas.drawRoundRect(art, corner, corner, paint)
+    canvas.drawRoundRect(art, corner, corner, stroke(foreground, unit * BORDER))
+}
+
+/** Draws [text] on a small box that [place] positions given its width, and returns that box. [accent] outlines it. */
+private fun drawBadge(
+    canvas: Canvas,
+    text: String,
+    unit: Float,
+    foreground: Int,
+    paper: Int,
+    accent: Int? = null,
+    place: (width: Float) -> RectF,
+): RectF {
+    val textPaint = fill(foreground).apply {
+        textSize = unit * TEXT_SIZE
+        typeface = Typeface.DEFAULT_BOLD
+        textAlign = Paint.Align.CENTER
+    }
+    val box = place(textPaint.measureText(text) + unit * BADGE_PADDING * 2)
+    val corner = unit * BADGE_CORNER
+    canvas.drawRoundRect(box, corner, corner, fill(paper))
+    // The accent outline is heavier too, so the badge never depends on colour alone.
+    canvas.drawRoundRect(box, corner, corner, if (accent != null) stroke(accent, unit * LINE * 2) else stroke(foreground, unit * LINE))
+    val baseline = box.centerY() - (textPaint.ascent() + textPaint.descent()) / 2
+    canvas.drawText(text, box.centerX(), baseline, textPaint)
+    return box
+}
+
+private fun drawBar(canvas: Canvas, bar: RectF, unit: Float, progress: Float, foreground: Int, paper: Int, fillColour: Int) {
+    val corner = bar.height() / 2
+    canvas.drawRoundRect(bar, corner, corner, fill(paper))
+    if (progress > 0f) {
+        canvas.save()
+        canvas.clipRect(bar.left, bar.top, bar.left + bar.width() * min(progress, 1f), bar.bottom)
+        canvas.drawRoundRect(bar, corner, corner, fill(fillColour))
+        canvas.restore()
+    }
+    canvas.drawRoundRect(bar, corner, corner, stroke(foreground, unit * LINE))
+}
+
+private fun drawCheck(canvas: Canvas, art: RectF, unit: Float, foreground: Int, paper: Int) {
+    val radius = unit * CHECK_RADIUS
+    val x = art.left + unit * INSET + radius
+    val y = art.bottom - unit * INSET - radius
+    canvas.drawCircle(x, y, radius, fill(foreground))
+    canvas.drawCircle(x, y, radius, stroke(paper, unit * LINE))
+    val tick = Path().apply {
+        moveTo(x - radius * 0.5f, y)
+        lineTo(x - radius * 0.1f, y + radius * 0.4f)
+        lineTo(x + radius * 0.5f, y - radius * 0.35f)
+    }
+    canvas.drawPath(tick, stroke(paper, radius * 0.25f))
+}
+
+private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = color }
+
+private fun stroke(color: Int, width: Float) = fill(color).apply {
+    style = Paint.Style.STROKE
+    strokeWidth = width
+}

@@ -1,0 +1,142 @@
+# Changelog
+
+All notable changes to this project are documented here. Format loosely
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.0.0] - 2026-12-11
+
+First public release.
+
+### Added
+- **Appearance presets** (Settings > Appearance): E-ink, E-ink colour (a small blue accent) and Soft
+  (warm tinted cards, no borders, for phones), each one tap with Undo. **Save current look** keeps
+  your own under a name; saved looks are kept in a Backup.
+- **Drop shadow** Design token (0 to 8 dp under cards, off by default).
+- **Navigation Bar** settings: show the tab bar on Home, reorder and rename tabs, hide Library,
+  Stats or Vocabulary individually.
+- Gestures can open Library, Stats, Vocabulary or Settings, as well as an app or shortcut.
+- **Page menu**: long-press a Page for Page options, Library and Settings.
+- **Show as Card** for a widget, and **Carry** mode to pick a widget up and move it across Pages.
+- **Receive a Book** over your local network: an address and QR code, several files at once, and a
+  clear message with a shortcut when the Books folder is read-only or not chosen.
+- **Bookshelf collections**: limit a Bookshelf to a KOReader collection such as Favorites.
+- Bookshelf filters by reading status and a minimum star rating, and a Rating order.
+- Time left follows your pace over the last 14 days when enough pages were read.
+- Stats shows pages per minute and books finished.
+- **Continue reading** shortcut and Quick Settings tile that open the current book in KOReader.
+- **Minimal** Page preset: add a ready-made Clock and App List Page from Settings.
+- **Highlight of the day** Reading widget: one passage you highlighted in KOReader, changing daily.
+- **Receive into Books**: share a book file to KoLauncher to save it in the Books folder (never
+  overwriting). Choose the Books folder again if it asks for write access.
+- **Library tab**: search and sort the whole Library, a page at a time, open a book or Share it.
+- **Colour picker** (wheel, brightness bar, hex field and swatches) for the Accent, with markers
+  that move live and values that settle on release, for e-ink.
+- **Paper and Ink** (Settings > Appearance): pick the background (Paper) and the text colour
+  (Ink) per theme, Light and Dark. Grays are derived from the pair. A pair that is hard to read is
+  warned about, never blocked, and Fix picks the nearest readable Ink.
+- Reading widgets and Stats follow Paper and Ink; the Accent syncs to the widgets.
+- **Design tokens** (Settings > Appearance): corner radius and border width, applied to every Ko
+  component, dialog and menu.
+- **Text size per role** in Design tokens (title, body, label and the other roles), each stepped
+  on its own.
+- **Card fill**: the fill of Sections, dialogs and menus, chosen apart from Paper.
+- All of the above are kept in a Backup and restored by an import.
+- App drawer settings: open the app when search leaves only one (off by default, only while
+  typing forward), and align the list at the top, middle or bottom, beside the label alignment.
+- **Slide between pages** (Settings > Appearance): a swipe between Pages slides, also when Reduce
+  animations is on.
+- **How to Use the Launcher** in Settings: a guide to Home, the app drawer and gestures, with or
+  without KOReader.
+- **Bookshelf** Reading widget: the four books of your Library (the Books folder) opened last in
+  KOReader, with cover and title. Tapping a cover opens that book.
+  Covers are marked as in KOReader: progress bar (a check mark once finished), page count and
+  series number when known.
+- Bookshelf settings, kept per widget: layout (1×4, 2×4, 2×2), latest opened or latest added, and
+  hide finished books. They open when the widget is added.
+- Bookshelf can be limited to one author or one series, picked from a searchable list with book
+  counts, with series number order and an optional heading.
+- **Configure** in a Hosted widget's options, for widgets with a configuration screen.
+- **Next in series** Reading widget: the book to read now in the series you opened last, with its
+  series name, author and number beside it when wide, and a note when the number before it is
+  missing from your Library. Tapping it opens the book.
+- Next in series settings, kept per widget: automatic, or pinned to one series, which says
+  "Series finished" with its last cover once there is nothing left to read.
+- A Next in series widget with nothing to show says why; tapping the message opens the missing
+  folder access step or the widget's settings.
+- Library details for EPUB, PDF, MOBI, AZW3, FB2, CBZ, CBR and DjVu books: title, authors, series,
+  page count and cover, from KOReader's custom metadata and caches, else from the file.
+- **Word of the day** Reading widget: one word from KOReader's vocabulary (following the
+  Vocabulary filter) with its definition, changing daily; larger sizes add the sentence it came
+  from and the book. Tapping opens the word in the app.
+- The first Library scan fills the widget as it goes, recently opened books first; closing a book
+  and returning home updates the shelf at once; **Rescan library** in the widget settings. A
+  widget is redrawn only when what it shows changes.
+- A Bookshelf with nothing to show says why; tapping the message opens the missing folder access
+  step or the widget's settings. Filters with nothing to pick are greyed with the reason.
+- A short message when a Bookshelf or Next in series book can't be opened; a deleted book drops
+  out.
+- Granting or removing Books or KOReader access refreshes the widgets at once.
+
+### Removed
+- **Date & Screen Time** Launcher widget, with screen time and its usage-access step. One already
+  on a Page becomes a Clock with the date on, in the same place and size, and opens the calendar
+  app you chose for it.
+
+## [0.3.0] - 2026-09-29
+
+### Added
+- **Vocabulary** screen: Anki-style flashcards (SM-2 grading) for words KOReader's
+  vocabulary-builder plugin has logged, with real definitions parsed from KOReader's on-device
+  StarDict dictionaries, filterable by book and by inferred language.
+- A browsable list of every filtered word on the Vocabulary page — sortable A–Z, most recently
+  added, or most recently studied, with a reverse toggle — where tapping a word opens its
+  definition and the sentence it came from, with Previous/Next to step through the list.
+- Dictionary cycling on both the study and word-detail screens: page through every installed
+  dictionary that has an entry for a word, mirroring KOReader's own dictionary popup.
+- A "Refresh" action on the Vocabulary and Stats screens, matching the one Home already had.
+
+### Fixed
+- The Vocabulary page could take several minutes to load, and sometimes showed only the Study
+  button with no word list — caused by resolving every logged word's dictionary definition twice
+  per page load, plus opening and closing a new SQLite connection on every single word lookup
+  instead of reusing one per dictionary. Both fixed, and a permanent in-memory cache now makes
+  repeat visits near-instant instead of re-resolving from scratch every time.
+- The Vocabulary word-context excerpt (the sentence a word was looked up in) never actually
+  included the word itself, and StarDict entries with HTML entities (like `&nbsp;`) showed the
+  raw entity instead of the decoded character.
+
+## [0.2.0] - 2026-09-14
+
+### Added
+- Config screen: a one-tap "Allow background refresh" action that exempts
+  the app from battery optimization, so scheduled widget refreshes actually
+  run on time instead of being deferred by the OS.
+- Tapping a widget's stats or reading-activity heatmap area now opens
+  straight to the in-app Stats screen, on every widget that shows one
+  (Reading Stats, Reading Activity, Combined, All Sources).
+
+### Changed
+- Book covers now show rounded corners everywhere they appear — in-app and
+  across every widget.
+
+### Fixed
+- Widgets going stale (showing yesterday's data) on devices where the OS
+  defers background jobs under Doze/App Standby — the periodic refresh
+  itself was already correctly scheduled at Android's 15-minute floor; the
+  real fix is letting the user exempt the app from battery optimization.
+
+## [0.1.1] - 2026-09-07
+
+### Fixed
+- Currently Reading widget's cover now scales to the actual size the
+  launcher grants it, instead of leaving dead whitespace on hosts that hand
+  out more than the widget's declared minimum size.
+- Status bar overlap on some devices/screen configurations.
+- Lowered `minSdk` from 33 to 26 — fixes an install-parsing failure on an
+  older Android device.
+- Release APKs are now signed automatically when a local release keystore
+  is present.
+
+## [0.1.0] - 2026-08-20
+
+Initial public release.

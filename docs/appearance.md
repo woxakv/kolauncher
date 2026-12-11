@@ -1,0 +1,55 @@
+# Appearance and theming
+
+The look is the *hairline* design language (ADR 0005),
+made personal by ADR 0006. Settings live in
+`AppearanceSettings` (domain), stored in DataStore, and reach Compose through `KoTheme`.
+
+```mermaid
+flowchart LR
+    Repo[(AppearanceSettingsRepository)] --> VM[AppearanceSettingsViewModel]
+    VM --> Theme[KoTheme]
+    Theme --> C[Ko components]
+    Repo --> Sync[WidgetAccentSync / WidgetPaperInk]
+    Sync --> Widgets[Reading widgets]
+    Repo --> Backup
+```
+
+## Pieces
+
+| Setting | Meaning |
+| --- | --- |
+| Theme | Light, Dark or system |
+| **Accent** | Optional highlight colour, chosen with the colour picker (wheel, brightness bar, hex, swatches) or the system colour |
+| **Paper and Ink** | Background and text colour, set separately for Light and Dark. Grays are derived from the pair (`KoColors.derive`) |
+| **Design tokens** | Corner radius, border width, text size per role |
+| **Card fill** | Fill of Sections, dialogs and menus, apart from Paper |
+| Font, background picture | Custom font file, background image |
+| Reduce animations, Slide between pages | Motion |
+| **E-ink preset** | One tap to e-ink friendly values; leaves custom colours alone |
+| **Appearance presets** | E-ink and E-ink colour (small blue accent, 12dp corners) and Soft (warm tinted cards, 16dp corners, no borders, a 4dp shadow, system accent). One tap writes Paper, Ink, Card fill, corners, borders, shadow and Accent; Undo restores the previous look. "Save current look" keeps your own under a name (kept in a Backup). The preset in use shows as current until any of those values is edited |
+| **Drop shadow** | A Design token, 0 to 8 dp under cards; 0 (the default, and in the E-ink presets) draws none |
+
+## Contrast: warn, never block
+
+`PaperInk` measures contrast. A hard-to-read pair shows a warning and still saves; **Fix** picks the
+nearest readable Ink (black or white always reaches 4.5:1 against any Paper). With a Card fill,
+Fix uses an Ink readable on both; when none exists, Paper wins.
+
+```mermaid
+flowchart LR
+    Pick[Pick Paper / Ink / Card fill] --> Check{Contrast ok?}
+    Check -->|yes| Save
+    Check -->|no| Warn[Warning] --> Save
+    Warn --> Fix[Fix: nearest readable Ink] --> Save
+```
+
+## Where it lives
+
+- Domain: `domain/appearance` (`AppearanceSettings`, `AccentResolver`, `PaperInk`, `TextSizes`,
+  `WidgetAccent`, `ApplyEinkPresetUseCase`).
+- Theme: `design-system/theme` (`KoTheme`, `KoTokens`, `KoColour`, `KoTypography`), with
+  `LocalKoDarkTheme`, `LocalKoShape`, `LocalKoCardFill`.
+- UI: `presentation/settings` (`AppearanceSettingsSection`, `PaperInkSection`,
+  `DesignTokensSection`, `AccentSection`) and the Ko components, including `KoColourPicker`.
+- A new component takes colours, radius, border and text size from the tokens, never literals;
+  an architecture test enforces this.

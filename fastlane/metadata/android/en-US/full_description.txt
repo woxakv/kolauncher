@@ -1,0 +1,25 @@
+KoLauncher is a minimal Android home-screen launcher made for e-ink screens that works just as well on any phone or tablet. If you read with KOReader, it puts your reading on the home screen.
+
+<b>Launcher</b>
+• Pages you swipe between, each a grid of widgets you place, move and resize
+• Clock and App List widgets, plus any Android widget
+• App drawer with search, hidden apps, renamed labels and Private Space
+• Gestures: swipes open an app, a shortcut or Library, Stats, Vocabulary or Settings; double tap locks the screen
+• A tab bar you can reorder, rename and trim
+
+<b>With KOReader</b>
+• Currently Reading, Bookshelf, Next in series, Reading Stats, Reading Activity, Word of the day and Highlight of the day widgets
+• Stats: streaks, week, month, year and all-time tables, heatmap and graphs
+• Vocabulary: flashcards and a word list from KOReader's vocabulary builder
+• Library: search and sort your books, open one in KOReader, receive books over your local network
+• Reads KOReader's own data and never modifies it
+
+<b>Made to be yours</b>
+• E-ink, E-ink colour and Soft presets, and your own saved looks
+• Paper and Ink colours, optional accent, corner radius, border width, drop shadow, text sizes and your own font
+• Reduced animations and solid backgrounds for slow e-ink refresh
+• Backup and restore of your settings and Pages
+
+No analytics, no ads, no All Files Access. The only network use is the optional receive-a-book page, open on your local network only while you choose.
+
+KoLauncher is free software (GPLv3). Its launcher builds on Olauncher by tanujnotes. It is an independent project, not affiliated with or endorsed by the KOReader project.

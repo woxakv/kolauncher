@@ -1,0 +1,67 @@
+package io.github.woxakv.koreaderlauncher.domain.appearance
+
+import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Where the appearance settings are kept, each under its own key. Write them through the
+ * appearance use cases (AppearanceUseCases.kt) rather than these setters.
+ */
+interface AppearanceSettingsRepository {
+    val appearance: Flow<AppearanceSettings>
+
+    suspend fun setThemeMode(mode: ThemeMode)
+
+    /** Clamped to AppearanceSettings' opacity range. */
+    suspend fun setHomeBackgroundOpacity(percent: Int)
+
+    suspend fun setDrawerBackgroundOpacity(percent: Int)
+
+    /** Null switches back to the system font. */
+    suspend fun setCustomFontName(name: String?)
+
+    /** Null goes back to no picture. */
+    suspend fun setBackgroundImage(name: String?)
+
+    suspend fun setBoldText(enabled: Boolean)
+
+    /** Clamped to AppearanceSettings' text scale range. */
+    suspend fun setTextScale(scale: Float)
+
+    suspend fun setLabelAlignment(alignment: HorizontalAlignment)
+
+    suspend fun setReduceAnimations(enabled: Boolean)
+
+    suspend fun setSlideBetweenPages(enabled: Boolean)
+
+    /** A 0xRRGGBB Paper for the Light or Dark theme (alpha is dropped); null restores the default. */
+    suspend fun setPaper(dark: Boolean, color: Int?)
+
+    /** A 0xRRGGBB Card fill for the Light or Dark theme (alpha is dropped); null restores Paper. */
+    suspend fun setCardFill(dark: Boolean, color: Int?)
+
+    /** A 0xRRGGBB Ink for the Light or Dark theme (alpha is dropped); null restores the default. */
+    suspend fun setInk(dark: Boolean, color: Int?)
+
+    /** Clamped to AppearanceSettings' corner radius range. */
+    suspend fun setCornerRadius(dp: Int)
+
+    /** Clamped to AppearanceSettings' border width range; 0 draws no outline. */
+    suspend fun setBorderWidth(dp: Int)
+
+    /** Clamped to AppearanceSettings' shadow range; 0 draws no shadow. */
+    suspend fun setShadow(dp: Int)
+
+    suspend fun setSavedPresets(presets: List<SavedPreset>)
+
+    /** The size in sp of one type role, clamped to TextSizes' range. */
+    suspend fun setTextSize(role: TextRole, sp: Int)
+
+    suspend fun setAccentMode(mode: AccentMode)
+
+    /** A 0xRRGGBB colour (alpha is dropped); null clears it. */
+    suspend fun setAccentColor(color: Int?)
+
+    /** Only SyncWidgetAccentUseCase writes this. */
+    suspend fun setWidgetAccent(accent: WidgetAccent)
+}
