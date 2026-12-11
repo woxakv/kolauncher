@@ -3,7 +3,7 @@
 A minimal Android home-screen launcher for e-ink and standard devices. Pages of widgets, an app
 drawer and gestures, and, if you use [KOReader](https://github.com/koreader/koreader), your
 current book, reading stats and vocabulary on the home screen. It reads KOReader's own data and
-never modifies it. No analytics, no All Files Access, and no outgoing connections (the only network use is the optional receive-a-book page, open on your local network while you choose). Distributed via F-Droid.
+never modifies it. No analytics, no All Files Access, and no outgoing connections (the only network use is the optional receive-a-book page, open on your local network while you choose).
 
 > **Unofficial.** KoLauncher is an independent project, not affiliated with or endorsed by the
 > KOReader project.
@@ -19,7 +19,9 @@ never modifies it. No analytics, no All Files Access, and no outgoing connection
 ## Quick start
 
 1. Get an Android 8.0+ device (built with the Boox Palma 2 in mind, works on any phone).
-2. Install the APK from F-Droid, or build it: `./gradlew assembleDebug` (needs JDK 17 and the
+2. Install the signed APK from the
+   [latest release](https://github.com/woxakv/kolauncher/releases/latest) (an F-Droid listing is
+   pending), or build it: `./gradlew assembleDebug` (needs JDK 17 and the
    Android SDK; see [Building and testing](docs/building-and-testing.md)).
 3. Open KoLauncher and set it as your default home app.
 4. Optional, for reading features: pick your device's root "Internal Storage" folder when asked
