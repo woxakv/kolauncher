@@ -1,0 +1,1 @@
+Made for bigger screens: Reading widgets can show larger text and covers, there is a new Current cover widget, and drawer search now covers your work profile too. See the changelog for everything in it.

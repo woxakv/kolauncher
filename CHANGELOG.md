@@ -3,6 +3,27 @@
 All notable changes to this project are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-12
+
+### Added
+- **Drawer search covers every profile**: with a work profile or Private Space, typing in the drawer
+  searches all of them at once, with a briefcase after work apps and a lock after Private Space apps.
+- **Reading widget text size** (Settings > Appearance): Small, Medium, Large or Extra large text for all
+  the Reading widgets, for larger screens.
+- **Cover size** for Currently Reading (a new settings screen) and Bookshelf: Auto, Large or Extra large.
+  On Bookshelf a larger size shows fewer, bigger covers.
+- **Current cover**, a new widget that shows only the cover of the book you are reading, as large as the
+  widget.
+- **Show cover** switch for Currently Reading and Next in series, to show the text alone.
+
+### Changed
+- Currently Reading's cover now grows with a bigger widget instead of stopping at a small size, and its
+  text is centred beside the cover.
+- The Reading activity heatmap fills a bigger widget, with larger cells and labels.
+- Text on Reading widgets no longer sits on a highlighted block, which looked odd on a Card.
+- The page count and series tags on a large cover are drawn smaller so they are never bigger than the
+  book name beside it.
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
