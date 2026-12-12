@@ -56,6 +56,7 @@ class BackupManagerTest {
             labelAlignment = HorizontalAlignment.CENTER,
             reduceAnimations = true,
             slideBetweenPages = true,
+            readingTextSize = io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize.LARGE,
             lightPaper = 0xF4ECD8,
             lightInk = 0x222222,
             darkPaper = 0x101820,
@@ -428,6 +429,7 @@ class BackupManagerTest {
             state.value = if (dark) state.value.copy(darkInk = color) else state.value.copy(lightInk = color)
         }
         override suspend fun setSlideBetweenPages(enabled: Boolean) { state.value = state.value.copy(slideBetweenPages = enabled) }
+        override suspend fun setReadingTextSize(size: io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize) { state.value = state.value.copy(readingTextSize = size) }
         override suspend fun setAccentMode(mode: AccentMode) { state.value = state.value.copy(accentMode = mode) }
         override suspend fun setAccentColor(color: Int?) { state.value = state.value.copy(accentColor = color) }
         override suspend fun setWidgetAccent(accent: io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent) {

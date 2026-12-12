@@ -58,6 +58,9 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
 
     private val draft: WidgetSettingsDraft by viewModels()
 
+    /** Whether adding this widget checks the Books folder for a first scan; false for a widget that shows no Library. */
+    protected open val scansLibrary: Boolean = true
+
     protected abstract fun read(state: Preferences): S
 
     protected abstract fun write(state: MutablePreferences, settings: S)
@@ -88,7 +91,7 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
         }
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
         // The widget being added may be the first, with no scan under way to fill the name lists.
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null && scansLibrary) {
             lifecycleScope.launch {
                 if (!library.status.first().scanned) scheduler.requestLibraryRescan()
             }

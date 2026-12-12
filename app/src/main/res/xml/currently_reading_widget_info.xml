@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Cover size is set in the configuration screen. It is optional and reconfigurable (Android 9+); older
+     launchers open it on add. No maxResizeWidth: a bigger widget shows a bigger cover. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="io.github.woxakv.koreaderlauncher.app.widget.CurrentlyReadingConfigureActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    tools:targetApi="28"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:previewImage="@drawable/preview_currently_reading"
     android:minWidth="250dp"
     android:minHeight="100dp"
     android:targetCellWidth="5"
     android:targetCellHeight="2"
-    android:maxResizeWidth="500dp"
     android:updatePeriodMillis="0"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"

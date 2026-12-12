@@ -58,7 +58,7 @@ internal data class SetBarMetrics(val height: Dp, val arrowWidth: Dp, val labelS
     }
 }
 
-private val LINE_HEIGHT = 18.dp
+internal val LINE_HEIGHT = 18.dp
 private val TITLE_PLATE_PADDING = 3.dp
 
 /** Covers narrower than this get no title, so that they stay legible. */
@@ -66,7 +66,7 @@ internal val MIN_TITLED_COVER_WIDTH = 56.dp
 
 /**
  * The Bookshelf's covers in the rows and columns of [layout], whatever the widget's size: covers keep
- * 2:3 and scale to fit. There is no panel: covers sit on the wallpaper, and text on small plates.
+ * 2:3 and scale to fit. There is no panel: covers and text sit straight on the wallpaper or the Card.
  * A heading, if any, takes its height from the covers. Only a cover is tappable, or the message that
  * stands in for the covers. When there is more than one set of books, a bar under the covers reads
  * `‹   Page 1 of 5   ›` (a set is called a "page" on screen); its arrows ask [onSet] for the previous
@@ -91,15 +91,13 @@ fun BookshelfWidgetContent(
             val bar = SetBarMetrics.of(setBarSize)
             val barShown = showSetBar && shelf.totalSets > 1
             val barHeight = if (barShown) bar.height else 0.dp
-            val slotWidth = (size.width - LIBRARY_PADDING * 2) / layout.columns
-            // A title or the heading: one line of text on its plate.
+            // A title or the heading: one line of text.
             val lineHeight = plateLineHeight()
             val headingHeight = if (shelf.heading != null) lineHeight else 0.dp
-            val slotHeight = (size.height - LIBRARY_PADDING * 2 - headingHeight - barHeight) / layout.rows
             // The width of the whole cover bitmap, which keeps 2:3 and includes shadow and tags.
-            fun fit(height: Dp) = min(slotWidth - LIBRARY_GAP, height * (2f / 3f)).coerceAtLeast(1.dp)
-            val titled = fit(slotHeight - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH
-            val coverWidth = fit(if (titled) slotHeight - lineHeight else slotHeight)
+            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight)
+            val titled = fit.titled
+            val coverWidth = fit.width
             val coverHeight = coverWidth * 1.5f
 
             Column(modifier = frame) {
@@ -191,12 +189,15 @@ private fun SetArrow(glyph: String, description: String, bar: SetBarMetrics, dar
     }
 }
 
-/** The height of one line of text on its plate, which grows with the font size setting. */
+/** The height of one line of a label, which grows with the font size setting. */
 @Composable
 internal fun plateLineHeight(): Dp =
-    LINE_HEIGHT * LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+    plateLineHeight(LocalContext.current.resources.configuration.fontScale, LocalWidgetTextScale.current)
 
-/** Text on a small plate of its own, readable on any wallpaper; ellipsised past [maxLines]. */
+/**
+ * One line of text beside or under a cover, drawn straight on the Page (or the Card). Ellipsised past
+ * [maxLines].
+ */
 @Composable
 internal fun PlateText(
     text: String,
@@ -206,13 +207,12 @@ internal fun PlateText(
     modifier: GlanceModifier = GlanceModifier,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    val plate = if (dark) R.drawable.reading_widget_plate_dark else R.drawable.reading_widget_plate_light
     Text(
         text = text,
-        modifier = modifier.background(ImageProvider(plate)).padding(horizontal = TITLE_PLATE_PADDING),
+        modifier = modifier.padding(horizontal = TITLE_PLATE_PADDING),
         style = TextStyle(
             color = ColorProvider(Color(widgetColours(dark).text)),
-            fontSize = fontSize,
+            fontSize = fontSize * LocalWidgetTextScale.current,
             textAlign = TextAlign.Center,
             fontWeight = fontWeight,
         ),

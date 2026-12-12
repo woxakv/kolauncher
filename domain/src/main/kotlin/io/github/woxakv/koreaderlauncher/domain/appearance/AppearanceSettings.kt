@@ -28,6 +28,8 @@ data class AppearanceSettings(
      * that is on, which leaves every other animation off.
      */
     val slideBetweenPages: Boolean = false,
+    /** The text size of the Reading widgets, on its own scale (see [ReadingTextSize]). */
+    val readingTextSize: ReadingTextSize = ReadingTextSize.MEDIUM,
     /**
      * The optional Paper (background) and Ink (text) of each theme as 0xRRGGBB, or null for the
      * default white and black. The Grays are derived from them.

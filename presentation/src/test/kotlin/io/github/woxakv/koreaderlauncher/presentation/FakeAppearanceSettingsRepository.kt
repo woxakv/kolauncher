@@ -63,6 +63,9 @@ class FakeAppearanceSettingsRepository(
     override suspend fun setInk(dark: Boolean, color: Int?) =
         appearance.update { if (dark) it.copy(darkInk = color) else it.copy(lightInk = color) }
 
+    override suspend fun setReadingTextSize(size: io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize) =
+        appearance.update { it.copy(readingTextSize = size) }
+
     override suspend fun setSlideBetweenPages(enabled: Boolean) =
         appearance.update { it.copy(slideBetweenPages = enabled) }
 

@@ -65,14 +65,15 @@ fun NextInSeriesView.toUi(size: CoverSize, dark: Boolean, accent: Int? = null): 
 
 /**
  * One cover. Where the space beside it is at least as wide as it is, the details go there; otherwise
- * the title goes under it. No panel, and the same plates as the Bookshelf. Only the cover and the
- * details are tappable, or the message when there is nothing to show.
+ * the title goes under it. No panel. With [showCover] off there is no cover and the details fill the
+ * widget. Only the cover and the details are tappable, or the message when there is nothing to show.
  */
 @Composable
 fun NextInSeriesWidgetContent(
     ui: NextInSeriesUi,
     dark: Boolean,
     onTap: (WidgetTap) -> Action,
+    showCover: Boolean = true,
 ) {
     val frame = GlanceModifier.fillMaxSize().padding(LIBRARY_PADDING)
     when (ui) {
@@ -83,36 +84,30 @@ fun NextInSeriesWidgetContent(
             val width = size.width - LIBRARY_PADDING * 2
             val height = size.height - LIBRARY_PADDING * 2
             val lineHeight = plateLineHeight()
-            // The width of the whole cover bitmap, which keeps 2:3 and includes shadow and tags.
-            fun fit(coverHeight: Dp) = min(width, coverHeight * (2f / 3f)).coerceAtLeast(1.dp)
-            val fullHeight = fit(height)
+            val fit = nextInSeriesCoverFit(size, lineHeight, hasStatus = ui.status != null)
             val tap = onTap(ui.book.tap)
 
-            if (width - fullHeight - LIBRARY_GAP >= fullHeight) {
+            if (!showCover) {
+                Column(modifier = frame, verticalAlignment = Alignment.CenterVertically) {
+                    Details(ui, lines = (height / lineHeight).toInt(), dark = dark, tap = tap)
+                }
+            } else if (fit.detailsBeside) {
                 Row(modifier = frame, verticalAlignment = Alignment.CenterVertically) {
-                    Cover(ui.book, fullHeight, tap)
+                    Cover(ui.book, fit.width, tap)
                     Spacer(GlanceModifier.width(LIBRARY_GAP))
                     Details(ui, lines = (height / lineHeight).toInt(), dark = dark, tap = tap)
                 }
             } else {
-                // A status is all that tells the state apart, so it stays on covers too narrow
-                // for a title, across the whole widget.
-                val titled = if (ui.status != null) {
-                    height >= lineHeight * 3
-                } else {
-                    fit(height - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH
-                }
-                val coverWidth = if (titled) fit(height - lineHeight) else fullHeight
                 Column(
                     modifier = frame,
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Cover(ui.book, coverWidth, tap)
-                    if (titled) {
+                    Cover(ui.book, fit.width, tap)
+                    if (fit.titled) {
                         Box(
                             modifier = GlanceModifier
-                                .width(if (ui.status != null) width else coverWidth)
+                                .width(if (ui.status != null) width else fit.width)
                                 .height(lineHeight),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -138,7 +133,7 @@ private fun Cover(book: ShelfBookUi, width: Dp, tap: Action) {
 /** One detail; the lower the [rank], the longer it stays when there isn't room for all. */
 private class Detail(val rank: Int, val text: String, val fontSize: Int = 12)
 
-/** As many of the details as [lines] holds, each on its plate and in reading order. */
+/** As many of the details as [lines] holds, in reading order. */
 @Composable
 private fun Details(ui: NextInSeriesUi.Book, lines: Int, dark: Boolean, tap: Action) {
     val details = listOfNotNull(

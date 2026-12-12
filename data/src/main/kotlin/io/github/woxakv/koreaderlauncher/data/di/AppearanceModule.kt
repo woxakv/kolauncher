@@ -33,6 +33,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.SetInkUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetPaperUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetReduceAnimationsUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetTextSizeUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetReadingTextSizeUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetSlideBetweenPagesUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.StepDrawerBackgroundOpacityUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.StepHomeBackgroundOpacityUseCase
@@ -128,6 +129,9 @@ object AppearanceModule {
 
     @Provides
     fun provideSetInkUseCase(settings: AppearanceSettingsRepository) = SetInkUseCase(settings)
+
+    @Provides
+    fun provideSetReadingTextSizeUseCase(settings: AppearanceSettingsRepository) = SetReadingTextSizeUseCase(settings)
 
     @Provides
     fun provideSetSlideBetweenPagesUseCase(settings: AppearanceSettingsRepository) = SetSlideBetweenPagesUseCase(settings)

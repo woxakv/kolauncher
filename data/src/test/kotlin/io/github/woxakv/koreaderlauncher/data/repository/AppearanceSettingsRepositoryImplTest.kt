@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
@@ -55,6 +56,7 @@ class AppearanceSettingsRepositoryImplTest {
         assertEquals(HorizontalAlignment.START, appearance.labelAlignment)
         assertEquals(false, appearance.reduceAnimations)
         assertEquals(false, appearance.slideBetweenPages)
+        assertEquals(ReadingTextSize.MEDIUM, appearance.readingTextSize)
         assertEquals(null, appearance.lightPaper)
         assertEquals(null, appearance.darkInk)
         assertEquals(null, appearance.lightCardFill)
@@ -74,6 +76,7 @@ class AppearanceSettingsRepositoryImplTest {
         repository.setLabelAlignment(HorizontalAlignment.END)
         repository.setReduceAnimations(true)
         repository.setSlideBetweenPages(true)
+        repository.setReadingTextSize(ReadingTextSize.LARGE)
         repository.setPaper(dark = false, 0xF4ECD8)
         repository.setInk(dark = true, 0xE8E8E8)
         repository.setCardFill(dark = false, 0xEFE8D2)
@@ -93,6 +96,7 @@ class AppearanceSettingsRepositoryImplTest {
                 labelAlignment = HorizontalAlignment.END,
                 reduceAnimations = true,
                 slideBetweenPages = true,
+                readingTextSize = ReadingTextSize.LARGE,
                 lightPaper = 0xF4ECD8,
                 darkInk = 0xE8E8E8,
                 lightCardFill = 0xEFE8D2,

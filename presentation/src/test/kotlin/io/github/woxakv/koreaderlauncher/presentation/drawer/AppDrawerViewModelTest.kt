@@ -392,19 +392,60 @@ class AppDrawerViewModelTest {
     }
 
     @Test
-    fun `search looks only in the open tab`() = runTest(testDispatcher) {
-        repository.apps.value = listOf(maps, workMail, bank)
+    fun `a query searches every profile at once, whatever tab is open`() = runTest(testDispatcher) {
+        val workMaps = installedApp("Work maps", ProfileType.WORK, userSerial = 10)
+        repository.apps.value = listOf(maps, workMaps, workMail, bank)
         profiles.profiles.value = listOf(personal, work, privateSpace)
         val viewModel = buildViewModel()
 
-        viewModel.onQueryChange("mail")
+        viewModel.onQueryChange("ma")
         advanceUntilIdle()
-        assertEquals(emptyList<String>(), viewModel.labels())
+
+        assertTrue(viewModel.state.value.searchesAllProfiles)
+        assertEquals(listOf("Maps", "Work mail", "Work maps"), viewModel.labels())
+        assertEquals(1, viewModel.state.value.sections.size)
 
         viewModel.onTabSelected(ProfileType.WORK)
         advanceUntilIdle()
-        assertEquals("mail", viewModel.state.value.query)
+        assertEquals(listOf("Maps", "Work mail", "Work maps"), viewModel.labels())
+    }
+
+    @Test
+    fun `clearing the query returns to the open tab`() = runTest(testDispatcher) {
+        repository.apps.value = listOf(maps, workMail)
+        profiles.profiles.value = listOf(personal, work)
+        val viewModel = buildViewModel()
+        viewModel.onQueryChange("mail")
+        advanceUntilIdle()
         assertEquals(listOf("Work mail"), viewModel.labels())
+
+        viewModel.onQueryChange("")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.searchesAllProfiles)
+        assertEquals(listOf(ProfileType.PERSONAL to listOf("Maps", "Reading stats", "Vocabulary")), viewModel.sections())
+    }
+
+    @Test
+    fun `search does not list apps of a locked Private Space`() = runTest(testDispatcher) {
+        repository.apps.value = listOf(maps, bank)
+        profiles.profiles.value = listOf(personal, privateSpace.copy(isPaused = true))
+        val viewModel = buildViewModel()
+
+        viewModel.onQueryChange("bank")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), viewModel.labels())
+    }
+
+    @Test
+    fun `with a single profile search keeps no all-profile mode`() = runTest(testDispatcher) {
+        val viewModel = buildViewModel()
+        viewModel.onQueryChange("map")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.searchesAllProfiles)
+        assertEquals(listOf("Maps"), viewModel.labels())
     }
 
     @Test
@@ -468,7 +509,7 @@ class AppDrawerViewModelTest {
     }
 
     @Test
-    fun `submitting the search opens the first result of the open tab`() = runTest(testDispatcher) {
+    fun `submitting the search opens the first result across profiles`() = runTest(testDispatcher) {
         repository.apps.value = listOf(workMail)
         profiles.profiles.value = listOf(personal, work)
         val viewModel = buildViewModel()

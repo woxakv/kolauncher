@@ -47,6 +47,11 @@ user to grant it in system settings.
 Lists launchable apps (no `QUERY_ALL_PACKAGES`; a `queries` intent covers launcher apps), with
 work and Private Space profiles on Android 15+.
 
+With more than one profile the drawer has a tab per profile. Typing in the search box searches every
+profile at once and hides the tabs: results are one flat alphabetical list, with a briefcase after Work
+apps and a lock after Private Space apps (a locked Private Space lists none). Clearing the box returns
+to the open tab.
+
 | Setting | Effect |
 | --- | --- |
 | Open the app on a single match | Off by default; fires only while typing forward |

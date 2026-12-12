@@ -71,6 +71,7 @@ class AppearanceSettingsViewModelTest {
             setLabelAlignment = SetLabelAlignmentUseCase(appearanceSettings),
             setReduceAnimations = SetReduceAnimationsUseCase(appearanceSettings),
             setSlideBetweenPages = SetSlideBetweenPagesUseCase(appearanceSettings),
+            setReadingTextSize = io.github.woxakv.koreaderlauncher.domain.appearance.SetReadingTextSizeUseCase(appearanceSettings),
             setPaper = SetPaperUseCase(appearanceSettings),
             setInk = SetInkUseCase(appearanceSettings),
             setCardFill = SetCardFillUseCase(appearanceSettings),
@@ -206,6 +207,16 @@ class AppearanceSettingsViewModelTest {
         advanceUntilIdle()
         assertTrue(appearanceSettings.appearance.value.slideBetweenPages)
         assertTrue(appearanceSettings.appearance.value.reduceAnimations)
+    }
+
+    @Test
+    fun `reading text size is stored`() = runTest {
+        viewModel.onReadingTextSizeSelected(io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize.EXTRA_LARGE)
+        advanceUntilIdle()
+        assertEquals(
+            io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize.EXTRA_LARGE,
+            appearanceSettings.appearance.value.readingTextSize,
+        )
     }
 
     @Test

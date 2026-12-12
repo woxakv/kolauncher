@@ -14,6 +14,8 @@ import io.github.woxakv.koreaderlauncher.domain.library.WidgetTap
 import io.github.woxakv.koreaderlauncher.presentation.widget.BookshelfUi
 import io.github.woxakv.koreaderlauncher.presentation.widget.BookshelfWidgetContent
 import io.github.woxakv.koreaderlauncher.presentation.widget.CoverSize
+import io.github.woxakv.koreaderlauncher.presentation.widget.bookshelfTagScale
+import androidx.compose.ui.unit.DpSize
 import io.github.woxakv.koreaderlauncher.presentation.widget.toUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,18 +42,21 @@ class BookshelfGlanceWidget(
 
     override fun emptyView(message: LibraryMessage) = BookshelfView.Empty(message)
 
-    override fun coverCount(settings: BookshelfSettings) = settings.layout.slots
+    override fun tagScale(settings: BookshelfSettings, size: DpSize, textScale: Float, fontScale: Float) =
+        bookshelfTagScale(settings, size, textScale, fontScale)
+
+    override fun coverCount(settings: BookshelfSettings) = settings.shownLayout.slots
 
     override fun toUi(view: BookshelfView, size: CoverSize, dark: Boolean, accent: Int?) = view.toUi(size, dark, accent)
 
     override fun signature(settings: BookshelfSettings, dark: Boolean, accent: Int?, view: BookshelfView) =
-        "${settings.layout}|${settings.showSetBar}|${settings.setBarSize}|$dark|$accent|${WidgetPaperInk.signature}|$view"
+        "${settings.layout}|${settings.coverSize}|${settings.showSetBar}|${settings.setBarSize}|$dark|$accent|${WidgetPaperInk.signature}|$view"
 
     @Composable
     override fun Content(ui: BookshelfUi, settings: BookshelfSettings, dark: Boolean, onTap: (WidgetTap) -> Action) {
         BookshelfWidgetContent(
             shelf = ui,
-            layout = settings.layout,
+            layout = settings.shownLayout,
             showSetBar = settings.showSetBar,
             setBarSize = settings.setBarSize,
             dark = dark,

@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -32,6 +31,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import io.github.woxakv.koreaderlauncher.domain.library.CoverMarks
+import io.github.woxakv.koreaderlauncher.domain.library.CoverSizeChoice
+import io.github.woxakv.koreaderlauncher.domain.library.CurrentlyReadingCover
 import io.github.woxakv.koreaderlauncher.presentation.currentlyreading.CurrentBookUi
 import kotlin.math.roundToInt
 
@@ -45,22 +46,24 @@ fun CurrentlyReadingWidgetContent(
     book: CurrentBookUi?,
     onClick: Action,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize().background(LocalWidgetPalette.current.background),
-    // Default: scale the cover with however much room the launcher actually
-    // granted, so hosts that hand out more than the declared minimum (250x100dp,
-    // see currently_reading_widget_info.xml) don't leave dead whitespace. Only
-    // meaningful when the widget sets SizeMode.Exact; the embedding widgets
-    // (Combined / All Sources) pass explicit sizes and are unaffected.
-    //
-    // Each axis scales independently on purpose: this widget declares no
-    // maxResizeHeight, so a height-only resize is the common case, and a shared
-    // min()-derived factor would let an unchanged width suppress it entirely.
-    // The box may then drift off 2:3, which is fine - ContentScale.Crop below
-    // crops the source rather than distorting it.
-    // Floor of 1.0 keeps the original tight-and-correct sizing on small hosts
-    // (e.g. the Palma 2); 1.6 caps growth so the cover can't crowd out the text.
-    coverWidth: Dp = 56.dp * (LocalSize.current.width / 250.dp).coerceIn(1.0f, 1.6f),
-    coverHeight: Dp = 84.dp * (LocalSize.current.height / 100.dp).coerceIn(1.0f, 1.6f),
+    // The cover grows with however much room the launcher actually granted (SizeMode.Exact), by the
+    // widget's Cover size; see CurrentlyReadingCover. A small host keeps the original 56x84dp
+    // (e.g. the Palma 2).
+    coverSize: CoverSizeChoice = CoverSizeChoice.AUTO,
+    showCover: Boolean = true,
     contentPadding: Dp = 12.dp,
+    coverWidth: Dp = CurrentlyReadingCover.box(
+        LocalSize.current.width.value,
+        LocalSize.current.height.value,
+        coverSize,
+        contentPadding.value,
+    ).widthDp.dp,
+    coverHeight: Dp = CurrentlyReadingCover.box(
+        LocalSize.current.width.value,
+        LocalSize.current.height.value,
+        coverSize,
+        contentPadding.value,
+    ).heightDp.dp,
     emptyStateMessage: String = "Open KoLauncher to set up",
     // Unbounded by default; a caller short on height can cap the lines.
     titleAndAuthorMaxLines: Int = Int.MAX_VALUE,
@@ -79,12 +82,12 @@ fun CurrentlyReadingWidgetContent(
         if (book == null) {
             Text(
                 text = emptyStateMessage,
-                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 14.sp),
+                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
             )
             return@Row
         }
 
-        book.coverBitmap?.let { cover ->
+        book.coverBitmap?.takeIf { showCover }?.let { cover ->
             // The Bookshelf's cover, marks included, drawn whole into a 2:3 bitmap that fits the box.
             val context = LocalContext.current
             val density = context.resources.displayMetrics.density
@@ -93,8 +96,11 @@ fun CurrentlyReadingWidgetContent(
             // light Ink on dark Paper in the Light theme.
             val dark = LocalWidgetDark.current ?: (LocalWidgetPalette.current.text.getColor(context).luminance() > 0.5f)
             val marks = book.coverMarks()
-            val markedCover = remember(cover, widthPx, marks, dark) {
-                coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2), marks, dark)
+            // The tags on the cover are never bigger than the title (16sp) next to it.
+            val coverDp = min(coverWidth, coverHeight * (2f / 3f))
+            val tag = tagScaleFor(coverDp, 16f * LocalWidgetTextScale.current * context.resources.configuration.fontScale)
+            val markedCover = remember(cover, widthPx, marks, dark, tag) {
+                coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag), marks, dark)
             }
             Image(
                 provider = ImageProvider(markedCover),
@@ -105,16 +111,17 @@ fun CurrentlyReadingWidgetContent(
             Spacer(GlanceModifier.width(12.dp))
         }
 
-        Column(modifier = GlanceModifier.fillMaxHeight()) {
+        // Centred beside the cover, as Next in series centres its details.
+        Column(modifier = GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = book.title,
-                style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = widgetSp(16)),
                 maxLines = titleAndAuthorMaxLines,
             )
             book.author?.let {
                 Text(
                     text = it,
-                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 14.sp),
+                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
                     maxLines = titleAndAuthorMaxLines,
                 )
             }
@@ -128,18 +135,18 @@ fun CurrentlyReadingWidgetContent(
             Spacer(GlanceModifier.height(6.dp))
             Text(
                 text = book.timeRemainingLabel?.let { "${book.percentLabel} · $it" } ?: book.percentLabel,
-                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 12.sp),
+                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
             )
             book.finishLabel?.let {
                 Text(
                     text = it,
-                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 12.sp),
+                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
                 )
             }
             if (book.totalPages > 0) {
                 Text(
                     text = "${book.unitLabel} ${book.currentPage} of ${book.totalPages}",
-                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 12.sp),
+                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
                 )
             }
         }
@@ -147,7 +154,7 @@ fun CurrentlyReadingWidgetContent(
 }
 
 /** A current book knows no series number. */
-private fun CurrentBookUi.coverMarks() = CoverMarks(
+internal fun CurrentBookUi.coverMarks() = CoverMarks(
     finished = progressFraction >= 1f,
     progress = progressFraction,
     pageCount = totalPages.takeIf { unitLabel == "Page" && it > 0 },

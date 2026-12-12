@@ -2,6 +2,7 @@ package io.github.woxakv.koreaderlauncher.app.widget
 
 import android.content.Context
 import androidx.compose.runtime.remember
+import androidx.glance.LocalSize
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
@@ -9,13 +10,11 @@ import androidx.glance.appwidget.action.actionStartActivity
 import io.github.woxakv.koreaderlauncher.app.MainActivity
 import io.github.woxakv.koreaderlauncher.domain.usecase.GetDailyReadingStatsUseCase
 import io.github.woxakv.koreaderlauncher.core.result.getOrNull
-import io.github.woxakv.koreaderlauncher.presentation.widget.CALENDAR_GRID_GRAPH_CELL_GAP_HORIZONTAL_PX
-import io.github.woxakv.koreaderlauncher.presentation.widget.CALENDAR_GRID_GRAPH_CELL_GAP_PX
-import io.github.woxakv.koreaderlauncher.presentation.widget.CALENDAR_GRID_GRAPH_CELL_SIZE_PX
 import io.github.woxakv.koreaderlauncher.presentation.widget.CALENDAR_GRID_GRAPH_DAYS
 import io.github.woxakv.koreaderlauncher.presentation.widget.CalendarGridGraphWidgetContent
 import io.github.woxakv.koreaderlauncher.presentation.widget.assignBuckets
-import io.github.woxakv.koreaderlauncher.presentation.widget.render
+import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetTextScale
+import io.github.woxakv.koreaderlauncher.presentation.widget.renderHeatmapFor
 import java.time.LocalDate
 
 /**
@@ -41,18 +40,13 @@ class CalendarGridGraphGlanceWidget(
             ?.let { stats -> assignBuckets(stats, CALENDAR_GRID_GRAPH_DAYS, today) }
 
         provideReadingContent(context) { dark, accent ->
-            val heatmap = remember(dark, accent) {
+            // Drawn for the box the widget has (inside its padding), so a larger widget gets larger cells.
+            val size = LocalSize.current
+            val textScale = LocalWidgetTextScale.current
+            val screen = context.resources.displayMetrics
+            val heatmap = remember(dark, accent, size, textScale) {
                 buckets?.let {
-                    render(
-                        it,
-                        CALENDAR_GRID_GRAPH_DAYS,
-                        today,
-                        CALENDAR_GRID_GRAPH_CELL_SIZE_PX,
-                        CALENDAR_GRID_GRAPH_CELL_GAP_PX,
-                        CALENDAR_GRID_GRAPH_CELL_GAP_HORIZONTAL_PX,
-                        dark,
-                        accent,
-                    )
+                    renderHeatmapFor(it, today, size, textScale, screen.density, screen.widthPixels, screen.heightPixels, dark, accent)
                 }
             }
             CalendarGridGraphWidgetContent(

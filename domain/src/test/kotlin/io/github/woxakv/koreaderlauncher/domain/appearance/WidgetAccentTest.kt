@@ -73,6 +73,7 @@ class WidgetAccentTest {
         override suspend fun setPaper(dark: Boolean, color: Int?) = Unit
         override suspend fun setInk(dark: Boolean, color: Int?) = Unit
         override suspend fun setSlideBetweenPages(enabled: Boolean) = Unit
+        override suspend fun setReadingTextSize(size: ReadingTextSize) = Unit
         override suspend fun setAccentMode(mode: AccentMode) = Unit
         override suspend fun setAccentColor(color: Int?) = Unit
     }

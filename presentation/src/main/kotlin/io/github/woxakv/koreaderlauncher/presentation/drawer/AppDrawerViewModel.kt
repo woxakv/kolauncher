@@ -79,15 +79,29 @@ class AppDrawerViewModel @Inject constructor(
         val entries = apps.map(DrawerEntry::App) +
             pinned.map(DrawerEntry::Shortcut) +
             if (hasKoreader) DrawerScreen.entries.map(DrawerEntry::Screen) else emptyList()
-        val inTab = if (tabs.isEmpty()) entries else entries.filter { it.profile == selected }
-        val matching = searchByLabel(inTab, query) { it.label }
-        val sections = sectionByProfile(matching, profiles, keepEmpty = query.isBlank()) { it.profile }
-            .filter { tabs.isEmpty() || it.type == selected }
+        // A query looks in every profile at once; the tabs only browse the empty search.
+        val searchesAllProfiles = tabs.isNotEmpty() && query.isNotBlank()
+        val privateLocked = profiles.any { it.type == ProfileType.PRIVATE && it.isPaused }
+        val inScope = when {
+            tabs.isEmpty() -> entries
+            searchesAllProfiles -> entries.filterNot { it.profile == ProfileType.PRIVATE && privateLocked }
+            else -> entries.filter { it.profile == selected }
+        }
+        val matching = searchByLabel(inScope, query) { it.label }
+        val sections = if (searchesAllProfiles) {
+            // One flat list: each row carries a profile badge instead of a heading.
+            listOfNotNull(matching.takeIf { it.isNotEmpty() }?.let { DrawerSection(ProfileType.PERSONAL, null, it) })
+        } else {
+            sectionByProfile(matching, profiles, keepEmpty = query.isBlank()) { it.profile }
+                .filter { tabs.isEmpty() || it.type == selected }
+                .map { DrawerSection(it.type, it.profile, it.items) }
+        }
         AppDrawerUiState(
             query = query,
             tabs = tabs,
             selectedTab = selected,
-            sections = sections.map { DrawerSection(it.type, it.profile, it.items) },
+            sections = sections,
+            searchesAllProfiles = searchesAllProfiles,
             autoOpenKeyboard = autoOpenKeyboard,
         )
     }

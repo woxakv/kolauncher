@@ -32,6 +32,7 @@ import io.github.woxakv.koreaderlauncher.designsystem.components.KoTextField
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import kotlin.math.roundToInt
@@ -63,6 +64,7 @@ fun AppearanceSettingsSection(
     onApplyEinkPreset: () -> Unit,
     modifier: Modifier = Modifier,
     onSlideBetweenPagesChange: (Boolean) -> Unit = {},
+    onReadingTextSizeSelected: (ReadingTextSize) -> Unit = {},
     onPaperChange: (dark: Boolean, color: Int?) -> Unit = { _, _ -> },
     onInkChange: (dark: Boolean, color: Int?) -> Unit = { _, _ -> },
     onFixContrast: (dark: Boolean) -> Unit = {},
@@ -238,6 +240,16 @@ fun AppearanceSettingsSection(
         }
         SettingsNote("Reading widgets keep the system font.")
 
+        KoSection("Reading Widget Text Size") {
+            ChoiceRows(
+                options = ReadingTextSize.entries,
+                selected = appearance.readingTextSize,
+                label = { it.label },
+                onSelect = onReadingTextSizeSelected,
+            )
+        }
+        SettingsNote("Sizes the text of the Reading widgets, for larger screens. Medium is the default.")
+
         KoSection("Animations") {
             KoSwitchRow(
                 title = "Reduce animations",
@@ -301,6 +313,7 @@ fun AppearanceSettingsRoute(modifier: Modifier = Modifier) {
         onApplyEinkPreset = viewModel::onApplyEinkPreset,
         modifier = modifier,
         onSlideBetweenPagesChange = viewModel::onSlideBetweenPagesChange,
+        onReadingTextSizeSelected = viewModel::onReadingTextSizeSelected,
         onPaperChange = viewModel::onPaperChange,
         onInkChange = viewModel::onInkChange,
         onFixContrast = viewModel::onFixContrast,

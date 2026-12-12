@@ -10,6 +10,7 @@ import io.github.woxakv.koreaderlauncher.data.local.datastore.toDto
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
@@ -78,6 +79,7 @@ class BackupManagerImpl(
                 labelAlignment = settings.labelAlignment.name,
                 reduceAnimations = settings.reduceAnimations,
                 slideBetweenPages = settings.slideBetweenPages,
+                readingTextSize = settings.readingTextSize.name,
                 lightPaper = settings.lightPaper?.let(AccentResolver::formatHex),
                 lightInk = settings.lightInk?.let(AccentResolver::formatHex),
                 darkPaper = settings.darkPaper?.let(AccentResolver::formatHex),
@@ -146,6 +148,7 @@ class BackupManagerImpl(
         appearance.setLabelAlignment(settings.labelAlignment)
         appearance.setReduceAnimations(settings.reduceAnimations)
         appearance.setSlideBetweenPages(settings.slideBetweenPages)
+        appearance.setReadingTextSize(settings.readingTextSize)
         appearance.setPaper(dark = false, settings.lightPaper)
         appearance.setInk(dark = false, settings.lightInk)
         appearance.setPaper(dark = true, settings.darkPaper)
@@ -183,6 +186,7 @@ class BackupManagerImpl(
             attempt { appearance.setLabelAlignment(settings.labelAlignment) }
             attempt { appearance.setReduceAnimations(settings.reduceAnimations) }
             attempt { appearance.setSlideBetweenPages(settings.slideBetweenPages) }
+            attempt { appearance.setReadingTextSize(settings.readingTextSize) }
             attempt { appearance.setPaper(dark = false, settings.lightPaper) }
             attempt { appearance.setInk(dark = false, settings.lightInk) }
             attempt { appearance.setPaper(dark = true, settings.darkPaper) }
@@ -253,6 +257,7 @@ class BackupManagerImpl(
             labelAlignment = enumOf<HorizontalAlignment>(stored.labelAlignment) ?: defaults.labelAlignment,
             reduceAnimations = stored.reduceAnimations ?: defaults.reduceAnimations,
             slideBetweenPages = stored.slideBetweenPages ?: defaults.slideBetweenPages,
+            readingTextSize = enumOf<ReadingTextSize>(stored.readingTextSize) ?: defaults.readingTextSize,
             // A file from before Paper and Ink has none: the default white and black.
             lightPaper = stored.lightPaper?.let { requireNotNull(AccentResolver.parseHex(it)) },
             lightInk = stored.lightInk?.let { requireNotNull(AccentResolver.parseHex(it)) },
@@ -334,6 +339,8 @@ private data class AppearanceDto(
     val reduceAnimations: Boolean? = null,
     /** Absent in files from before the option: read as off. */
     val slideBetweenPages: Boolean? = null,
+    /** A [ReadingTextSize] name; absent in files from before the option: read as Medium. */
+    val readingTextSize: String? = null,
     /** `#RRGGBB` each, absent for the default white and black (and in files from before Paper and Ink). */
     val lightPaper: String? = null,
     val lightInk: String? = null,

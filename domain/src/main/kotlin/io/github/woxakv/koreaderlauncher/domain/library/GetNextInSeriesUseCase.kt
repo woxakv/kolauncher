@@ -10,6 +10,8 @@ import kotlin.math.ceil
 data class NextInSeriesSettings(
     /** The pinned series, as written; any spelling matches. Null is automatic. */
     val series: String? = null,
+    /** Off draws only the details, across the whole widget. */
+    val showCover: Boolean = true,
 )
 
 /** Everything a Next in series widget displays. */

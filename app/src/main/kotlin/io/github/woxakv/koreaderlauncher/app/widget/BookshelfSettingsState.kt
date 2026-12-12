@@ -28,6 +28,7 @@ private val COLLECTION = stringPreferencesKey("bookshelf_filter_collection")
 private val SHOW_HEADING = booleanPreferencesKey("bookshelf_show_heading")
 private val SHOW_SET_BAR = booleanPreferencesKey("bookshelf_show_set_bar")
 private val SET_BAR_SIZE = stringPreferencesKey("bookshelf_set_bar_size")
+private val COVER_SIZE = stringPreferencesKey("bookshelf_cover_size")
 
 internal fun Preferences.toBookshelfSettings(): BookshelfSettings {
     val defaults = BookshelfSettings()
@@ -42,6 +43,7 @@ internal fun Preferences.toBookshelfSettings(): BookshelfSettings {
         showHeading = this[SHOW_HEADING] ?: defaults.showHeading,
         showSetBar = this[SHOW_SET_BAR] ?: defaults.showSetBar,
         setBarSize = enumNamed(this[SET_BAR_SIZE], defaults.setBarSize),
+        coverSize = enumNamed(this[COVER_SIZE], defaults.coverSize),
     )
 }
 
@@ -64,6 +66,7 @@ internal fun MutablePreferences.putBookshelfSettings(settings: BookshelfSettings
     this[SHOW_HEADING] = settings.showHeading
     this[SHOW_SET_BAR] = settings.showSetBar
     this[SET_BAR_SIZE] = settings.setBarSize.name
+    this[COVER_SIZE] = settings.coverSize.name
 }
 
 private fun Preferences.layout(): BookshelfLayout? {

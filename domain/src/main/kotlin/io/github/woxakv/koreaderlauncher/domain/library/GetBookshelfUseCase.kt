@@ -8,6 +8,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 data class BookshelfLayout(val rows: Int, val columns: Int) {
     val slots: Int get() = rows * columns
 
+    /**
+     * The rows and columns that still fit when each cover is drawn [size] times larger: about
+     * `1 / shelfScale` as many in each direction, never fewer than one.
+     */
+    fun fitting(size: CoverSizeChoice) = BookshelfLayout(
+        rows = Math.round(rows / size.shelfScale).coerceAtLeast(1),
+        columns = Math.round(columns / size.shelfScale).coerceAtLeast(1),
+    )
+
     /** This layout held within the limits. */
     fun coerced() = BookshelfLayout(rows.coerceIn(MIN_ROWS, MAX_ROWS), columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS))
 
@@ -82,7 +91,12 @@ data class BookshelfSettings(
     /** The bar of sets under the covers; without it the covers use the full height and the set cannot be changed. */
     val showSetBar: Boolean = true,
     val setBarSize: SetBarSize = SetBarSize.SMALL,
+    /** A larger size shows fewer covers: [layout] is then the most the shelf holds. See [shownLayout]. */
+    val coverSize: CoverSizeChoice = CoverSizeChoice.AUTO,
 ) {
+    /** The rows and columns the shelf actually draws, and the number of books in one set. */
+    val shownLayout: BookshelfLayout get() = layout.fitting(coverSize)
+
     /** The orders on offer with this filter. */
     val orders: List<BookshelfOrder>
         get() = BookshelfOrder.entries.filter { it != BookshelfOrder.SERIES_NUMBER || filter is BookshelfFilter.Series }
@@ -185,7 +199,7 @@ class GetBookshelfUseCase(private val library: LibraryRepository) {
     /** Set number [set] of the books of [matching], in the shelf's order. */
     private fun choose(matching: List<LibraryBook>, settings: BookshelfSettings, set: Int? = null): Shelf {
         val wanted = if (settings.hideFinished) matching.filterNot { it.finished } else matching
-        val slots = settings.layout.slots
+        val slots = settings.shownLayout.slots
         val order = settings.order.takeIf { it in settings.orders } ?: BookshelfSettings().order
         val ordered = when (order) {
             BookshelfOrder.LATEST_OPENED -> InOrder(latestOpened(wanted, filtered = settings.filter != null))

@@ -29,6 +29,8 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.SetInkUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetTextSizeUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetPaperUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetReadingTextSizeUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetSlideBetweenPagesUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetThemeUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.StepDrawerBackgroundOpacityUseCase
@@ -57,6 +59,7 @@ class AppearanceSettingsViewModel @Inject constructor(
     private val setLabelAlignment: SetLabelAlignmentUseCase,
     private val setReduceAnimations: SetReduceAnimationsUseCase,
     private val setSlideBetweenPages: SetSlideBetweenPagesUseCase,
+    private val setReadingTextSize: SetReadingTextSizeUseCase,
     private val setPaper: SetPaperUseCase,
     private val setCornerRadius: SetCornerRadiusUseCase,
     private val setTextSize: SetTextSizeUseCase,
@@ -125,6 +128,10 @@ class AppearanceSettingsViewModel @Inject constructor(
 
     fun onReduceAnimationsChange(enabled: Boolean) {
         viewModelScope.launch { setReduceAnimations(enabled) }
+    }
+
+    fun onReadingTextSizeSelected(size: ReadingTextSize) {
+        viewModelScope.launch { setReadingTextSize(size) }
     }
 
     fun onSlideBetweenPagesChange(enabled: Boolean) {

@@ -2,6 +2,10 @@ package io.github.woxakv.koreaderlauncher.app.widget
 
 import android.content.Context
 import android.content.Intent
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import io.github.woxakv.koreaderlauncher.domain.library.CurrentlyReadingSettings
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
@@ -46,9 +50,15 @@ class CurrentlyReadingGlanceWidget(
             ?.message
             ?: SETUP_MESSAGE
 
+        val settings = runCatching {
+            getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id).toCurrentlyReadingSettings()
+        }.getOrDefault(CurrentlyReadingSettings())
+
         provideReadingContent(context) { _, _ ->
             CurrentlyReadingWidgetContent(
                 book = book,
+                coverSize = settings.coverSize,
+                showCover = settings.showCover,
                 onClick = actionStartActivity(tapIntent(context, book)),
                 emptyStateMessage = emptyStateMessage,
             )

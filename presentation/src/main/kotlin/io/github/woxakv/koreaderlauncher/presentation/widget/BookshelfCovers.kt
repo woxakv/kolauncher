@@ -31,7 +31,15 @@ class ShelfBookUi(
 )
 
 /** The pixel size of one 2:3 cover bitmap. */
-data class CoverSize(val width: Int, val height: Int)
+data class CoverSize(
+    val width: Int,
+    val height: Int,
+    /**
+     * How large the tags (page count, series number, progress bar, check mark) are drawn, from 0 to 1: 1 is
+     * their usual share of the cover, less keeps them from outgrowing the text next to the cover. See [tagScaleFor].
+     */
+    val tagScale: Float = 1f,
+)
 
 /**
  * A size at which [covers] bitmaps use no more than half of what one widget instance may hold, which

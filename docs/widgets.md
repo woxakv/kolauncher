@@ -6,6 +6,7 @@ any other widget and other launchers can show them too (ADR 0003).
 | Widget | Shows |
 | --- | --- |
 | Currently Reading | Cover, title, author, progress, time remaining |
+| Current cover | Only the current book's cover, as large as the widget; tap opens the book |
 | Reading Stats | Daily stats row, streak |
 | Reading Activity | Calendar heatmap |
 | Bookshelf | Covers from the Library by latest opened, latest added or series number; optional author or series filter; set arrow bar |
@@ -36,4 +37,41 @@ the app from battery optimisation so the schedule holds. Library scans fill the 
 ## Look
 
 Widgets follow the Accent and Paper and Ink (`WidgetAccentSync`, `WidgetPaperInk`). Known gaps:
-Reading widgets have a transparent background; Show as Card gives one with the card tokens. Word of the day plates stay black and white. Any widget's options have **Show as Card**, off by default (transparent): it draws the widget with the Design tokens' corner radius and border width, and the Card fill if one is set.
+Reading widgets have a transparent background; Show as Card gives one with the card tokens. Text is drawn straight on the Page or the Card, with no plate behind it. Any widget's options have **Show as Card**, off by default (transparent): it draws the widget with the Design tokens' corner radius and border width, and the Card fill if one is set.
+
+## Reading text size
+
+Settings > Appearance > Reading Widget Text Size (Small, Medium, Large, Extra large) scales the text of
+every Reading widget. Medium is the design sizes. Widgets read it with the theme, so a change redraws
+the live ones. It is separate from the launcher's Text size and is included in a Backup.
+
+## Cover size
+
+Currently Reading has a configuration screen (on add, and Configure in its options) with **Cover size**:
+Auto, Large, Extra large. The cover is 2:3, at least the old 56x84dp, and grows with the widget's height
+(Auto 60% of the height inside the padding, Large 80%, Extra large 100%), never wider than 55% of the
+widget so the text keeps its room. The old 1.6x cap and `maxResizeWidth` are gone. Existing widgets
+are Auto. See `CurrentlyReadingCover`.
+
+Bookshelf has the same choice: Large draws covers 1.5x and Extra large 2x as big, so the shelf shows
+about 1/1.5 or 1/2 as many rows and columns (never fewer than one each) and the sets are cut to that
+many books. Next in series has no Cover size: its cover already fills the widget's height.
+
+## Reading activity heatmap size
+
+The heatmap is drawn for the box the widget really has, so a bigger widget gets bigger cells and labels
+(`HeatmapGeometry.fitted`). A taller widget gets cells up to twice as tall as wide; a flatter one keeps
+square cells and is letterboxed. Reading text size scales the labels and the room they take. The bitmap is
+held to the widget memory budget by drawing smaller. `maxResizeWidth` and `maxResizeHeight` are gone from its
+widget info. The Stats screen's own heatmap is unchanged.
+
+## Covers and their text
+
+The tags on a cover (page count, series number, progress bar, check mark) are a fixed share of its width, so
+on a large cover they would outgrow the book name beside it. They are drawn smaller instead, so that they are
+never bigger than that name: 16sp on Currently Reading, 12sp under a Bookshelf or Next in series cover, 14sp
+beside a Next in series cover, each times Reading text size and the system font size (`tagScaleFor`,
+`CoverSize.tagScale`). Covers whose tags already fit are unchanged, and the Current cover (no text) is not capped.
+
+Currently Reading and Next in series have **Show cover** in their configure screens; off draws only
+the text, across the whole widget.

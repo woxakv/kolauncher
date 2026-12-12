@@ -15,6 +15,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,7 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
     private val labelAlignmentKey = stringPreferencesKey("appearance_label_alignment")
     private val reduceAnimationsKey = booleanPreferencesKey("appearance_reduce_animations")
     private val slideBetweenPagesKey = booleanPreferencesKey("appearance_slide_between_pages")
+    private val readingTextSizeKey = stringPreferencesKey("appearance_reading_text_size")
     private fun textSizeKey(role: TextRole) = intPreferencesKey("appearance_text_size_${role.name.lowercase()}_sp")
     private val cornerRadiusKey = intPreferencesKey("appearance_corner_radius_dp")
     private val borderWidthKey = intPreferencesKey("appearance_border_width_dp")
@@ -81,6 +83,7 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
                     ?: defaults.labelAlignment,
                 reduceAnimations = prefs[reduceAnimationsKey] ?: defaults.reduceAnimations,
                 slideBetweenPages = prefs[slideBetweenPagesKey] ?: defaults.slideBetweenPages,
+                readingTextSize = enumOrNull<ReadingTextSize>(prefs[readingTextSizeKey]) ?: defaults.readingTextSize,
                 lightPaper = prefs[lightPaperKey],
                 lightInk = prefs[lightInkKey],
                 darkPaper = prefs[darkPaperKey],
@@ -171,6 +174,10 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
 
     private fun MutablePreferences.setColour(key: Preferences.Key<Int>, color: Int?) {
         if (color == null) remove(key) else this[key] = color and 0xFFFFFF
+    }
+
+    override suspend fun setReadingTextSize(size: ReadingTextSize) {
+        dataStore.edit { it[readingTextSizeKey] = size.name }
     }
 
     override suspend fun setSlideBetweenPages(enabled: Boolean) {

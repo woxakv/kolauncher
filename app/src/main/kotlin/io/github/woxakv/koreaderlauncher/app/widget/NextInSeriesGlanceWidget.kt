@@ -10,6 +10,8 @@ import io.github.woxakv.koreaderlauncher.domain.library.NextInSeriesSettings
 import io.github.woxakv.koreaderlauncher.domain.library.NextInSeriesView
 import io.github.woxakv.koreaderlauncher.domain.library.WidgetTap
 import io.github.woxakv.koreaderlauncher.presentation.widget.CoverSize
+import io.github.woxakv.koreaderlauncher.presentation.widget.nextInSeriesTagScale
+import androidx.compose.ui.unit.DpSize
 import io.github.woxakv.koreaderlauncher.presentation.widget.NextInSeriesUi
 import io.github.woxakv.koreaderlauncher.presentation.widget.NextInSeriesWidgetContent
 import io.github.woxakv.koreaderlauncher.presentation.widget.toUi
@@ -26,12 +28,15 @@ class NextInSeriesGlanceWidget(
 
     override fun emptyView(message: LibraryMessage) = NextInSeriesView.Empty(message)
 
+    override fun tagScale(settings: NextInSeriesSettings, size: DpSize, textScale: Float, fontScale: Float) =
+        nextInSeriesTagScale(settings, size, textScale, fontScale)
+
     override fun coverCount(settings: NextInSeriesSettings) = 1
 
     override fun toUi(view: NextInSeriesView, size: CoverSize, dark: Boolean, accent: Int?) = view.toUi(size, dark, accent)
 
     override fun signature(settings: NextInSeriesSettings, dark: Boolean, accent: Int?, view: NextInSeriesView) =
-        "$dark|$accent|${WidgetPaperInk.signature}|$view"
+        "${settings.showCover}|$dark|$accent|${WidgetPaperInk.signature}|$view"
 
     @Composable
     override fun Content(
@@ -40,6 +45,6 @@ class NextInSeriesGlanceWidget(
         dark: Boolean,
         onTap: (WidgetTap) -> Action,
     ) {
-        NextInSeriesWidgetContent(ui = ui, dark = dark, onTap = onTap)
+        NextInSeriesWidgetContent(ui = ui, dark = dark, onTap = onTap, showCover = settings.showCover)
     }
 }

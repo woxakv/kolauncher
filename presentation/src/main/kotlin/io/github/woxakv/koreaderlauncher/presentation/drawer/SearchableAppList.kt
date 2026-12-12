@@ -101,6 +101,7 @@ fun <T> SearchableAppList(
     sectionHeader: @Composable (AppListSection<T>) -> Unit = {},
     icons: IconPosition = IconPosition.OFF,
     icon: @Composable (T) -> Unit = {},
+    badge: @Composable (T) -> Unit = {},
     searchPlaceholder: String = "Search apps",
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -167,6 +168,7 @@ fun <T> SearchableAppList(
                                 Spacer(Modifier.width(KoSpacing.M))
                             }
                             Text(text = label(item), style = MaterialTheme.typography.titleMedium)
+                            badge(item)
                             if (icons == IconPosition.RIGHT) {
                                 Spacer(Modifier.width(KoSpacing.M))
                                 icon(item)

@@ -34,6 +34,8 @@ interface AppearanceSettingsRepository {
 
     suspend fun setSlideBetweenPages(enabled: Boolean)
 
+    suspend fun setReadingTextSize(size: ReadingTextSize)
+
     /** A 0xRRGGBB Paper for the Light or Dark theme (alpha is dropped); null restores the default. */
     suspend fun setPaper(dark: Boolean, color: Int?)
 

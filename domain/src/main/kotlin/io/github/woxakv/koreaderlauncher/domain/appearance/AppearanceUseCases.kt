@@ -68,6 +68,10 @@ class SetLabelAlignmentUseCase(private val settings: AppearanceSettingsRepositor
     suspend operator fun invoke(alignment: HorizontalAlignment) = settings.setLabelAlignment(alignment)
 }
 
+class SetReadingTextSizeUseCase(private val settings: AppearanceSettingsRepository) {
+    suspend operator fun invoke(size: ReadingTextSize) = settings.setReadingTextSize(size)
+}
+
 class SetReduceAnimationsUseCase(private val settings: AppearanceSettingsRepository) {
     suspend operator fun invoke(enabled: Boolean) = settings.setReduceAnimations(enabled)
 }

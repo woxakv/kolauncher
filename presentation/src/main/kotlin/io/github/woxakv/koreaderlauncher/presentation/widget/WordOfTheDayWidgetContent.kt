@@ -1,12 +1,10 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.os.Build
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
@@ -37,40 +35,36 @@ private const val OUTER_PADDING = 8f
 
 private const val CONTEXT_MAX_LINES = 3
 
-/** The plate drawable carries the see-through alpha, so its tint has none of its own. */
-private const val OPAQUE = 0xFF000000.toInt()
-
 /** Longer lead-ins are cut, so that truncating the end can't push the word itself out of view. */
 private const val CONTEXT_MAX_LEAD = 60
 
-/** Draws [shown]; [onClick] is its tap target. Both text and plates follow [dark]. */
+/** Draws [shown]; [onClick] is its tap target. The text follows [dark]. */
 @Composable
 fun WordOfTheDayWidgetContent(shown: WordOfTheDay, dark: Boolean, onClick: Action) {
     val context = LocalContext.current
     val views = RemoteViews(context.packageName, R.layout.word_of_the_day)
-    views.render(shown, dark, LocalSize.current, context.resources.configuration.fontScale)
+    val scale = LocalWidgetTextScale.current
+    views.render(shown, dark, LocalSize.current, context.resources.configuration.fontScale * scale, scale)
     Box(modifier = GlanceModifier.fillMaxSize().clickable(onClick)) {
         AndroidRemoteViews(views)
     }
 }
 
-private fun RemoteViews.render(shown: WordOfTheDay, dark: Boolean, size: DpSize, fontScale: Float) {
+private fun RemoteViews.render(shown: WordOfTheDay, dark: Boolean, size: DpSize, fontScale: Float, textScale: Float) {
+    // The layout holds the design sizes; the Reading text size scales them.
+    for ((id, sp) in listOf(
+        R.id.word_of_the_day_word to 18f,
+        R.id.word_of_the_day_definition to 13f,
+        R.id.word_of_the_day_context to 13f,
+        R.id.word_of_the_day_book to 12f,
+    )) setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * textScale)
+
     fun text(id: Int, value: CharSequence?, maxLines: Int = 1) {
         setViewVisibility(id, if (value == null) View.GONE else View.VISIBLE)
         if (value == null) return
         setTextViewText(id, value)
         setInt(id, "setMaxLines", maxLines)
-        val colours = widgetColours(dark)
-        setTextColor(id, colours.text)
-        // The plate is the Paper, tinted where Android allows it (12+); before that it stays white or black.
-        setInt(id, "setBackgroundResource", R.drawable.reading_widget_plate_light)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(colours.plate or OPAQUE))
-        } else {
-            val plate = if (dark) R.drawable.reading_widget_plate_dark else R.drawable.reading_widget_plate_light
-            setInt(id, "setBackgroundResource", plate)
-            setTextColor(id, if (dark) Color.WHITE else Color.BLACK)
-        }
+        setTextColor(id, widgetColours(dark).text)
     }
 
     when (shown) {

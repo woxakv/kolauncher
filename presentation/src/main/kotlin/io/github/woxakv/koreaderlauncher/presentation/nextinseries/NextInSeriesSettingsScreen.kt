@@ -5,11 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoSection
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoSwitchRow
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryNames
 import io.github.woxakv.koreaderlauncher.domain.library.NextInSeriesSettings
 import io.github.woxakv.koreaderlauncher.presentation.library.LibraryNamePickerDialog
 import io.github.woxakv.koreaderlauncher.presentation.library.LibraryWidgetSettingsScreen
 import io.github.woxakv.koreaderlauncher.presentation.page.OptionsRadioGroup
+import io.github.woxakv.koreaderlauncher.presentation.page.SectionGap
 
 private enum class Following { AUTOMATIC, ONE_SERIES }
 
@@ -28,6 +31,15 @@ fun NextInSeriesSettingsScreen(
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     LibraryWidgetSettingsScreen("Next in series", onSave, onCancel, onRescan) {
+        KoSection("Cover") {
+            KoSwitchRow(
+                title = "Show cover",
+                checked = settings.showCover,
+                onCheckedChange = { onChange(settings.copy(showCover = it)) },
+                supporting = "Off shows only the series, title and author.",
+            )
+        }
+        SectionGap()
         OptionsRadioGroup(
             title = "Series",
             options = Following.entries,
@@ -39,7 +51,7 @@ fun NextInSeriesSettingsScreen(
                 }
             },
             onSelect = { option ->
-                if (option == Following.AUTOMATIC) onChange(NextInSeriesSettings()) else picking = true
+                if (option == Following.AUTOMATIC) onChange(settings.copy(series = null)) else picking = true
             },
             enabled = { it == Following.AUTOMATIC || names.series.isNotEmpty() },
             reason = { if (it == Following.ONE_SERIES) names.noSeriesReason else null },
@@ -52,7 +64,7 @@ fun NextInSeriesSettingsScreen(
             emptyText = "No series found",
             names = names.series,
             onPick = {
-                onChange(NextInSeriesSettings(series = it))
+                onChange(settings.copy(series = it))
                 picking = false
             },
             onDismiss = { picking = false },

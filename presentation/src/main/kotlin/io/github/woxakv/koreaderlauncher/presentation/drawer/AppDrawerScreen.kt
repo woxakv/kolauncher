@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BusinessCenter
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoMenuItem
@@ -63,7 +68,7 @@ fun AppDrawerScreen(
     var renaming by remember { mutableStateOf<InstalledApp?>(null) }
 
     Column(modifier = modifier) {
-    if (state.tabs.isNotEmpty()) {
+    if (state.tabs.isNotEmpty() && !state.searchesAllProfiles) {
         DrawerTabs(state.tabs, state.selectedTab, onTabSelected)
     }
     SearchableAppList(
@@ -91,6 +96,7 @@ fun AppDrawerScreen(
         verticalAlignment = state.verticalAlignment,
         icons = state.icons,
         icon = { entry -> DrawerIcon(entry) },
+        badge = { entry -> if (state.searchesAllProfiles) ProfileBadge(entry.profile) },
         modifier = Modifier.weight(1f),
         sectionHeader = { listSection ->
             state.sections.firstOrNull { it.type == listSection.key }?.let { section ->
@@ -190,6 +196,18 @@ private fun DrawerIcon(entry: DrawerEntry) {
         is DrawerEntry.Screen -> OwnAppIcon()
         is DrawerEntry.Shortcut -> Spacer(Modifier.size(APP_ICON_SIZE))
     }
+}
+
+/** A small mark after the name of a work or Private Space app in search results; personal apps have none. */
+@Composable
+private fun ProfileBadge(profile: ProfileType) {
+    val (icon, description) = when (profile) {
+        ProfileType.PERSONAL -> return
+        ProfileType.WORK -> Icons.Outlined.BusinessCenter to "Work app"
+        ProfileType.PRIVATE -> Icons.Outlined.Lock to "Private Space app"
+    }
+    Spacer(Modifier.width(KoSpacing.S))
+    Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(16.dp))
 }
 
 /**

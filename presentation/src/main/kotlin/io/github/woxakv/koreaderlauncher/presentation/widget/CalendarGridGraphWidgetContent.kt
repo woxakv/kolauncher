@@ -3,7 +3,6 @@ package io.github.woxakv.koreaderlauncher.presentation.widget
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -51,7 +50,7 @@ fun CalendarGridGraphWidgetContent(
         if (bitmap == null) {
             Text(
                 text = "No reading data yet",
-                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 14.sp),
+                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
             )
             return@Box
         }

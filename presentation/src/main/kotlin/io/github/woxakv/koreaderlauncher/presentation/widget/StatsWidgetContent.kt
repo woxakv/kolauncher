@@ -2,7 +2,6 @@ package io.github.woxakv.koreaderlauncher.presentation.widget
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
@@ -86,11 +85,11 @@ fun StatsWidgetContent(
                     Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "${item.label()}: ",
-                            style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 14.sp),
+                            style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
                         )
                         Text(
                             text = item.value(resolvedSummary),
-                            style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                            style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = widgetSp(14)),
                         )
                     }
                     if (itemIndex != row.lastIndex) {
@@ -106,14 +105,14 @@ fun StatsWidgetContent(
                         ) {
                             Text(
                                 text = item.label(),
-                                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = 12.sp, textAlign = TextAlign.Center),
+                                style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12), textAlign = TextAlign.Center),
                             )
                             Text(
                                 text = item.value(resolvedSummary),
                                 style = TextStyle(
                                     color = LocalWidgetPalette.current.text,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
+                                    fontSize = widgetSp(20),
                                     textAlign = TextAlign.Center,
                                 ),
                             )

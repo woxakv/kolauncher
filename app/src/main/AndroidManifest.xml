@@ -180,6 +180,18 @@
         </receiver>
 
         <receiver
+            android:name=".app.widget.CurrentCoverWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_current_cover_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/current_cover_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".app.widget.StatsWidgetReceiver"
             android:exported="false"
             android:label="@string/widget_stats_label">
@@ -256,6 +268,17 @@
             android:name=".app.widget.BookshelfConfigureActivity"
             android:exported="true"
             android:label="@string/widget_bookshelf_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- A Currently Reading widget's settings. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.CurrentlyReadingConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_currently_reading_label"
             android:theme="@style/Theme.KoreaderLauncher.Home">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.glance.color.ColorProvider
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.glance.unit.ColorProvider
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent
@@ -48,16 +50,25 @@ val LocalWidgetPalette = staticCompositionLocalOf { widgetPalette(ThemeMode.LIGH
  */
 val LocalWidgetDark = staticCompositionLocalOf<Boolean?> { null }
 
+/** The Reading text size factor (see ReadingTextSize); 1 draws each widget's own sizes. */
+val LocalWidgetTextScale = staticCompositionLocalOf { 1f }
+
+/** [base] sp, scaled by the Reading text size. */
+@Composable
+internal fun widgetSp(base: Int): TextUnit = (base * LocalWidgetTextScale.current).sp
+
 @Composable
 fun ReadingWidgetTheme(
     theme: ThemeMode,
     accent: WidgetAccent,
     dark: Boolean? = null,
+    textScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalWidgetPalette provides widgetPalette(theme, accent),
         LocalWidgetDark provides dark,
+        LocalWidgetTextScale provides textScale,
         content = content,
     )
 }

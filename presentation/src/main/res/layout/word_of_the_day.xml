@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A RemoteViews layout rather than Glance text: only a real TextView can set one word in bold and
-     end truncated text with an ellipsis. Each text sits on its own plate; there is no panel. -->
+     end truncated text with an ellipsis. The text is drawn straight on the Page or the Card; there is no panel or plate. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

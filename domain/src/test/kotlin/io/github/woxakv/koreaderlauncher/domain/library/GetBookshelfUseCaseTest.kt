@@ -155,6 +155,31 @@ class GetBookshelfUseCaseTest {
     }
 
     @Test
+    fun `a larger cover size fits fewer covers, and the rest go to more sets`() = runTest {
+        val books = Array(24) { book("$it", openedAt = 100L - it) }
+        val layout = BookshelfLayout(2, 4)
+
+        suspend fun view(size: CoverSizeChoice) =
+            shelf(*books, settings = BookshelfSettings(layout = layout, coverSize = size)) as BookshelfView.Books
+
+        assertEquals(8, view(CoverSizeChoice.AUTO).books.size)
+        assertEquals(3, view(CoverSizeChoice.AUTO).totalSets)
+        assertEquals(BookshelfLayout(1, 3), BookshelfSettings(layout = layout, coverSize = CoverSizeChoice.LARGE).shownLayout)
+        assertEquals(3, view(CoverSizeChoice.LARGE).books.size)
+        assertEquals(8, view(CoverSizeChoice.LARGE).totalSets)
+        assertEquals(BookshelfLayout(1, 2), BookshelfSettings(layout = layout, coverSize = CoverSizeChoice.EXTRA_LARGE).shownLayout)
+        assertEquals(12, view(CoverSizeChoice.EXTRA_LARGE).totalSets)
+    }
+
+    @Test
+    fun `a cover size never takes a layout below one row and one column`() {
+        for (size in CoverSizeChoice.entries) {
+            assertEquals(BookshelfLayout(1, 1), BookshelfLayout(1, 1).fitting(size))
+        }
+        assertEquals(BookshelfLayout(4, 4), BookshelfLayout(8, 8).fitting(CoverSizeChoice.EXTRA_LARGE))
+    }
+
+    @Test
     fun `a layout with fewer books than slots takes them all`() = runTest {
         val view = shelf(book("A", 2), book("B", 1), settings = BookshelfSettings(layout = BookshelfLayout(4, 8)))
 

@@ -12,22 +12,37 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
  * Unset colours leave the white and black defaults.
  */
 object WidgetPaperInk {
-    private class Pairs(val lightPaper: Int?, val lightInk: Int?, val darkPaper: Int?, val darkInk: Int?)
+    private class Pairs(
+        val lightPaper: Int?,
+        val lightInk: Int?,
+        val darkPaper: Int?,
+        val darkInk: Int?,
+        val readingTextSize: String,
+    )
 
     @Volatile
-    private var current = Pairs(null, null, null, null)
+    private var current = Pairs(null, null, null, null, AppearanceSettings().readingTextSize.name)
 
     fun update(settings: AppearanceSettings) {
-        current = Pairs(settings.lightPaper, settings.lightInk, settings.darkPaper, settings.darkInk)
+        current = Pairs(
+            settings.lightPaper,
+            settings.lightInk,
+            settings.darkPaper,
+            settings.darkInk,
+            settings.readingTextSize.name,
+        )
     }
 
-    /** Changes whenever the Paper or Ink does; part of the widgets' bitmap signatures. */
+    /**
+     * Changes whenever the Paper, the Ink or the Reading text size does; part of the widgets' signatures, so a
+     * widget that skips an unchanged picture redraws when the text size changes too.
+     */
     val signature: String
-        get() = current.let { "${it.lightPaper}/${it.lightInk}/${it.darkPaper}/${it.darkInk}" }
+        get() = current.let { "${it.lightPaper}/${it.lightInk}/${it.darkPaper}/${it.darkInk}/${it.readingTextSize}" }
 
     /** The same text for [settings], without applying it. */
     fun signatureOf(settings: AppearanceSettings): String =
-        "${settings.lightPaper}/${settings.lightInk}/${settings.darkPaper}/${settings.darkInk}"
+        "${settings.lightPaper}/${settings.lightInk}/${settings.darkPaper}/${settings.darkInk}/${settings.readingTextSize.name}"
 
     fun colours(dark: Boolean): KoColors {
         val base = if (dark) KoColors.Dark else KoColors.Light

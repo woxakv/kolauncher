@@ -31,7 +31,12 @@ private interface WidgetAppearanceEntryPoint {
 
 /** The theme and the accent resolved for the widgets, as they change. */
 /** What a Reading widget is drawn from. [paperInk] differs whenever the Paper or Ink does, to redraw. */
-internal data class WidgetLook(val theme: ThemeMode, val accent: WidgetAccent, val paperInk: String)
+internal data class WidgetLook(
+    val theme: ThemeMode,
+    val accent: WidgetAccent,
+    val paperInk: String,
+    val textScale: Float = 1f,
+)
 
 private fun looks(context: Context): Flow<WidgetLook> = EntryPointAccessors
     .fromApplication(context.applicationContext, WidgetAppearanceEntryPoint::class.java)
@@ -40,7 +45,7 @@ private fun looks(context: Context): Flow<WidgetLook> = EntryPointAccessors
     .map {
         // The drawing code reads the Paper and Ink from here, so set them before anything draws.
         WidgetPaperInk.update(it)
-        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature)
+        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor)
     }
 
 private fun isDark(context: Context, theme: ThemeMode): Boolean {
@@ -51,6 +56,9 @@ private fun isDark(context: Context, theme: ThemeMode): Boolean {
 
 /** Whether a Reading widget is drawn dark now, for bitmaps made before there is a composition. */
 internal suspend fun readingWidgetDark(context: Context): Boolean = isDark(context, looks(context).first().theme)
+
+/** The Reading text size factor a Reading widget is drawn with now; for bitmaps made before a composition. */
+internal suspend fun readingWidgetTextScale(context: Context): Float = looks(context).first().textScale
 
 /** The accent (0xRRGGBB) a Reading widget is drawn with now, or null; for bitmaps made before a composition. */
 internal suspend fun readingWidgetAccent(context: Context): Int? {
@@ -74,9 +82,14 @@ internal suspend fun GlanceAppWidget.provideReadingContent(
 
     provideContent {
         val look by looks.collectAsState(initial)
-        val (theme, widgetAccent) = look
+        val (theme, widgetAccent, _, textScale) = look
         val dark = isDark(context, theme)
-        ReadingWidgetTheme(theme, widgetAccent, dark = dark.takeIf { theme != ThemeMode.FOLLOW_SYSTEM }) {
+        ReadingWidgetTheme(
+            theme,
+            widgetAccent,
+            dark = dark.takeIf { theme != ThemeMode.FOLLOW_SYSTEM },
+            textScale = textScale,
+        ) {
             content(dark, widgetAccent.forTheme(dark))
         }
     }

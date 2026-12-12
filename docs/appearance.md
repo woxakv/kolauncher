@@ -22,6 +22,7 @@ flowchart LR
 | **Accent** | Optional highlight colour, chosen with the colour picker (wheel, brightness bar, hex, swatches) or the system colour |
 | **Paper and Ink** | Background and text colour, set separately for Light and Dark. Grays are derived from the pair (`KoColors.derive`) |
 | **Design tokens** | Corner radius, border width, text size per role |
+| **Reading text size** | Small, Medium, Large or Extra large text for the Reading widgets, separate from the launcher's Text size (see [Reading widgets](widgets.md)) |
 | **Card fill** | Fill of Sections, dialogs and menus, apart from Paper |
 | Font, background picture | Custom font file, background image |
 | Reduce animations, Slide between pages | Motion |

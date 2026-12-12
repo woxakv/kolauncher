@@ -33,6 +33,7 @@ class ApplyEinkPresetUseCaseTest {
         override suspend fun setPaper(dark: Boolean, color: Int?) { writes += "paper" }
         override suspend fun setInk(dark: Boolean, color: Int?) { writes += "ink" }
         override suspend fun setSlideBetweenPages(enabled: Boolean) { writes += "slideBetweenPages=$enabled" }
+        override suspend fun setReadingTextSize(size: ReadingTextSize) { writes += "readingTextSize=$size" }
         override suspend fun setAccentMode(mode: AccentMode) { writes += "accentMode=$mode" }
         override suspend fun setAccentColor(color: Int?) { writes += "accentColor=$color" }
         override suspend fun setWidgetAccent(accent: WidgetAccent) { writes += "widgetAccent=$accent" }

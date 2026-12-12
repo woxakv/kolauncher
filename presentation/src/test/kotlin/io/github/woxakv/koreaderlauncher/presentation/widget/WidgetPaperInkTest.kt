@@ -15,6 +15,17 @@ class WidgetPaperInkTest {
     fun reset() = WidgetPaperInk.update(AppearanceSettings())
 
     @Test
+    fun `the signature changes with the Reading text size so widgets redraw`() {
+        val medium = WidgetPaperInk.signatureOf(AppearanceSettings())
+        val large = WidgetPaperInk.signatureOf(
+            AppearanceSettings(readingTextSize = io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize.LARGE),
+        )
+        assertNotEquals(medium, large)
+        WidgetPaperInk.update(AppearanceSettings())
+        assertEquals(medium, WidgetPaperInk.signature)
+    }
+
+    @Test
     fun `with no custom colours the widgets draw the white and black defaults`() {
         WidgetPaperInk.update(AppearanceSettings())
         assertEquals(KoColors.Light, WidgetPaperInk.colours(dark = false))

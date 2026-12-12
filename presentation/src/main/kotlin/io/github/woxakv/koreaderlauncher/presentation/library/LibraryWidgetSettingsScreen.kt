@@ -28,15 +28,15 @@ import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
 import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
 
 /**
- * The frame of a Library widget's settings screen: its [title] with Cancel and Save, then the
- * widget's own [settings] and "Rescan Library".
+ * The frame of a Reading widget's settings screen: its [title] with Cancel and Save, then the
+ * widget's own [settings] and, with [onRescan], "Rescan Library" (a widget that shows no Library has none).
  */
 @Composable
 fun LibraryWidgetSettingsScreen(
     title: String,
     onSave: () -> Unit,
     onCancel: () -> Unit,
-    onRescan: () -> Unit,
+    onRescan: (() -> Unit)?,
     settings: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -58,8 +58,10 @@ fun LibraryWidgetSettingsScreen(
                 .padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
         ) {
             settings()
-            Spacer(Modifier.height(KoSpacing.M))
-            RescanLibrary(onRescan)
+            if (onRescan != null) {
+                Spacer(Modifier.height(KoSpacing.M))
+                RescanLibrary(onRescan)
+            }
         }
     }
 }

@@ -52,6 +52,8 @@ data class AppDrawerUiState(
     val tabs: List<ProfileType> = emptyList(),
     val selectedTab: ProfileType = ProfileType.PERSONAL,
     val sections: List<DrawerSection> = emptyList(),
+    /** True while a query is searching every profile: the tab row is hidden and rows carry a profile badge. */
+    val searchesAllProfiles: Boolean = false,
     val autoOpenKeyboard: Boolean = false,
     /** Where the list sits down the screen. */
     val verticalAlignment: VerticalAlignment = VerticalAlignment.TOP,

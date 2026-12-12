@@ -19,7 +19,8 @@ flowchart LR
 - **Launcher widgets**: Clock and App List, drawn by the launcher itself.
 - **Hosted widgets**: any Android widget, plus this app's [Reading widgets](widgets.md).
 - **App drawer**: search, hide apps, rename, uninstall, Private Space, optional open-on-single-match,
-  top / middle / bottom list alignment.
+  top / middle / bottom list alignment. With a work profile or Private Space it has a tab each; typing
+  searches every profile at once, with a briefcase or lock after work and Private Space apps.
 - **Gestures**: swipe left on the last Page and right on the first open an app, a shortcut or one of the
   launcher's own screens (Library, Stats, Vocabulary, Settings); swipe
   down opens the notification shade or search; double tap locks the screen.
@@ -32,8 +33,10 @@ flowchart LR
   Day / Month / Year graphs.
 - **Vocabulary**: flashcards and a word list from KOReader's vocabulary builder, with definitions
   from installed dictionaries.
-- **Reading widgets**: Currently Reading, Reading Stats, Reading Activity,
-  Bookshelf, Next in series, Word of the day.
+- **Reading widgets**: Currently Reading, Current cover, Reading Stats, Reading Activity,
+  Bookshelf, Next in series, Word of the day, Highlight of the day. For larger screens, Currently Reading
+  and Bookshelf have a Cover size, Currently Reading and Next in series can hide the cover, and Reading
+  text size scales the text of all of them. See [Reading widgets](widgets.md).
 
 Without a KOReader folder the launcher is a Minimal launcher: Vocabulary, Stats
 and the tab bar are hidden and Settings stays reachable.
@@ -54,7 +57,7 @@ tabs can be reordered and renamed in Settings > Navigation Bar (`NavBarSettings`
 ## Look and feel
 
 Accent, Paper and Ink per theme, corner radius, border width, text size per role, Card fill,
-custom font and background picture, drop shadow, three presets (E-ink, E-ink colour, Soft) and saved looks, plus the E-ink preset. See [Appearance and theming](appearance.md).
+custom font and background picture, Reading widget text size, drop shadow, three presets (E-ink, E-ink colour, Soft) and saved looks, plus the E-ink preset. See [Appearance and theming](appearance.md).
 
 ## Settings pages
 

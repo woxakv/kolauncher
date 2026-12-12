@@ -25,6 +25,7 @@ import io.github.woxakv.koreaderlauncher.domain.library.BookshelfLayout
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfOrder
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfSettings
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryNames
+import io.github.woxakv.koreaderlauncher.domain.library.CoverSizeChoice
 import io.github.woxakv.koreaderlauncher.domain.library.SetBarSize
 import io.github.woxakv.koreaderlauncher.domain.library.StatusFilter
 import io.github.woxakv.koreaderlauncher.presentation.library.LibraryNamePickerDialog
@@ -61,6 +62,23 @@ fun BookshelfSettingsScreen(
                 onSelect = { onChange(settings.copy(layout = settings.layout.copy(columns = it))) },
             )
         }
+        SectionGap()
+        KoSection("Cover Size") {
+            CoverSizeChoice.entries.forEachIndexed { index, size ->
+                if (index > 0) KoDivider()
+                KoRadioRow(
+                    title = if (size == CoverSizeChoice.AUTO) "Auto: as many as the rows and columns" else size.label,
+                    selected = size == settings.coverSize,
+                    onSelect = { onChange(settings.copy(coverSize = size)) },
+                )
+            }
+        }
+        Text(
+            "A larger size draws bigger covers, so fewer fit: the rows and columns above are then the most it shows, and the rest are on the next pages.",
+            style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
+            color = LocalKoColors.current.ink,
+            modifier = Modifier.padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
+        )
         SectionGap()
         KoSection("Page Bar") {
             KoSwitchRow(

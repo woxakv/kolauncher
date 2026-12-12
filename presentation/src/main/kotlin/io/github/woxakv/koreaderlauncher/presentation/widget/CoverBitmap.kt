@@ -27,7 +27,8 @@ private const val ART_TOP = 0.07f
 private const val CORNER = 0.053f
 private const val BORDER = 0.02f
 private const val SHADOW = 0.04f
-private const val TEXT_SIZE = 0.13f
+/** The size of the text on a cover (page count, series number) as a share of the cover bitmap's width. */
+internal const val COVER_TEXT_SIZE = 0.13f
 private const val BADGE_HEIGHT = 0.18f
 private const val BADGE_PADDING = 0.04f
 private const val BADGE_CORNER = 0.05f
@@ -37,6 +38,9 @@ private const val PAGES_OVERHANG = 0.025f
 private const val INSET = 0.06f
 private const val BAR_HEIGHT = 0.085f
 private const val CHECK_RADIUS = 0.1f
+
+/** The smallest the tags are drawn, as a share of their usual size. */
+private const val MIN_TAG_SCALE = 0.3f
 
 // Steps of the shared gray ramp: the cover's placeholder, its shadow and the progress fill.
 private const val PLACEHOLDER_STEP = 0
@@ -78,34 +82,35 @@ internal fun coverBitmap(source: Bitmap?, size: CoverSize, marks: CoverMarks, da
 
     val ramp = grayRamp(dark)
     val accent = accent?.let(AccentResolver::opaque)
+    val tag = size.tagScale.coerceIn(MIN_TAG_SCALE, 1f)
     drawArt(canvas, art, unit, source, foreground, ramp[PLACEHOLDER_STEP], ramp[SHADOW_STEP])
 
     val pages = marks.pageCount?.let { count ->
-        drawBadge(canvas, "${count}p", unit, foreground, paper) { width ->
+        drawBadge(canvas, "${count}p", unit, tag, foreground, paper) { width ->
             val right = art.right + unit * PAGES_OVERHANG
             val bottom = art.bottom - unit * INSET
-            RectF(right - width, bottom - unit * BADGE_HEIGHT, right, bottom)
+            RectF(right - width, bottom - unit * BADGE_HEIGHT * tag, right, bottom)
         }
     }
     marks.seriesNumber?.let { number ->
-        drawBadge(canvas, seriesTag(number), unit, foreground, paper, accent) { width ->
+        drawBadge(canvas, seriesTag(number), unit, tag, foreground, paper, accent) { width ->
             val right = art.right + unit * SERIES_OVERHANG
             val top = art.top - unit * SERIES_OVERHANG
-            RectF(right - width, top, right, top + unit * BADGE_HEIGHT)
+            RectF(right - width, top, right, top + unit * BADGE_HEIGHT * tag)
         }
     }
 
     if (marks.finished) {
-        drawCheck(canvas, art, unit, foreground, paper)
+        drawCheck(canvas, art, unit, tag, foreground, paper)
     } else {
-        val right = pages?.let { it.left - unit * BADGE_PADDING } ?: (art.right - unit * INSET)
+        val right = pages?.let { it.left - unit * BADGE_PADDING * tag } ?: (art.right - unit * INSET)
         // Level with the middle of the page badge.
-        val middle = art.bottom - unit * (INSET + BADGE_HEIGHT / 2)
+        val middle = art.bottom - unit * (INSET + BADGE_HEIGHT * tag / 2)
         val bar = RectF(
             art.left + unit * INSET,
-            middle - unit * BAR_HEIGHT / 2,
+            middle - unit * BAR_HEIGHT * tag / 2,
             right,
-            middle + unit * BAR_HEIGHT / 2,
+            middle + unit * BAR_HEIGHT * tag / 2,
         )
         drawBar(canvas, bar, unit, marks.progress, foreground, paper, accent ?: ramp[BAR_STEP])
     }
@@ -148,18 +153,19 @@ private fun drawBadge(
     canvas: Canvas,
     text: String,
     unit: Float,
+    tag: Float,
     foreground: Int,
     paper: Int,
     accent: Int? = null,
     place: (width: Float) -> RectF,
 ): RectF {
     val textPaint = fill(foreground).apply {
-        textSize = unit * TEXT_SIZE
+        textSize = unit * COVER_TEXT_SIZE * tag
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.CENTER
     }
-    val box = place(textPaint.measureText(text) + unit * BADGE_PADDING * 2)
-    val corner = unit * BADGE_CORNER
+    val box = place(textPaint.measureText(text) + unit * BADGE_PADDING * tag * 2)
+    val corner = unit * BADGE_CORNER * tag
     canvas.drawRoundRect(box, corner, corner, fill(paper))
     // The accent outline is heavier too, so the badge never depends on colour alone.
     canvas.drawRoundRect(box, corner, corner, if (accent != null) stroke(accent, unit * LINE * 2) else stroke(foreground, unit * LINE))
@@ -180,8 +186,8 @@ private fun drawBar(canvas: Canvas, bar: RectF, unit: Float, progress: Float, fo
     canvas.drawRoundRect(bar, corner, corner, stroke(foreground, unit * LINE))
 }
 
-private fun drawCheck(canvas: Canvas, art: RectF, unit: Float, foreground: Int, paper: Int) {
-    val radius = unit * CHECK_RADIUS
+private fun drawCheck(canvas: Canvas, art: RectF, unit: Float, tag: Float, foreground: Int, paper: Int) {
+    val radius = unit * CHECK_RADIUS * tag
     val x = art.left + unit * INSET + radius
     val y = art.bottom - unit * INSET - radius
     canvas.drawCircle(x, y, radius, fill(foreground))
