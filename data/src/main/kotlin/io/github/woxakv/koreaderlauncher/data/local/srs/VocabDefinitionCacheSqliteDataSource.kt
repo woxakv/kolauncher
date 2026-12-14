@@ -51,4 +51,11 @@ class VocabDefinitionCacheSqliteDataSource @Inject constructor(
             )
             Unit
         }
+
+    /** Forgets every kept definition, for when the dictionaries used to resolve them change. */
+    suspend fun clear() =
+        withContext(dispatcherProvider.io) {
+            databaseHelper.writableDatabase.delete(VocabReviewDatabaseHelper.TABLE_NAME_DEFINITIONS, null, null)
+            Unit
+        }
 }

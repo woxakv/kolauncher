@@ -24,7 +24,7 @@ interface FolderTree {
 }
 
 interface GrantedFolders {
-    /** Null without a grant, or for one outside primary storage. */
+    /** Null without a grant, or for a folder id that is not `<volume>:<folder>`. */
     suspend fun tree(target: StorageTarget): FolderTree?
 }
 

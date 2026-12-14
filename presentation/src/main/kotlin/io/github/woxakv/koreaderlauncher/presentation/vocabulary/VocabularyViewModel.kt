@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.woxakv.koreaderlauncher.core.result.getOrNull
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDeck
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDefinition
+import io.github.woxakv.koreaderlauncher.domain.model.VocabDictionary
 import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterOptions
 import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterSelection
 import io.github.woxakv.koreaderlauncher.domain.model.VocabGrade
@@ -121,6 +123,47 @@ class VocabularyViewModel @Inject constructor(
 
     /** The in-flight [onWordShown] lookup; a newer one cancels it. */
     private var dictionaryOptionsJob: Job? = null
+
+    private val _dictionaries = MutableStateFlow<List<VocabDictionary>>(emptyList())
+
+    /** The installed dictionaries with whether each is selected, for the Dictionaries sheet. */
+    val dictionaries: StateFlow<List<VocabDictionary>> = _dictionaries.asStateFlow()
+
+    private val _skippedNote = MutableStateFlow<String?>(null)
+
+    /** The dictionary folders that were left out and why, for the Dictionaries sheet; null when none. */
+    val skippedNote: StateFlow<String?> = _skippedNote.asStateFlow()
+
+    /** Reads the installed dictionaries, when the Dictionaries sheet opens. */
+    fun onDictionariesOpened() {
+        viewModelScope.launch { loadDictionaries() }
+    }
+
+    /**
+     * Selects or unselects one dictionary. Every definition was resolved with the old selection, so the
+     * deck and word list are built again and the Word of the day widgets are asked to follow.
+     */
+    fun onDictionaryToggled(folderName: String) {
+        viewModelScope.launch {
+            val current = _dictionaries.value.firstOrNull { it.folderName == folderName } ?: return@launch
+            // Refused when it would leave none selected: the sheet shows the unchanged list.
+            if (vocabDefinitionRepository.setDictionaryEnabled(folderName, !current.enabled)) {
+                widgetRefresh.refreshWordOfTheDay()
+                refresh()
+            }
+            loadDictionaries()
+        }
+    }
+
+    private suspend fun loadDictionaries() {
+        _dictionaries.value = vocabDefinitionRepository.listDictionaries()
+        _skippedNote.value = skippedDictionariesNote(vocabDefinitionRepository.skippedDictionaries())
+    }
+
+    private val _dictionaryNote = MutableStateFlow<String?>(null)
+
+    /** Why dictionary folders were left out, shown where no definition was found; null when none were. */
+    val dictionaryNote: StateFlow<String?> = _dictionaryNote.asStateFlow()
 
     init {
         refresh()
@@ -300,6 +343,11 @@ class VocabularyViewModel @Inject constructor(
             // starts on its primary dictionary (decided with the user).
             _dictionaryIndex.value = 0
             _dictionaryOptions.value = vocabDefinitionRepository.lookupAllDefinitions(word).getOrNull().orEmpty()
+            _dictionaryNote.value = if (_dictionaryOptions.value.isEmpty()) {
+                skippedDictionariesNote(vocabDefinitionRepository.skippedDictionaries())
+            } else {
+                null
+            }
         }
     }
 
@@ -374,3 +422,12 @@ private fun sortWordList(
     }
     return if (reversed) sorted.reversed() else sorted
 }
+
+/** One line per folder left out, or null when there are none. */
+internal fun skippedDictionariesNote(skipped: List<SkippedDictionary>): String? =
+    skipped.takeIf { it.isNotEmpty() }
+        ?.joinToString("\n", prefix = "Not used:\n") { "${it.folderName}: ${it.reason}" }
+
+/** The text shown where there is no definition: the plain wording, and what was left out if anything. */
+internal fun noDefinitionText(note: String?): String =
+    if (note.isNullOrBlank()) NO_DEFINITION else "$NO_DEFINITION\n\n$note"

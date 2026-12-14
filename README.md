@@ -48,7 +48,9 @@ drawer and gestures.
 
 - Time remaining is an estimate, so it can differ slightly from KOReader's own figure.
 - Covers are fail-closed: a title mismatch shows the book without a cover.
-- Primary storage only; SD cards and secondary volumes aren't resolved.
+- The Books folder can be on an SD card (grant it from the card in the folder picker), but KOReader's own
+  folder must be on internal storage. Books on a card are matched to KOReader's history by the path it records,
+  `/storage/<card id>/...`.
 
 ## Credits and licence
 

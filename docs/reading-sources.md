@@ -57,4 +57,6 @@ Time remaining is an estimate from `total_read_time / total_read_pages`.
 
 ## Limits
 
-Primary storage only; SD cards and secondary volumes are not resolved.
+The Books folder may be on an SD card or another volume: a granted folder `<volume>:<folder>` is read as `/storage/<volume>/<folder>`
+(`/mnt/media_rw/<volume>` is also accepted when matching KOReader's recorded paths to files). KOReader's own folder
+(`/storage/emulated/0/koreader`) must be on internal storage.

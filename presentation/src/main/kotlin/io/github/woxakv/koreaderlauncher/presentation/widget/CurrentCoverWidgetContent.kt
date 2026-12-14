@@ -30,7 +30,7 @@ private val COVER_MARGIN = 8.dp
 
 /**
  * Only the cover of the current book, as large as the widget lets it be (2:3, centred), with the same
- * marks as the Bookshelf's covers. Tapping it opens the book. [emptyStateMessage] is said when there
+ * marks as the Bookshelf's covers, held to the size of a 16sp label so they stop growing on a large cover. Tapping it opens the book. [emptyStateMessage] is said when there
  * is no current book or it has no cover.
  */
 @Composable
@@ -66,8 +66,11 @@ fun CurrentCoverWidgetContent(
         val widthPx = (width.value * screen.density).roundToInt().coerceIn(2, maxPx)
         val dark = LocalWidgetDark.current ?: (LocalWidgetPalette.current.text.getColor(context).luminance() > 0.5f)
         val marks = book.coverMarks()
-        val marked = remember(cover, widthPx, marks, dark) {
-            coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2), marks, dark)
+        // No book name sits beside this cover, so its tags are held to a 16sp label like Currently Reading's.
+        val tag = (tagScaleFor(width, 16f * LocalWidgetTextScale.current * context.resources.configuration.fontScale) / 0.05f)
+            .roundToInt() * 0.05f
+        val marked = remember(cover, widthPx, marks, dark, tag) {
+            coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag), marks, dark)
         }
         Image(
             provider = ImageProvider(marked),

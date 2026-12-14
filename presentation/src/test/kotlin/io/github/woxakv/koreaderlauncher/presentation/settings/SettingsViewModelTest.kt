@@ -44,6 +44,7 @@ class SettingsViewModelTest {
     private object NoOpWidgetRefreshScheduler : WidgetRefreshScheduler {
         override fun schedulePeriodicRefresh() = Unit
         override fun refreshWordOfTheDay() = Unit
+        override fun requestLibraryScan() = Unit
         override fun requestImmediateRefresh() = Unit
     }
 
@@ -124,6 +125,7 @@ class SettingsViewModelTest {
         var refreshes = 0
         override fun schedulePeriodicRefresh() = Unit
         override fun refreshWordOfTheDay() = Unit
+        override fun requestLibraryScan() = Unit
         override fun requestImmediateRefresh() {
             refreshes++
         }

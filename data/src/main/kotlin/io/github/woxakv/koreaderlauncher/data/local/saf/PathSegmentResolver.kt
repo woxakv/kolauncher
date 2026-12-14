@@ -5,30 +5,34 @@ package io.github.woxakv.koreaderlauncher.data.local.saf
  * own .lua files) into the segments needed to walk down from a granted SAF
  * tree root via DocumentFile.findFile. No Android imports, so this is
  * testable on plain JVM.
+ *
+ * A granted tree's document id is `<volume>:<folder>`: the volume is `primary` for internal storage
+ * (`/storage/emulated/0`) or the card's id, such as `ABCD-1234`, for a card or other volume. A card is
+ * spelled `/storage/<volume>` in paths, or `/mnt/media_rw/<volume>` by some devices.
  */
 object PathSegmentResolver {
 
-    private const val PRIMARY_AUTHORITY_PREFIX = "primary:"
+    private const val PRIMARY_VOLUME = "primary"
     private const val PRIMARY_STORAGE_ROOT = "/storage/emulated/0/"
 
-    /** The device path of a granted tree's folder, or null outside primary storage. */
-    fun rootPath(treeRootDocumentId: String): String? =
-        if (treeRootDocumentId.startsWith(PRIMARY_AUTHORITY_PREFIX)) {
-            (PRIMARY_STORAGE_ROOT + treeRootDocumentId.removePrefix(PRIMARY_AUTHORITY_PREFIX)).trimEnd('/')
-        } else {
-            null
-        }
+    /** The device path of a granted tree's folder, or null when its id is not `<volume>:<folder>`. */
+    fun rootPath(treeRootDocumentId: String): String? {
+        val volume = volumeOf(treeRootDocumentId) ?: return null
+        val folder = treeRootDocumentId.substringAfter(':')
+        return (volumeRoots(volume, PRIMARY_STORAGE_ROOT).first() + folder).trimEnd('/')
+    }
 
     fun relativeSegments(
         absolutePath: String,
         treeRootDocumentId: String,
         primaryStorageRoot: String = PRIMARY_STORAGE_ROOT,
     ): List<String>? {
-        if (!absolutePath.startsWith(primaryStorageRoot)) return null
-        if (!treeRootDocumentId.startsWith(PRIMARY_AUTHORITY_PREFIX)) return null
+        val volume = volumeOf(treeRootDocumentId) ?: return null
+        val storageRoot = volumeRoots(volume, primaryStorageRoot).firstOrNull { absolutePath.startsWith(it) }
+            ?: return null
 
-        val relativeToRoot = absolutePath.removePrefix(primaryStorageRoot)
-        val treeRelativePrefix = treeRootDocumentId.removePrefix(PRIMARY_AUTHORITY_PREFIX)
+        val relativeToRoot = absolutePath.removePrefix(storageRoot)
+        val treeRelativePrefix = treeRootDocumentId.substringAfter(':')
 
         val relativeToTree = if (treeRelativePrefix.isEmpty()) {
             relativeToRoot
@@ -41,4 +45,15 @@ object PathSegmentResolver {
         val segments = relativeToTree.split("/").filter { it.isNotEmpty() }
         return segments.ifEmpty { null }
     }
+
+    private fun volumeOf(treeRootDocumentId: String): String? =
+        treeRootDocumentId.substringBefore(':', missingDelimiterValue = "").takeIf { it.isNotEmpty() }
+
+    /** The ways a path can start for [volume], each ending in a slash, the one to build paths with first. */
+    private fun volumeRoots(volume: String, primaryStorageRoot: String): List<String> =
+        if (volume == PRIMARY_VOLUME) {
+            listOf(primaryStorageRoot)
+        } else {
+            listOf("/storage/$volume/", "/mnt/media_rw/$volume/")
+        }
 }

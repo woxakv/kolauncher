@@ -6,10 +6,11 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 /** The placed widgets of the kind [widget] draws. */
 abstract class PlacedLibraryWidget(
     private val context: Context,
+    private val receiver: Class<*>,
     private val widget: () -> LibraryGlanceWidget<*, *, *>,
 ) : LibraryWidget {
 
-    private suspend fun placed() = GlanceAppWidgetManager(context).getGlanceIds(widget().javaClass)
+    private fun placed() = placedGlanceIds(context, receiver)
 
     override suspend fun isPlaced(): Boolean = placed().isNotEmpty()
 

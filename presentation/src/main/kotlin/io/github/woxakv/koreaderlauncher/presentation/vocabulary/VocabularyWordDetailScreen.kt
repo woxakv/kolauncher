@@ -45,6 +45,7 @@ fun VocabularyWordDetailScreen(
     hasPrevious: Boolean,
     hasNext: Boolean,
     dictionaryOptions: List<VocabDefinition>,
+    dictionaryNote: String? = null,
     dictionaryIndex: Int,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -114,7 +115,7 @@ fun VocabularyWordDetailScreen(
         // "not found" wording both before the lookup lands and when it finds
         // nothing.
         TruncatableText(
-            text = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: NO_DEFINITION,
+            text = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: noDefinitionText(dictionaryNote),
             resetKey = item,
             style = MaterialTheme.typography.bodyLarge,
         )

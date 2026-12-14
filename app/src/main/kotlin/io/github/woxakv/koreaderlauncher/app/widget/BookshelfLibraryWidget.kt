@@ -9,4 +9,4 @@ import javax.inject.Inject
 class BookshelfLibraryWidget @Inject constructor(
     @ApplicationContext context: Context,
     getBookshelf: GetBookshelfUseCase,
-) : PlacedLibraryWidget(context, { BookshelfGlanceWidget(getBookshelf) })
+) : PlacedLibraryWidget(context, BookshelfWidgetReceiver::class.java, { BookshelfGlanceWidget(getBookshelf) })

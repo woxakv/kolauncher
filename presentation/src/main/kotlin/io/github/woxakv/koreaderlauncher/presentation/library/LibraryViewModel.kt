@@ -7,11 +7,14 @@ import io.github.woxakv.koreaderlauncher.domain.library.LibraryBook
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryRepository
 import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
 import io.github.woxakv.koreaderlauncher.domain.library.listLibrary
+import io.github.woxakv.koreaderlauncher.domain.scheduler.WidgetRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** The Library tab's list: [books] already matched and sorted, cut into pages by the screen. */
@@ -26,7 +29,16 @@ data class LibraryTabState(
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     library: LibraryRepository,
+    scheduler: WidgetRefreshScheduler,
 ) : ViewModel() {
+
+    init {
+        // Only a Library widget used to start the first scan, which left the tab empty without one.
+        viewModelScope.launch {
+            val status = library.status.first()
+            if (status.booksAccess && !status.scanned) scheduler.requestLibraryScan()
+        }
+    }
 
     private val query = MutableStateFlow("")
     private val sort = MutableStateFlow(LibrarySort.LATEST_OPENED)

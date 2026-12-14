@@ -71,7 +71,7 @@ The tags on a cover (page count, series number, progress bar, check mark) are a 
 on a large cover they would outgrow the book name beside it. They are drawn smaller instead, so that they are
 never bigger than that name: 16sp on Currently Reading, 12sp under a Bookshelf or Next in series cover, 14sp
 beside a Next in series cover, each times Reading text size and the system font size (`tagScaleFor`,
-`CoverSize.tagScale`). Covers whose tags already fit are unchanged, and the Current cover (no text) is not capped.
+`CoverSize.tagScale`). Covers whose tags already fit are unchanged, and the Current cover (no text) is held to a 16sp label.
 
 Currently Reading and Next in series have **Show cover** in their configure screens; off draws only
 the text, across the whole widget.

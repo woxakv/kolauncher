@@ -32,7 +32,8 @@ flowchart LR
 - **Stats**: daily row with streak tile, Week / Month / Year / All-time table, heatmap and
   Day / Month / Year graphs.
 - **Vocabulary**: flashcards and a word list from KOReader's vocabulary builder, with definitions
-  from installed dictionaries.
+  from installed dictionaries. The Dictionaries sheet selects which ones are used (at least one stays
+  selected) and says why a dictionary folder was left out.
 - **Reading widgets**: Currently Reading, Current cover, Reading Stats, Reading Activity,
   Bookshelf, Next in series, Word of the day, Highlight of the day. For larger screens, Currently Reading
   and Bookshelf have a Cover size, Currently Reading and Next in series can hide the cover, and Reading

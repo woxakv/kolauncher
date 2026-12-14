@@ -47,6 +47,7 @@ import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
 import io.github.woxakv.koreaderlauncher.designsystem.theme.LocalKoColors
 import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDeck
+import io.github.woxakv.koreaderlauncher.domain.model.VocabDictionary
 import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterOptions
 import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterSelection
 import io.github.woxakv.koreaderlauncher.domain.model.VocabWordListItem
@@ -74,11 +75,17 @@ fun VocabularyDeckScreen(
     isLoading: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    dictionaries: List<VocabDictionary> = emptyList(),
+    skippedDictionariesNote: String? = null,
+    onDictionariesOpened: () -> Unit = {},
+    onDictionaryToggled: (String) -> Unit = {},
 ) {
     // The chip rows live in a sheet that is closed by default: with a real
     // library (16+ books) they used to push the Study button off-screen.
     var showFilters by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
+    var showDictionaries by remember { mutableStateOf(false) }
+    val dictionarySheetState = rememberModalBottomSheetState()
 
     // A LazyColumn, not a scrolling Column: the word list below the header
     // is one row per logged word (100+ on a real library), and a plain
@@ -123,6 +130,15 @@ fun VocabularyDeckScreen(
                 label = if (activeFilterCount > 0) "Filters ($activeFilterCount)" else "Filters",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(Modifier.height(KoSpacing.S))
+            KoButton(
+                onClick = {
+                    onDictionariesOpened()
+                    showDictionaries = true
+                },
+                label = "Dictionaries",
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(KoSpacing.L))
 
             val queueSize = deck?.queue?.size ?: 0
@@ -165,6 +181,52 @@ fun VocabularyDeckScreen(
 
             itemsIndexed(wordList) { index, item ->
                 WordRow(item = item, onClick = { onWordSelected(index) })
+            }
+        }
+    }
+
+    if (showDictionaries) {
+        ModalBottomSheet(
+            onDismissRequest = { showDictionaries = false },
+            sheetState = dictionarySheetState,
+            modifier = koOutline()?.let { Modifier.border(it, BottomSheetDefaults.ExpandedShape) } ?: Modifier,
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(KoSpacing.M)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text("Dictionaries", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+                Spacer(Modifier.height(KoSpacing.S))
+                if (dictionaries.isEmpty()) {
+                    Text(
+                        text = "No usable dictionary found in KOReader's dictionary folder",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKoColors.current.gray700,
+                    )
+                } else {
+                    Text(
+                        text = "Definitions come from the selected dictionaries, best first. At least one stays selected.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKoColors.current.gray700,
+                    )
+                    Spacer(Modifier.height(KoSpacing.S))
+                    KoMultiSelectFilterChipRow(
+                        options = dictionaries.map { it.folderName to "${it.name} (${it.language})" },
+                        selected = dictionaries.filter { it.enabled }.map { it.folderName }.toSet(),
+                        onToggle = onDictionaryToggled,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (skippedDictionariesNote != null) {
+                    Spacer(Modifier.height(KoSpacing.L))
+                    Text(
+                        text = skippedDictionariesNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalKoColors.current.gray700,
+                    )
+                }
+                Spacer(Modifier.height(KoSpacing.L))
             }
         }
     }

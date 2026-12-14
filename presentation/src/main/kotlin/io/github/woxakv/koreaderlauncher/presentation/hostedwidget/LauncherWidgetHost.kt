@@ -145,14 +145,17 @@ class LauncherWidgetHost @Inject constructor(
     /** Tells the widget the size it is drawn at, so it can pick a layout for it. */
     fun updateSize(view: AppWidgetHostView, widthDp: Float, heightDp: Float) {
         if (widthDp <= 0f || heightDp <= 0f) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp)))
-        } else {
-            val w = widthDp.toInt()
-            val h = heightDp.toInt()
-            @Suppress("DEPRECATION")
-            view.updateAppWidgetSize(null, w, h, w, h)
-        }
+        // The size goes to the widget's own app, which may fail; the launcher carries on without it.
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp)))
+            } else {
+                val w = widthDp.toInt()
+                val h = heightDp.toInt()
+                @Suppress("DEPRECATION")
+                view.updateAppWidgetSize(null, w, h, w, h)
+            }
+        }.onFailure { Log.w(TAG, "Could not tell a widget its size", it) }
     }
 
     private fun userFor(provider: WidgetProvider): UserHandle? = userManager.getUserForSerialNumber(provider.userSerial)

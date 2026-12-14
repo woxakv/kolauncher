@@ -2,7 +2,6 @@ package io.github.woxakv.koreaderlauncher.app.widget
 
 import android.content.Context
 import android.util.Log
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -51,11 +50,12 @@ class WidgetRefreshWorker @AssistedInject constructor(
             val libraryResult = refreshLibraryWidgets(library::refresh)
             if (result == Result.success()) libraryResult else result
         }
-        RefreshMode.LIBRARY_RESCAN -> refreshLibraryWidgets(library::refresh)
+        // The Library tab reads the same index, so a rescan asked for by name runs with no widget placed.
+        RefreshMode.LIBRARY_RESCAN -> refreshLibraryWidgets(library::refresh, scanWithoutWidgets = true)
         // A return home has already reset the Bookshelves, before this was queued.
         RefreshMode.LIBRARY_READING -> refreshLibraryWidgets(library::refreshReading, resetBookshelves = false)
         RefreshMode.WORD_OF_THE_DAY -> refreshMutex.withLock {
-            retryingOnFailure { refreshWordOfTheDayWidgets(GlanceAppWidgetManager(applicationContext)) }
+            retryingOnFailure { refreshWordOfTheDayWidgets() }
         }
     }
 
@@ -66,15 +66,18 @@ class WidgetRefreshWorker @AssistedInject constructor(
     private suspend fun refreshLibraryWidgets(
         refresh: suspend () -> Try<Unit>,
         resetBookshelves: Boolean = true,
+        scanWithoutWidgets: Boolean = false,
     ): Result = try {
         // A refresh brings every Bookshelf back to its first set, once, not on each redraw below.
         if (resetBookshelves) BookshelfSets.reset()
-        if (libraryWidgets.anyPlaced()) {
+        val placed = libraryWidgets.anyPlaced()
+        if (placed || scanWithoutWidgets) {
             // Access may have come or gone, which should show before any book is found.
-            libraryWidgets.redrawChanged()
+            if (placed) libraryWidgets.redrawChanged()
             coroutineScope {
                 // A widget with no live Glance session only shows new books if it is asked to.
                 val progress = launch {
+                    if (!placed) return@launch
                     library.books.drop(1).conflate().collect {
                         runCatching { libraryWidgets.redrawChanged() }
                             .onFailure { Log.w(TAG, "Redraw during a Library refresh failed", it) }
@@ -87,7 +90,7 @@ class WidgetRefreshWorker @AssistedInject constructor(
                 }
                 if (outcome is Try.Failure) Log.w(TAG, "Library refresh failed: ${outcome.error.message}")
             }
-            libraryWidgets.redrawChanged()
+            if (placed) libraryWidgets.redrawChanged()
         }
         Result.success()
     } catch (cancellation: CancellationException) {
@@ -97,12 +100,12 @@ class WidgetRefreshWorker @AssistedInject constructor(
         Result.retry()
     }
 
-    private suspend fun refreshWordOfTheDayWidgets(manager: GlanceAppWidgetManager) {
+    private suspend fun refreshWordOfTheDayWidgets() {
         val wordOfTheDay = WordOfTheDayGlanceWidget(getWordOfTheDay)
-        manager.getGlanceIds(WordOfTheDayGlanceWidget::class.java)
+        placedGlanceIds(applicationContext, WordOfTheDayWidgetReceiver::class.java)
             .forEach { id -> wordOfTheDay.refresh(applicationContext, id) }
         val highlight = HighlightOfTheDayGlanceWidget(getHighlightOfTheDay)
-        manager.getGlanceIds(HighlightOfTheDayGlanceWidget::class.java)
+        placedGlanceIds(applicationContext, HighlightOfTheDayWidgetReceiver::class.java)
             .forEach { id -> highlight.refresh(applicationContext, id) }
     }
 
@@ -116,24 +119,22 @@ class WidgetRefreshWorker @AssistedInject constructor(
 
     private suspend fun refreshReadingWidgets(): Result =
         retryingOnFailure {
-            val manager = GlanceAppWidgetManager(applicationContext)
-
             val currentlyReading = CurrentlyReadingGlanceWidget(getCurrentBook)
-            manager.getGlanceIds(CurrentlyReadingGlanceWidget::class.java)
+            placedGlanceIds(applicationContext, CurrentlyReadingWidgetReceiver::class.java)
                 .forEach { id -> currentlyReading.update(applicationContext, id) }
 
             val currentCover = CurrentCoverGlanceWidget(getCurrentBook)
-            manager.getGlanceIds(CurrentCoverGlanceWidget::class.java)
+            placedGlanceIds(applicationContext, CurrentCoverWidgetReceiver::class.java)
                 .forEach { id -> currentCover.update(applicationContext, id) }
 
             val stats = StatsGlanceWidget(getReadingStatsSummary, getDailyReadingStats)
-            manager.getGlanceIds(StatsGlanceWidget::class.java)
+            placedGlanceIds(applicationContext, StatsWidgetReceiver::class.java)
                 .forEach { id -> stats.update(applicationContext, id) }
 
             val calendarGridGraph = CalendarGridGraphGlanceWidget(getDailyReadingStats)
-            manager.getGlanceIds(CalendarGridGraphGlanceWidget::class.java)
+            placedGlanceIds(applicationContext, CalendarGridGraphWidgetReceiver::class.java)
                 .forEach { id -> calendarGridGraph.update(applicationContext, id) }
 
-            refreshWordOfTheDayWidgets(manager)
+            refreshWordOfTheDayWidgets()
         }
 }

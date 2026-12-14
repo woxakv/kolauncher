@@ -2,6 +2,8 @@ package io.github.woxakv.koreaderlauncher.data.repository
 
 import androidx.documentfile.provider.DocumentFile
 import io.github.woxakv.koreaderlauncher.core.result.Try
+import io.github.woxakv.koreaderlauncher.core.result.getOrNull
+import io.github.woxakv.koreaderlauncher.data.local.datastore.VocabDictionarySelectionLocalDataSource
 import io.github.woxakv.koreaderlauncher.data.local.dict.InstalledDictionary
 import io.github.woxakv.koreaderlauncher.data.local.dict.StarDictDefinitionDataSource
 import io.github.woxakv.koreaderlauncher.data.local.dict.StarDictDictionaryDataSource
@@ -39,6 +41,7 @@ class VocabDefinitionRepositoryImplTest {
      */
     private val persistedRows = mutableMapOf<String, VocabDefinitionCacheDto>()
     private val definitionCacheDataSource = mockk<VocabDefinitionCacheSqliteDataSource>()
+    private val selectionDataSource = mockk<VocabDictionarySelectionLocalDataSource>()
 
     private fun newRepository() = VocabDefinitionRepositoryImpl(
         storageAccessLocalDataSource,
@@ -46,6 +49,7 @@ class VocabDefinitionRepositoryImplTest {
         dictionaryDataSource,
         definitionDataSource,
         definitionCacheDataSource,
+        selectionDataSource,
     )
 
     private val repository = newRepository()
@@ -86,12 +90,49 @@ class VocabDefinitionRepositoryImplTest {
             koreaderRoot
         coEvery { koreaderFileResolver.resolve(koreaderRoot, dictRootPath) } returns dictRoot
 
+        var disabled = emptySet<String>()
+        coEvery { selectionDataSource.disabled() } answers { disabled }
+        val disabledSlot = slot<Set<String>>()
+        coEvery { selectionDataSource.setDisabled(capture(disabledSlot)) } answers { disabled = disabledSlot.captured }
+        coEvery { definitionCacheDataSource.clear() } answers { persistedRows.clear() }
+
         val wordSlot = slot<String>()
         coEvery { definitionCacheDataSource.get(capture(wordSlot)) } answers { persistedRows[wordSlot.captured] }
         val dtoSlot = slot<VocabDefinitionCacheDto>()
         coEvery { definitionCacheDataSource.put(capture(dtoSlot)) } answers {
             persistedRows[dtoSlot.captured.word] = dtoSlot.captured
         }
+    }
+
+    @Test
+    fun `an unselected dictionary is left out of lookups and kept answers are dropped`() = runBlocking {
+        coEvery { dictionaryDataSource.listInstalledDictionaries(dictRoot) } returns
+            listOf(monolingualEn, bilingualEnFr)
+        coEvery { definitionDataSource.lookup(monolingualEn, "cat") } returns "a pet"
+        coEvery { definitionDataSource.lookup(bilingualEnFr, "cat") } returns "chat"
+
+        assertEquals("a pet", repository.lookupDefinition("cat").getOrNull()?.text)
+
+        assertEquals(true, repository.setDictionaryEnabled("dict-en-en", false))
+
+        assertEquals("chat", repository.lookupDefinition("cat").getOrNull()?.text)
+        assertEquals(
+            listOf(false, true),
+            repository.listDictionaries().map { it.enabled },
+        )
+    }
+
+    @Test
+    fun `the last selected dictionary cannot be unselected`() = runBlocking {
+        coEvery { dictionaryDataSource.listInstalledDictionaries(dictRoot) } returns
+            listOf(monolingualEn, bilingualEnFr)
+
+        assertEquals(true, repository.setDictionaryEnabled("dict-en-en", false))
+        assertEquals(false, repository.setDictionaryEnabled("wikdict-en-fr", false))
+        assertEquals(listOf(false, true), repository.listDictionaries().map { it.enabled })
+
+        assertEquals(true, repository.setDictionaryEnabled("dict-en-en", true))
+        assertEquals(listOf(true, true), repository.listDictionaries().map { it.enabled })
     }
 
     @Test

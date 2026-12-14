@@ -107,12 +107,15 @@ class WidgetRefreshWorkerTest {
     }
 
     @Test
-    fun `without a widget showing the Library nothing is scanned`() {
+    fun `without a widget showing the Library only a rescan asked for by name scans it`() {
         val widget = FakeLibraryWidget(placed = false)
 
-        RefreshMode.entries.forEach { run(it, widget) }
-
+        (RefreshMode.entries - RefreshMode.LIBRARY_RESCAN).forEach { run(it, widget) }
         assertEquals(emptyList<String>(), library.calls)
+
+        // The Library tab reads the same index, so it can ask for a scan with no widget placed.
+        run(RefreshMode.LIBRARY_RESCAN, widget)
+        assertEquals(listOf("refresh"), library.calls)
         assertEquals(0, widget.redraws)
     }
 

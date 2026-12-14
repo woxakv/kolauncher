@@ -3,11 +3,16 @@ package io.github.woxakv.koreaderlauncher.presentation.hostedwidget
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
+import android.graphics.Color
 import android.os.SystemClock
+import android.util.Log
+import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +61,16 @@ fun HostedWidgetView(
     AndroidView(
         factory = { viewContext ->
             HostedWidgetFrame(viewContext).apply {
-                addView(host.createView(viewContext, widget.appWidgetId, info).also { hostView[0] = it })
+                // A widget app that fails while its view is made must not take the launcher down with it.
+                val view = runCatching { host.createView(viewContext, widget.appWidgetId, info) }
+                    .onFailure { Log.w(TAG, "Could not create ${widget.provider.packageName}'s widget view", it) }
+                    .getOrNull()
+                if (view != null) {
+                    hostView[0] = view
+                    addView(view)
+                } else {
+                    addView(unavailableView(viewContext, widget))
+                }
             }
         },
         update = { frame ->
@@ -88,6 +102,17 @@ private fun UnavailableWidget(widget: HostedWidget, modifier: Modifier) {
         )
     }
 }
+
+private const val TAG = "HostedWidgetView"
+
+/** What a Page shows in place of a widget whose view could not be made. */
+private fun unavailableView(context: Context, widget: HostedWidget): View =
+    TextView(context).apply {
+        text = "Widget unavailable\n${widget.provider.packageName}"
+        gravity = Gravity.CENTER
+        textSize = 12f
+        setTextColor(Color.GRAY)
+    }
 
 /**
  * Holds an [AppWidgetHostView]. Detects a long-press itself, since the widget would otherwise eat

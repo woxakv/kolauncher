@@ -82,12 +82,38 @@ class StarDictDictionaryDataSourceTest {
     }
 
     @Test
-    fun `skips a dictionary that does not declare sametypesequence h`() = runBlocking {
+    fun `skips a dictionary with a type sequence other than h, m or g`() = runBlocking {
         val root = mockRoot(
-            mockDictionaryFolder("dict-en-en", ifo("Typed Dictionary", sameTypeSequence = "m")),
+            mockDictionaryFolder("dict-en-en", ifo("Typed Dictionary", sameTypeSequence = "x")),
         )
 
         assertEquals(emptyList<InstalledDictionary>(), dataSource.listInstalledDictionaries(root))
+    }
+
+    @Test
+    fun `accepts plain text and Pango dictionaries like HTML ones`() = runBlocking {
+        val root = mockRoot(
+            mockDictionaryFolder("dict-en-en", ifo("Plain", sameTypeSequence = "m")),
+            mockDictionaryFolder("dict-fr-fr", ifo("Pango", sameTypeSequence = "g")),
+        )
+
+        assertEquals(listOf("dict-en-en", "dict-fr-fr"), dataSource.scan(root).installed.map { it.folderName })
+    }
+
+    @Test
+    fun `says why each folder was left out`() = runBlocking {
+        val root = mockRoot(
+            mockDictionaryFolder("random-folder-name-here", ifo("Something")),
+            mockDictionaryFolder("dict-en-en", ifo("Typed Dictionary", sameTypeSequence = "x")),
+            mockDictionaryFolder("dict-fr-fr", ifo("Littré")),
+        )
+
+        val scan = dataSource.scan(root)
+
+        assertEquals(listOf("dict-fr-fr"), scan.installed.map { it.folderName })
+        assertEquals(listOf("random-folder-name-here", "dict-en-en"), scan.skipped.map { it.folderName })
+        assertEquals("the folder name is not dict-xx-xx or wikdict-xx-xx", scan.skipped[0].reason)
+        assertEquals("its sametypesequence is x, only h, m and g are supported", scan.skipped[1].reason)
     }
 
     @Test
@@ -147,6 +173,7 @@ class StarDictDictionaryDataSourceTest {
         every { folder.isDirectory } returns true
         every { folder.listFiles() } returns arrayOf(
             mockIfoFile("dict-data.idx", byteArrayOf(1, 2, 3)),
+            mockIfoFile("dict-data.dict.dz", byteArrayOf(1)),
             mockIfoFile(ifoName, ifoContent.toByteArray(Charsets.UTF_8)),
         )
         return folder

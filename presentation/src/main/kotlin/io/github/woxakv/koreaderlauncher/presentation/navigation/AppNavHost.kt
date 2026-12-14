@@ -330,6 +330,9 @@ fun AppNavHost(
             val browsingWordIndex by viewModel.browsingWordIndex.collectAsState()
             val dictionaryOptions by viewModel.dictionaryOptions.collectAsState()
             val dictionaryIndex by viewModel.dictionaryIndex.collectAsState()
+            val dictionaryNote by viewModel.dictionaryNote.collectAsState()
+            val dictionaries by viewModel.dictionaries.collectAsState()
+            val skippedNote by viewModel.skippedNote.collectAsState()
             val isLoading by viewModel.isLoading.collectAsState()
 
             val showingReview = remember { mutableStateOf(false) }
@@ -349,6 +352,7 @@ fun AppNavHost(
                     hasPrevious = (browsingWordIndex ?: 0) > 0,
                     hasNext = (browsingWordIndex ?: 0) < wordList.lastIndex,
                     dictionaryOptions = dictionaryOptions,
+                    dictionaryNote = dictionaryNote,
                     dictionaryIndex = dictionaryIndex,
                     onPrevious = viewModel::onBrowsePrevious,
                     onNext = viewModel::onBrowseNext,
@@ -362,6 +366,7 @@ fun AppNavHost(
                     card = deck?.queue?.getOrNull(currentCardIndex),
                     showAnswer = showAnswer,
                     dictionaryOptions = dictionaryOptions,
+                    dictionaryNote = dictionaryNote,
                     dictionaryIndex = dictionaryIndex,
                     onReveal = viewModel::onRevealAnswer,
                     onGrade = viewModel::onGrade,
@@ -391,6 +396,10 @@ fun AppNavHost(
                         onStudy = { showingReview.value = true },
                         isLoading = isLoading,
                         onRefresh = viewModel::forceRefresh,
+                        dictionaries = dictionaries,
+                        skippedDictionariesNote = skippedNote,
+                        onDictionariesOpened = viewModel::onDictionariesOpened,
+                        onDictionaryToggled = viewModel::onDictionaryToggled,
                     )
                 }
             }

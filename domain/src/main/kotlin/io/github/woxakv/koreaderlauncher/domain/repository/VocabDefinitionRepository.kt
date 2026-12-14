@@ -1,7 +1,9 @@
 package io.github.woxakv.koreaderlauncher.domain.repository
 
 import io.github.woxakv.koreaderlauncher.core.result.Try
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDefinition
+import io.github.woxakv.koreaderlauncher.domain.model.VocabDictionary
 
 interface VocabDefinitionRepository {
     /**
@@ -38,4 +40,19 @@ interface VocabDefinitionRepository {
      * can offer a language picker without doing a lookup first.
      */
     suspend fun getAvailableLanguages(): Try<List<String>>
+
+    /**
+     * The folders under KOReader's dictionary folder that were left out, with a reason in words for each,
+     * so that "no definition found" can say why. Empty when none were left out or the folder can't be read.
+     */
+    /** Every usable installed dictionary, best first, each with whether it is selected. Empty when the folder can't be read. */
+    suspend fun listDictionaries(): List<VocabDictionary> = emptyList()
+
+    /**
+     * Selects or unselects one dictionary. An unselected dictionary is left out of every lookup, so the
+     * answers already kept are dropped. False, and nothing changes, when it would leave none selected.
+     */
+    suspend fun setDictionaryEnabled(folderName: String, enabled: Boolean): Boolean = false
+
+    suspend fun skippedDictionaries(): List<SkippedDictionary> = emptyList()
 }

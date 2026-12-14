@@ -5,13 +5,16 @@ import io.github.woxakv.koreaderlauncher.core.result.Try
 import io.github.woxakv.koreaderlauncher.data.local.dict.InstalledDictionary
 import io.github.woxakv.koreaderlauncher.data.local.dict.StarDictDefinitionDataSource
 import io.github.woxakv.koreaderlauncher.data.local.dict.StarDictDictionaryDataSource
+import io.github.woxakv.koreaderlauncher.data.local.datastore.VocabDictionarySelectionLocalDataSource
 import io.github.woxakv.koreaderlauncher.data.local.saf.KOREADER_ROOT_PATH
 import io.github.woxakv.koreaderlauncher.data.local.saf.KoreaderFileResolver
 import io.github.woxakv.koreaderlauncher.data.local.saf.StorageAccessLocalDataSource
 import io.github.woxakv.koreaderlauncher.data.local.srs.VocabDefinitionCacheDto
 import io.github.woxakv.koreaderlauncher.data.local.srs.VocabDefinitionCacheSqliteDataSource
 import io.github.woxakv.koreaderlauncher.domain.error.KoreaderError
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDefinition
+import io.github.woxakv.koreaderlauncher.domain.model.VocabDictionary
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
 import io.github.woxakv.koreaderlauncher.domain.repository.VocabDefinitionRepository
 import java.util.concurrent.ConcurrentHashMap
@@ -60,6 +63,7 @@ class VocabDefinitionRepositoryImpl @Inject constructor(
     private val dictionaryDataSource: StarDictDictionaryDataSource,
     private val definitionDataSource: StarDictDefinitionDataSource,
     private val definitionCacheDataSource: VocabDefinitionCacheSqliteDataSource,
+    private val selectionDataSource: VocabDictionarySelectionLocalDataSource,
 ) : VocabDefinitionRepository {
 
     private val definitionCache = ConcurrentHashMap<String, VocabDefinition>()
@@ -76,6 +80,14 @@ class VocabDefinitionRepositoryImpl @Inject constructor(
      * is reused for a short while. No scan is kept from a failure.
      */
     private suspend fun dictionariesByPriority(): List<InstalledDictionary>? {
+        val disabled = selectionDataSource.disabled()
+        // Never all of them: a selection left over from dictionaries since removed must not leave nothing.
+        val all = allDictionariesByPriority() ?: return null
+        val selected = all.filterNot { it.folderName in disabled }
+        return selected.ifEmpty { all }
+    }
+
+    private suspend fun allDictionariesByPriority(): List<InstalledDictionary>? {
         lastScan?.takeIf { System.nanoTime() - it.atNanos < SCAN_REUSE_NANOS }?.let { return it.dictionaries }
         val dictRoot = resolveDictRoot() ?: return null
         val dictionaries = orderedByPriority(dictionaryDataSource.listInstalledDictionaries(dictRoot))
@@ -192,11 +204,37 @@ class VocabDefinitionRepositoryImpl @Inject constructor(
         return Try.Success(results)
     }
 
-    override suspend fun getAvailableLanguages(): Try<List<String>> {
-        val dictRoot = resolveDictRoot()
-            ?: return Try.Failure(KoreaderError.VocabularyUnavailable)
+    override suspend fun listDictionaries(): List<VocabDictionary> {
+        val all = allDictionariesByPriority() ?: return emptyList()
+        val disabled = selectionDataSource.disabled()
+        val anySelected = all.any { it.folderName !in disabled }
+        return all.map {
+            VocabDictionary(it.folderName, it.bookName, it.language, enabled = !anySelected || it.folderName !in disabled)
+        }
+    }
 
-        val dictionaries = dictionaryDataSource.listInstalledDictionaries(dictRoot)
+    override suspend fun setDictionaryEnabled(folderName: String, enabled: Boolean): Boolean {
+        val all = allDictionariesByPriority() ?: return false
+        val disabled = selectionDataSource.disabled()
+        val selected = all.map { it.folderName }.filterNot { it in disabled }.ifEmpty { all.map { it.folderName } }
+        val next = if (enabled) selected + folderName else selected - folderName
+        if (next.isEmpty()) return false
+        selectionDataSource.setDisabled(all.map { it.folderName }.filterNot { it in next }.toSet())
+        // Every kept answer was resolved with the old selection.
+        definitionCache.clear()
+        allDefinitionsCache.clear()
+        definitionCacheDataSource.clear()
+        return true
+    }
+
+    override suspend fun skippedDictionaries(): List<SkippedDictionary> {
+        val dictRoot = resolveDictRoot() ?: return emptyList()
+        return dictionaryDataSource.scan(dictRoot).skipped
+    }
+
+    override suspend fun getAvailableLanguages(): Try<List<String>> {
+        val dictionaries = dictionariesByPriority()
+            ?: return Try.Failure(KoreaderError.VocabularyUnavailable)
         val monolingualLanguages = dictionaries.filter { it.isMonolingual() }.map { it.language }.toSet()
 
         // A bilingual dictionary's source language is normally already

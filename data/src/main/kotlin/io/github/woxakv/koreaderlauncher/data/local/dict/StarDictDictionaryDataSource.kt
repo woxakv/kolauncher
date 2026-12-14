@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.woxakv.koreaderlauncher.core.coroutines.DispatcherProvider
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -25,10 +26,15 @@ data class InstalledDictionary(
     val documentFile: DocumentFile,
 )
 
+/** What a scan of `koreader/data/dict/` found: the dictionaries that work, and the folders left out. */
+data class DictionaryScan(val installed: List<InstalledDictionary>, val skipped: List<SkippedDictionary>)
+
 // koreader/data/dict/ folders are named "<prefix>-<source>-<target>", e.g.
 // "dict-en-en" (monolingual) or "wikdict-en-fr" (bilingual). Anything else is
 // skipped rather than guessed at - a folder whose language can't be read off
 // its name would otherwise mislabel every word it defines.
+private val SUPPORTED_TYPE_SEQUENCES = setOf("h", "m", "g")
+
 private val DICTIONARY_FOLDER_PATTERN = Regex("^(?:wikdict|dict)-([a-z]{2,3})-([a-z]{2,3})$")
 
 /**
@@ -52,18 +58,28 @@ class StarDictDictionaryDataSource @Inject constructor(
      * the caller (the repository layer owns SAF-grant resolution).
      */
     suspend fun listInstalledDictionaries(dictRoot: DocumentFile): List<InstalledDictionary> =
+        scan(dictRoot).installed
+
+    /** The same scan, with the folders it left out and the reason for each. */
+    suspend fun scan(dictRoot: DocumentFile): DictionaryScan =
         withContext(dispatcherProvider.io) {
-            dictRoot.listFiles()
+            val skipped = mutableListOf<SkippedDictionary>()
+            val installed = dictRoot.listFiles()
                 .filter { it.isDirectory }
-                .mapNotNull { folder -> readDictionary(folder) }
+                .mapNotNull { folder -> readDictionary(folder) { skipped += it } }
+            DictionaryScan(installed, skipped)
         }
 
-    private fun readDictionary(folder: DocumentFile): InstalledDictionary? {
+    private fun readDictionary(folder: DocumentFile, onSkipped: (SkippedDictionary) -> Unit): InstalledDictionary? {
         val folderName = folder.name ?: return null
+        fun skip(reason: String): InstalledDictionary? {
+            onSkipped(SkippedDictionary(folderName, reason))
+            return null
+        }
         val match = DICTIONARY_FOLDER_PATTERN.matchEntire(folderName.lowercase())
         if (match == null) {
             Log.i(TAG, "Skipping dictionary folder with unrecognized name: $folderName")
-            return null
+            return skip("the folder name is not dict-xx-xx or wikdict-xx-xx")
         }
 
         val ifoFile = folder.listFiles().firstOrNull {
@@ -71,21 +87,21 @@ class StarDictDictionaryDataSource @Inject constructor(
         }
         if (ifoFile == null) {
             Log.w(TAG, "Skipping $folderName: no .ifo file")
-            return null
+            return skip("it has no .ifo file")
         }
 
         val ifo = runCatching { readIfo(ifoFile) }.getOrElse { error ->
             Log.w(TAG, "Skipping $folderName: could not read ${ifoFile.name}", error)
-            return null
+            return skip("its .ifo file could not be read")
         }
 
-        // Only sametypesequence=h (a single HTML/plain-text definition per
-        // entry, no per-entry type prefix) is supported; other layouts would
-        // need per-entry type parsing this v1 doesn't do.
+        // Only a single type for every entry (h HTML, m plain text, g Pango markup) is supported: with one
+        // type there is no per-entry type prefix, so all three are read the same way and the tags of h and g
+        // are stripped when a definition is shown. Mixed types would need per-entry parsing this doesn't do.
         val sameTypeSequence = ifo["sametypesequence"]
-        if (sameTypeSequence != "h") {
+        if (sameTypeSequence !in SUPPORTED_TYPE_SEQUENCES) {
             Log.w(TAG, "Skipping $folderName: unsupported sametypesequence=$sameTypeSequence")
-            return null
+            return skip("its sametypesequence is ${sameTypeSequence ?: "missing"}, only h, m and g are supported")
         }
 
         // Absence means 32-bit (the spec's default), so only an explicit 64
@@ -94,8 +110,13 @@ class StarDictDictionaryDataSource @Inject constructor(
         // return nonsense definitions.
         if (ifo["idxoffsetbits"] == "64") {
             Log.w(TAG, "Skipping $folderName: 64-bit index offsets are not supported")
-            return null
+            return skip("it uses 64-bit index offsets, which are not supported")
         }
+
+        // The definition reader needs both: an uncompressed .dict is not read.
+        val names = folder.listFiles().mapNotNull { it.name?.lowercase() }
+        if (names.none { it.endsWith(".idx") }) return skip("it has no .idx file")
+        if (names.none { it.endsWith(".dict.dz") }) return skip("it has no .dict.dz file (an uncompressed .dict is not read)")
 
         return InstalledDictionary(
             folderName = folderName,

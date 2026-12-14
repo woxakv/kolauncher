@@ -79,6 +79,8 @@ class WidgetUpdateScheduler @Inject constructor(
      * For the "Rescan library" button and a settings screen opened before the first scan is done.
      * Asking again doesn't restart or queue behind a rescan under way.
      */
+    override fun requestLibraryScan() = requestLibraryRescan()
+
     fun requestLibraryRescan() {
         enqueue(RefreshMode.LIBRARY_RESCAN, LIBRARY_RESCAN_WORK_NAME, ExistingWorkPolicy.KEEP)
     }

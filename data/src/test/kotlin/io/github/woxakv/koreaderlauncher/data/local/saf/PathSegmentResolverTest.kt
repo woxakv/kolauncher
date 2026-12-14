@@ -47,13 +47,48 @@ class PathSegmentResolverTest {
     }
 
     @Test
-    fun `returns null for a non-primary storage authority`() {
+    fun `returns null for a path on another volume than the granted one`() {
         val segments = PathSegmentResolver.relativeSegments(
             absolutePath = "/storage/emulated/0/Books/Foo.epub",
             treeRootDocumentId = "1234-5678:",
         )
 
         assertNull(segments)
+    }
+
+    @Test
+    fun `resolves a book on an SD card from a folder granted on it`() {
+        assertEquals(
+            listOf("Foo.epub"),
+            PathSegmentResolver.relativeSegments("/storage/1234-5678/Books/Foo.epub", "1234-5678:Books"),
+        )
+        assertEquals(
+            listOf("Books", "Foo.epub"),
+            PathSegmentResolver.relativeSegments("/storage/1234-5678/Books/Foo.epub", "1234-5678:"),
+        )
+    }
+
+    @Test
+    fun `an SD card path may be spelled with media_rw`() {
+        assertEquals(
+            listOf("Foo.epub"),
+            PathSegmentResolver.relativeSegments("/mnt/media_rw/1234-5678/Books/Foo.epub", "1234-5678:Books"),
+        )
+    }
+
+    @Test
+    fun `an SD card folder is not matched by internal storage paths or another card`() {
+        assertNull(PathSegmentResolver.relativeSegments("/storage/emulated/0/Books/Foo.epub", "1234-5678:Books"))
+        assertNull(PathSegmentResolver.relativeSegments("/storage/9999-0000/Books/Foo.epub", "1234-5678:Books"))
+    }
+
+    @Test
+    fun `the folder of a granted tree is its device path`() {
+        assertEquals("/storage/emulated/0/Books", PathSegmentResolver.rootPath("primary:Books"))
+        assertEquals("/storage/emulated/0", PathSegmentResolver.rootPath("primary:"))
+        assertEquals("/storage/1234-5678/Books", PathSegmentResolver.rootPath("1234-5678:Books"))
+        assertEquals("/storage/1234-5678", PathSegmentResolver.rootPath("1234-5678:"))
+        assertNull(PathSegmentResolver.rootPath("no-volume"))
     }
 
     @Test

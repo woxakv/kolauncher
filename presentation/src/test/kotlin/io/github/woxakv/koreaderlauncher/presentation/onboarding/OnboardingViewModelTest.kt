@@ -54,6 +54,7 @@ class OnboardingViewModelTest {
     private object NoOpWidgetRefreshScheduler : WidgetRefreshScheduler {
         override fun schedulePeriodicRefresh() = Unit
         override fun refreshWordOfTheDay() = Unit
+        override fun requestLibraryScan() = Unit
         override fun requestImmediateRefresh() = Unit
     }
 

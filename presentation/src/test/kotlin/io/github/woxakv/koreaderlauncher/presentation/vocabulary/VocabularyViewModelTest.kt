@@ -203,6 +203,7 @@ class VocabularyViewModelTest {
         override fun schedulePeriodicRefresh() {
             requests += "periodic"
         }
+        override fun requestLibraryScan() = Unit
         override fun requestImmediateRefresh() {
             requests += "all widgets"
         }

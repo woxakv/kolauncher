@@ -9,4 +9,4 @@ import javax.inject.Inject
 class NextInSeriesLibraryWidget @Inject constructor(
     @ApplicationContext context: Context,
     getNextInSeries: GetNextInSeriesUseCase,
-) : PlacedLibraryWidget(context, { NextInSeriesGlanceWidget(getNextInSeries) })
+) : PlacedLibraryWidget(context, NextInSeriesWidgetReceiver::class.java, { NextInSeriesGlanceWidget(getNextInSeries) })

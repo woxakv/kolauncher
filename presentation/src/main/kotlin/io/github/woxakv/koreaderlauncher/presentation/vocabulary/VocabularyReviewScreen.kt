@@ -52,6 +52,7 @@ fun VocabularyReviewScreen(
     card: VocabCard?,
     showAnswer: Boolean,
     dictionaryOptions: List<VocabDefinition>,
+    dictionaryNote: String? = null,
     dictionaryIndex: Int,
     onReveal: () -> Unit,
     onGrade: (VocabGrade) -> Unit,
@@ -105,7 +106,7 @@ fun VocabularyReviewScreen(
         // different entry rather than just move a counter. Falls back to the
         // "not found" wording both before the lookup lands and when it finds
         // nothing.
-        val definitionSide = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: NO_DEFINITION
+        val definitionSide = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: noDefinitionText(dictionaryNote)
         val isWordFirst = card.direction == VocabCardDirection.WORD_TO_DEFINITION
 
         Spacer(Modifier.height(KoSpacing.L))
