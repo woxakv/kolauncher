@@ -1,0 +1,1 @@
+The Library no longer stays empty until you add a Bookshelf widget, you can pick which dictionaries Vocabulary uses, and a Books folder on an SD card is read. See the changelog for everything in it.

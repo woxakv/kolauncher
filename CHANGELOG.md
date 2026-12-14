@@ -3,6 +3,26 @@
 All notable changes to this project are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - 2026-12-14
+
+### Added
+- **SD card Books folder**: grant a Books folder on an SD card and the Library reads it. KOReader's own folder
+  must still be on internal storage.
+- **Dictionaries** (Vocabulary tab): choose which installed dictionaries definitions come from, for the word list,
+  review cards, the dictionary cycler and the Word of the day. At least one stays selected.
+
+### Fixed
+- Widget refreshes, including the first Library scan, no longer fail while no widget of some kind is placed. They
+  retried forever, which left the Library tab empty.
+- The Library tab no longer stays empty until a Bookshelf widget is added: opening it before the first scan starts one.
+- A widget from another app that fails to load on a Page now shows "Widget unavailable" instead of taking the launcher down.
+- The tags on the Current cover (page count, series number, progress bar) stop growing with a very large cover.
+
+### Changed
+- Dictionaries that store plain text or Pango markup (`sametypesequence` m or g) are now read, not only HTML ones.
+- "No definition found" now lists the dictionary folders that were left out and why, for example a folder name
+  that is not dict-xx-xx or wikdict-xx-xx.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
