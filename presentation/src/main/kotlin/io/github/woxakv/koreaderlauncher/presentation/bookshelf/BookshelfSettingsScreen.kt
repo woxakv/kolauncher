@@ -3,6 +3,7 @@ package io.github.woxakv.koreaderlauncher.presentation.bookshelf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import io.github.woxakv.koreaderlauncher.designsystem.components.KoNumberedCells
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoRadioRow
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoSection
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoSwitchRow
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoTextField
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
 import io.github.woxakv.koreaderlauncher.designsystem.theme.LocalKoColors
@@ -208,12 +210,20 @@ private fun FilterSection(
                 enabled = enabled,
             )
         }
-        if (settings.filter != null) {
-            KoDivider()
-            KoSwitchRow(
-                title = "Show heading",
-                checked = settings.showHeading,
-                onCheckedChange = { onChange(settings.copy(showHeading = it)) },
+        KoDivider()
+        KoSwitchRow(
+            title = "Show heading",
+            checked = settings.showHeading,
+            onCheckedChange = { onChange(settings.copy(showHeading = it)) },
+            supporting = "A title above the books, such as the order or the filter's name",
+        )
+        if (settings.showHeading) {
+            KoTextField(
+                value = settings.headingText,
+                onValueChange = { onChange(settings.copy(headingText = it.take(BookshelfSettings.MAX_HEADING_LENGTH))) },
+                placeholder = settings.defaultHeading,
+                supportingText = "Leave empty to show \"${settings.defaultHeading}\"",
+                modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
             )
         }
     }
@@ -261,16 +271,6 @@ private val StatusFilter.label: String
         StatusFilter.UNREAD -> "Not started"
         StatusFilter.IN_PROGRESS -> "In progress"
         StatusFilter.FINISHED -> "Finished"
-    }
-
-private val BookshelfOrder.label: String
-    get() = when (this) {
-        BookshelfOrder.LATEST_OPENED -> "Latest opened"
-        BookshelfOrder.LATEST_ADDED -> "Latest added"
-        BookshelfOrder.SERIES_NUMBER -> "Series number"
-        BookshelfOrder.TITLE -> "Title"
-        BookshelfOrder.AUTHOR -> "Author"
-        BookshelfOrder.RATING -> "Rating"
     }
 
 private val SetBarSize.label: String

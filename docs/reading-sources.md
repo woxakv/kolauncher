@@ -58,5 +58,6 @@ Time remaining is an estimate from `total_read_time / total_read_pages`.
 ## Limits
 
 The Books folder may be on an SD card or another volume: a granted folder `<volume>:<folder>` is read as `/storage/<volume>/<folder>`
-(`/mnt/media_rw/<volume>` is also accepted when matching KOReader's recorded paths to files). KOReader's own folder
-(`/storage/emulated/0/koreader`) must be on internal storage.
+(`/mnt/media_rw/<volume>` is also accepted when matching KOReader's recorded paths to files). The KOReader folder is whichever
+folder the user grants for it: files such as `history.lua` and `settings/` are looked up inside it whatever it is
+named or wherever it is, and in `/storage/emulated/0/koreader` when the whole volume is granted.

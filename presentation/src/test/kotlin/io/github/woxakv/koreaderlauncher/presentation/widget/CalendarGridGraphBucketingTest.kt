@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import io.github.woxakv.koreaderlauncher.domain.model.ActivityMetric
+import io.github.woxakv.koreaderlauncher.domain.model.ActivityRange
 import io.github.woxakv.koreaderlauncher.domain.model.DailyReadingStat
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -125,5 +127,34 @@ class CalendarGridGraphBucketingTest {
             assertFalse(d.isBefore(today.minusDays((days - 1).toLong())))
             assertFalse(d.isAfter(today))
         }
+    }
+
+    @Test
+    fun `a longer range reaches days a shorter one leaves out`() {
+        val today = LocalDate.of(2026, 12, 14)
+        val old = today.minusDays(100)
+        val stats = listOf(DailyReadingStat(old, pagesRead = 10, minutesRead = 10))
+
+        val threeMonths = assignBuckets(stats, ActivityRange.THREE_MONTHS.days, today)
+        val sixMonths = assignBuckets(stats, ActivityRange.SIX_MONTHS.days, today)
+
+        assertEquals(false, threeMonths.containsKey(old))
+        assertEquals(1, sixMonths[old])
+        assertEquals(364, assignBuckets(stats, ActivityRange.TWELVE_MONTHS.days, today).size)
+    }
+
+    @Test
+    fun `the activity metric decides which day is shaded darker`() {
+        val today = LocalDate.of(2026, 12, 14)
+        val manyPages = DailyReadingStat(today.minusDays(1), pagesRead = 40, minutesRead = 5)
+        val longSession = DailyReadingStat(today.minusDays(2), pagesRead = 4, minutesRead = 90)
+        val stats = listOf(manyPages, longSession)
+        val days = ActivityRange.SIX_MONTHS.days
+
+        val byPages = assignBuckets(stats, days, today, ActivityMetric.PAGES_READ::valueOf)
+        val byTime = assignBuckets(stats, days, today, ActivityMetric.TIME_READ::valueOf)
+
+        assertTrue(byPages.getValue(manyPages.date) > byPages.getValue(longSession.date))
+        assertTrue(byTime.getValue(longSession.date) > byTime.getValue(manyPages.date))
     }
 }

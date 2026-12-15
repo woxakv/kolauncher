@@ -64,7 +64,7 @@ fun bookshelfTagScale(settings: BookshelfSettings, size: DpSize, textScale: Floa
     val fit = bookshelfCoverFit(
         size = size,
         layout = settings.shownLayout,
-        headingShown = settings.showHeading && settings.filter != null,
+        headingShown = settings.showHeading,
         barHeight = barHeight,
         lineHeight = plateLineHeight(fontScale, textScale),
     )

@@ -4,6 +4,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.RectF
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -71,8 +72,8 @@ fun render(
 )
 
 /**
- * The sizes a heatmap is drawn at, in pixels. Cells need not be square: a widget taller than the
- * heatmap's own shape gets taller cells (see [fitted]). Labels are drawn at [labelTextPx].
+ * The sizes a heatmap is drawn at, in pixels. Cells are square (see [fitted]); the model keeps a width and a
+ * height so a drawing never assumes it. Labels are drawn at [labelTextPx].
  */
 internal data class HeatmapGeometry(
     val cellWidthPx: Int,
@@ -84,14 +85,11 @@ internal data class HeatmapGeometry(
     val labelTextPx: Float,
 ) {
     companion object {
-        /** How much taller than wide a cell may get, so a very tall widget letterboxes instead of drawing slabs. */
-        const val MAX_CELL_ASPECT = 2f
-
         /**
-         * A geometry for [columns] weeks that fits a box of [boxWidthPx] x [boxHeightPx] and fills it as far as
-         * [MAX_CELL_ASPECT] lets it. The design (square 16px cells, 18px labels) is scaled to the box;
-         * a box taller than the design's shape gets taller cells, a flatter one keeps square cells and is
-         * letterboxed. [textScale] (the Reading text size) grows the labels and the room they take, not the cells.
+         * A geometry for [columns] weeks that fits a box of [boxWidthPx] x [boxHeightPx]. Cells are always
+         * square, as large as both the columns and the rows allow: the design (square 16px cells, 18px labels)
+         * is scaled to the box, and a box of another shape is letterboxed, never stretched. [textScale] (the
+         * Reading text size) grows the labels and the room they take, not the cells.
          */
         fun fitted(boxWidthPx: Int, boxHeightPx: Int, columns: Int, textScale: Float = 1f): HeatmapGeometry {
             val designColStep = (DESIGN_CELL_PX + DESIGN_GAP_X_PX).toFloat()
@@ -102,18 +100,17 @@ internal data class HeatmapGeometry(
             val labelText = LABEL_TEXT_PX * unit * textScale
             val left = (LEFT_LABEL_WIDTH_PX * unit * textScale).toInt()
             val top = (TOP_LABEL_HEIGHT_PX * unit * maxOf(1f, textScale)).toInt()
-            val rowStepRaw = ((boxHeightPx - top).toFloat() / ROWS).coerceAtLeast(2f)
-            // Wide and short: the rows set the scale and the columns keep the design's shape.
-            val colStep = minOf((boxWidthPx - left).toFloat() / columns, rowStepRaw * designColStep / designRowStep)
-                .coerceAtLeast(2f)
-            val rowStep = minOf(rowStepRaw, colStep * designRowStep / designColStep * MAX_CELL_ASPECT).coerceAtLeast(2f)
-            val cellWidth = (colStep * DESIGN_CELL_PX / designColStep).toInt().coerceAtLeast(1)
-            val cellHeight = (rowStep * DESIGN_CELL_PX / designRowStep).toInt().coerceAtLeast(1)
+            // The largest cell that fits across the columns and down the rows; its gaps keep the design's shape.
+            val byWidth = (boxWidthPx - left) / columns / (designColStep / DESIGN_CELL_PX)
+            val byHeight = (boxHeightPx - top) / ROWS / (designRowStep / DESIGN_CELL_PX)
+            val cell = minOf(byWidth, byHeight).toInt().coerceAtLeast(1)
+            val gapX = (cell * DESIGN_GAP_X_PX / DESIGN_CELL_PX.toFloat()).toInt()
+            val gapY = (cell * DESIGN_GAP_Y_PX / DESIGN_CELL_PX.toFloat()).toInt()
             return HeatmapGeometry(
-                cellWidthPx = cellWidth,
-                cellHeightPx = cellHeight,
-                gapXPx = colStep.toInt() - cellWidth,
-                gapYPx = rowStep.toInt() - cellHeight,
+                cellWidthPx = cell,
+                cellHeightPx = cell,
+                gapXPx = gapX,
+                gapYPx = gapY,
                 leftLabelPx = left,
                 topLabelPx = top,
                 labelTextPx = labelText,
@@ -134,6 +131,7 @@ internal fun render(
     geometry: HeatmapGeometry,
     dark: Boolean = false,
     accent: Int? = null,
+    typeface: Typeface? = null,
 ): Bitmap {
     val fillColors = grayRamp(dark)
     val accent = accent?.let(AccentResolver::opaque)
@@ -155,6 +153,8 @@ internal fun render(
     val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = widgetColours(dark).secondaryText
         textSize = geometry.labelTextPx
+        // The Custom font, when one is set.
+        if (typeface != null) this.typeface = typeface
     }
     val cornerRadius = minOf(geometry.cellWidthPx, geometry.cellHeightPx) / 4f
     val todayRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -210,13 +210,14 @@ internal fun render(
 private const val WIDGET_PADDING_DP = 12
 
 /**
- * The heatmap for a widget of [size], filling the box inside its padding: weeks and days grow with the widget, labels
- * with [textScale]. The bitmap is held to what one widget may weigh (half of `6 * screen width * screen height`
+ * The heatmap of the last [days] days for a widget of [size], filling the box inside its padding as far as square cells
+ * let it: cells grow with the widget, labels with [textScale]. The bitmap is held to what one widget may weigh (half of `6 * screen width * screen height`
  * bytes), by drawing smaller, which the widget then scales up.
  */
 fun renderHeatmapFor(
     buckets: Map<LocalDate, Int>,
     today: LocalDate,
+    days: Int,
     size: androidx.compose.ui.unit.DpSize,
     textScale: Float,
     density: Float,
@@ -224,8 +225,9 @@ fun renderHeatmapFor(
     screenHeightPx: Int,
     dark: Boolean,
     accent: Int?,
+    typeface: Typeface? = null,
 ): Bitmap {
-    val columns = ceil(CALENDAR_GRID_GRAPH_DAYS / 7.0).toInt()
+    val columns = ceil(days / 7.0).toInt()
     var boxWidth = ((size.width.value - 2 * WIDGET_PADDING_DP) * density).toInt().coerceAtLeast(columns * 4)
     var boxHeight = ((size.height.value - 2 * WIDGET_PADDING_DP) * density).toInt().coerceAtLeast(ROWS * 4)
     val budget = 3L * screenWidthPx * screenHeightPx
@@ -237,10 +239,11 @@ fun renderHeatmapFor(
     }
     return render(
         buckets,
-        CALENDAR_GRID_GRAPH_DAYS,
+        days,
         today,
         HeatmapGeometry.fitted(boxWidth, boxHeight, columns, textScale),
         dark,
         accent,
+        typeface,
     )
 }

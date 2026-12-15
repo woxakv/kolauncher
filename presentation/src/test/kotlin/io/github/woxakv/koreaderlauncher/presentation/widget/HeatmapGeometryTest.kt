@@ -18,17 +18,31 @@ class HeatmapGeometryTest {
     }
 
     @Test
-    fun `a taller widget gets taller cells, up to twice the width`() {
-        val flat = HeatmapGeometry.fitted(684, 190, 26)
-        val tall = HeatmapGeometry.fitted(684, 900, 26)
-        assertTrue(tall.cellHeightPx > flat.cellHeightPx)
-        assertTrue(tall.cellHeightPx <= tall.cellWidthPx * 2 + 2)
+    fun `cells are square in a box of any shape and for every range`() {
+        for (columns in listOf(4, 13, 26, 52)) {
+            for ((w, h) in listOf(684 to 190, 684 to 900, 1000 to 1400, 1500 to 200, 300 to 1500)) {
+                val g = HeatmapGeometry.fitted(w, h, columns)
+                assertEquals("$columns weeks in $w x $h", g.cellWidthPx, g.cellHeightPx)
+            }
+        }
     }
 
     @Test
-    fun `a wide short widget keeps square cells`() {
-        val g = HeatmapGeometry.fitted(1500, 200, 26)
-        assertTrue(kotlin.math.abs(g.cellWidthPx - g.cellHeightPx) <= 1)
+    fun `a taller widget keeps the same square cells and leaves the room empty`() {
+        val flat = HeatmapGeometry.fitted(684, 330, 26)
+        val tall = HeatmapGeometry.fitted(684, 1200, 26)
+
+        assertTrue(tall.cellHeightPx >= flat.cellHeightPx)
+        assertEquals(tall.cellWidthPx, tall.cellHeightPx)
+        assertTrue(tall.height() < 1200 - 100)
+    }
+
+    @Test
+    fun `a wide short widget is set by its height`() {
+        val short = HeatmapGeometry.fitted(1500, 200, 26)
+        val shorter = HeatmapGeometry.fitted(1500, 100, 26)
+
+        assertTrue(shorter.cellHeightPx < short.cellHeightPx)
     }
 
     @Test

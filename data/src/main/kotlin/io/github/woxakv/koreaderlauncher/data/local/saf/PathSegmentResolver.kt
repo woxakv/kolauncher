@@ -22,6 +22,18 @@ object PathSegmentResolver {
         return (volumeRoots(volume, PRIMARY_STORAGE_ROOT).first() + folder).trimEnd('/')
     }
 
+    /**
+     * [path] with KOReader's usual folder replaced by [treeRootPath], the folder the user granted as
+     * KOReader's. The grant can be named otherwise (`KOReader`) or sit on an SD card, and files are still
+     * found in it. Unchanged for a path elsewhere, and for a grant that is the usual folder or holds it
+     * (the whole volume).
+     */
+    fun relocatedToGrantedKoreader(path: String, treeRootPath: String): String {
+        if (path != KOREADER_ROOT_PATH && !path.startsWith("$KOREADER_ROOT_PATH/")) return path
+        if (treeRootPath == KOREADER_ROOT_PATH || KOREADER_ROOT_PATH.startsWith("$treeRootPath/")) return path
+        return treeRootPath + path.removePrefix(KOREADER_ROOT_PATH)
+    }
+
     fun relativeSegments(
         absolutePath: String,
         treeRootDocumentId: String,

@@ -100,4 +100,49 @@ class PathSegmentResolverTest {
 
         assertNull(segments)
     }
+
+    private val usual = "/storage/emulated/0/koreader"
+
+    @Test
+    fun `KOReader files are found in a granted folder named otherwise`() {
+        val path = "$usual/settings/vocabulary_builder.sqlite3"
+
+        val moved = PathSegmentResolver.relocatedToGrantedKoreader(path, "/storage/emulated/0/KOReader")
+
+        assertEquals("/storage/emulated/0/KOReader/settings/vocabulary_builder.sqlite3", moved)
+        assertEquals(
+            listOf("settings", "vocabulary_builder.sqlite3"),
+            PathSegmentResolver.relativeSegments(moved, "primary:KOReader"),
+        )
+    }
+
+    @Test
+    fun `KOReader files are found in a folder granted on an SD card`() {
+        val moved = PathSegmentResolver.relocatedToGrantedKoreader("$usual/history.lua", "/storage/1234-5678/koreader")
+
+        assertEquals(listOf("history.lua"), PathSegmentResolver.relativeSegments(moved, "1234-5678:koreader"))
+    }
+
+    @Test
+    fun `a grant that is KOReader's usual folder, or holds it, changes nothing`() {
+        val path = "$usual/settings.reader.lua"
+
+        assertEquals(path, PathSegmentResolver.relocatedToGrantedKoreader(path, usual))
+        assertEquals(path, PathSegmentResolver.relocatedToGrantedKoreader(path, "/storage/emulated/0"))
+    }
+
+    @Test
+    fun `a path outside KOReader's folder, or beside it, is left alone`() {
+        val grant = "/storage/emulated/0/KOReader"
+
+        assertEquals("/storage/emulated/0/Books/a.epub", PathSegmentResolver.relocatedToGrantedKoreader("/storage/emulated/0/Books/a.epub", grant))
+        assertEquals("${usual}2/a", PathSegmentResolver.relocatedToGrantedKoreader("${usual}2/a", grant))
+    }
+
+    @Test
+    fun `relocating twice gives the same path`() {
+        val once = PathSegmentResolver.relocatedToGrantedKoreader("$usual/a", "/storage/emulated/0/koreader2")
+
+        assertEquals(once, PathSegmentResolver.relocatedToGrantedKoreader(once, "/storage/emulated/0/koreader2"))
+    }
 }

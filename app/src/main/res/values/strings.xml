@@ -6,7 +6,7 @@
     <string name="widget_stats_label">Reading Stats</string>
     <string name="widget_stats_description">Daily reading stats at a glance (needs the KOReader folder)</string>
     <string name="widget_calendar_grid_graph_label">Reading Activity</string>
-    <string name="widget_calendar_grid_graph_description">Your reading activity over the last 3 months (needs the KOReader folder)</string>
+    <string name="widget_calendar_grid_graph_description">Your reading activity as a grid of days, over 1 to 12 months, by pages or time read (needs the KOReader folder)</string>
     <string name="widget_currently_reading_label">KOReader - Current book</string>
     <string name="widget_current_cover_label">KOReader - Current cover</string>
     <string name="widget_current_cover_description">Only the cover of the book you\'re currently reading, as large as the widget (needs the KOReader folder)</string>

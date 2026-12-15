@@ -30,28 +30,28 @@ data class BookshelfLayout(val rows: Int, val columns: Int) {
 }
 
 /** Which books come first. */
-enum class BookshelfOrder {
+enum class BookshelfOrder(val label: String) {
     /** Books never opened appear only on a filtered shelf, after the opened ones, latest added first. */
-    LATEST_OPENED,
+    LATEST_OPENED("Latest opened"),
 
     /** Every book, by when its file was last modified. */
-    LATEST_ADDED,
+    LATEST_ADDED("Latest added"),
 
     /**
      * Left to right as the series reads. A shelf first shows the books from
      * [SeriesReadingOrder.current] on; sets then run from the first book, every set full (the last is moved in to keep it full, so it may
      * repeat a book). Needs a series filter.
      */
-    SERIES_NUMBER,
+    SERIES_NUMBER("Series number"),
 
     /** Every book, A to Z by title, ignoring case. */
-    TITLE,
+    TITLE("Title"),
 
     /** Every book, best rated first, then A to Z by title; books without a rating last. */
-    RATING,
+    RATING("Rating"),
 
     /** Every book, by first author A to Z, then series and number, then title; books without an author last. */
-    AUTHOR,
+    AUTHOR("Author"),
 }
 
 /** Which books by reading status a Bookshelf keeps. */
@@ -86,16 +86,32 @@ data class BookshelfSettings(
     /** Books rated less than this many stars are left out; 0 keeps every book, rated or not. */
     val minRating: Int = 0,
     val filter: BookshelfFilter? = null,
-    /** Name the filter above the books; without a filter there is nothing to name. */
+    /** A title above the books: [headingText] if one was typed, otherwise [defaultHeading]. */
     val showHeading: Boolean = false,
+    /** What the user typed to replace [defaultHeading]; blank keeps the default. */
+    val headingText: String = "",
     /** The bar of sets under the covers; without it the covers use the full height and the set cannot be changed. */
     val showSetBar: Boolean = true,
     val setBarSize: SetBarSize = SetBarSize.SMALL,
     /** A larger size shows fewer covers: [layout] is then the most the shelf holds. See [shownLayout]. */
     val coverSize: CoverSizeChoice = CoverSizeChoice.AUTO,
 ) {
+    companion object {
+        /** The longest title that can be typed. */
+        const val MAX_HEADING_LENGTH = 40
+    }
+
     /** The rows and columns the shelf actually draws, and the number of books in one set. */
     val shownLayout: BookshelfLayout get() = layout.fitting(coverSize)
+
+    /** The order actually used: one the filter doesn't allow falls back to the default. */
+    private val effectiveOrder: BookshelfOrder get() = order.takeIf { it in orders } ?: BookshelfSettings().order
+
+    /** The title shown when none was typed: the filter's name, otherwise the order, such as "Latest added". */
+    val defaultHeading: String get() = filter?.name ?: effectiveOrder.label
+
+    /** The title above the books, or null when it is off. */
+    val heading: String? get() = if (showHeading) headingText.trim().ifBlank { defaultHeading } else null
 
     /** The orders on offer with this filter. */
     val orders: List<BookshelfOrder>
@@ -190,7 +206,7 @@ class GetBookshelfUseCase(private val library: LibraryRepository) {
         if (shelf.books.isEmpty()) return BookshelfView.Empty(whyEmpty(byFilter, matching, status, settings))
         return BookshelfView.Books(
             books = shelf.books.map { it.toShelfBook() },
-            heading = settings.filter?.name?.takeIf { settings.showHeading },
+            heading = settings.heading,
             set = shelf.set,
             totalSets = shelf.totalSets,
         )

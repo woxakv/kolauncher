@@ -45,7 +45,7 @@ fun CurrentCoverWidgetContent(
         contentAlignment = Alignment.Center,
     ) {
         if (book == null || cover == null) {
-            Text(
+            WidgetText(
                 text = if (book == null) emptyStateMessage else "No cover for ${book.title}",
                 style = TextStyle(
                     color = LocalWidgetPalette.current.text,

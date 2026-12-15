@@ -274,6 +274,17 @@
             </intent-filter>
         </activity>
 
+        <!-- A Reading activity heatmap's settings. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.CalendarGridGraphConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_calendar_grid_graph_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- A Currently Reading widget's settings. Exported so that any launcher can open it. -->
         <activity
             android:name=".app.widget.CurrentlyReadingConfigureActivity"

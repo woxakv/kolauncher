@@ -16,7 +16,14 @@ import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import androidx.glance.layout.fillMaxSize
 import io.github.woxakv.koreaderlauncher.domain.wordoftheday.ContextSentence
 import io.github.woxakv.koreaderlauncher.domain.wordoftheday.WordOfTheDay
@@ -41,6 +48,10 @@ private const val CONTEXT_MAX_LEAD = 60
 /** Draws [shown]; [onClick] is its tap target. The text follows [dark]. */
 @Composable
 fun WordOfTheDayWidgetContent(shown: WordOfTheDay, dark: Boolean, onClick: Action) {
+    if (LocalWidgetTypeface.current != null) {
+        WordOfTheDayInCustomFont(shown, dark, onClick)
+        return
+    }
     val context = LocalContext.current
     val views = RemoteViews(context.packageName, R.layout.word_of_the_day)
     val scale = LocalWidgetTextScale.current
@@ -109,5 +120,47 @@ private fun ContextSentence.withBoldWord(): CharSequence {
     return SpannableStringBuilder(lead).apply {
         append(word, StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         append(after)
+    }
+}
+
+/**
+ * The same text as the RemoteViews layout, as Glance text in the Custom font (drawn as images; see
+ * [WidgetText]). It has the layout's sizes, spacing and bold word.
+ */
+@Composable
+private fun WordOfTheDayInCustomFont(shown: WordOfTheDay, dark: Boolean, onClick: Action) {
+    val size = LocalSize.current
+    val fontScale = LocalContext.current.resources.configuration.fontScale * LocalWidgetTextScale.current
+    val colour = ColorProvider(Color(widgetColours(dark).text))
+    val room = size.width - 8.dp - 12.dp
+    @Composable
+    fun line(text: CharSequence, sp: Int, lines: Int, weight: FontWeight = FontWeight.Normal) = WidgetText(
+        text = text,
+        style = TextStyle(color = colour, fontSize = widgetSp(sp), fontWeight = weight),
+        modifier = GlanceModifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        maxLines = lines,
+        maxWidth = room,
+    )
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(4.dp).clickable(onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when (shown) {
+            is WordOfTheDay.Empty -> line(shown.message, 13, 3)
+            is WordOfTheDay.Word -> {
+                val large = size.width >= LARGE_MIN_WIDTH && size.height >= LARGE_MIN_HEIGHT
+                var others = WORD_LINE
+                var plates = 2
+                if (large) { others += CONTEXT_MAX_LINES * TEXT_LINE + BOOK_LINE; plates += 2 }
+                val free = size.height.value - OUTER_PADDING - plates * PLATE_SPACING - others * fontScale
+                val definitionLines = (free / (TEXT_LINE * fontScale)).toInt().coerceAtLeast(1)
+                line(shown.word, 18, 1, FontWeight.Bold)
+                line(shown.definition, 13, definitionLines)
+                if (large) {
+                    shown.context?.let { line(it.withBoldWord(), 13, CONTEXT_MAX_LINES) }
+                    shown.bookTitle?.let { line(it, 12, 1) }
+                }
+            }
+        }
     }
 }

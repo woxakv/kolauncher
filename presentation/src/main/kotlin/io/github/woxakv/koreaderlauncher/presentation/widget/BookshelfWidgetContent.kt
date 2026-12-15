@@ -161,7 +161,7 @@ private fun SetBar(shelf: BookshelfUi.Books, bar: SetBarMetrics, dark: Boolean, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SetArrow("\u2039", "Previous page", bar, dark, onSet(shelf.previousSet))
-        Text(
+        WidgetText(
             text = "Page ${shelf.set + 1} of ${shelf.totalSets}",
             style = TextStyle(color = ColorProvider(Color(widgetColours(dark).secondaryText)), fontSize = bar.labelSp.sp, textAlign = TextAlign.Center),
             maxLines = 1,
@@ -207,7 +207,7 @@ internal fun PlateText(
     modifier: GlanceModifier = GlanceModifier,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    Text(
+    WidgetText(
         text = text,
         modifier = modifier.padding(horizontal = TITLE_PLATE_PADDING),
         style = TextStyle(

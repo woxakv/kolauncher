@@ -80,7 +80,7 @@ fun CurrentlyReadingWidgetContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (book == null) {
-            Text(
+            WidgetText(
                 text = emptyStateMessage,
                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
             )
@@ -111,18 +111,23 @@ fun CurrentlyReadingWidgetContent(
             Spacer(GlanceModifier.width(12.dp))
         }
 
+        // What is left of the widget beside the cover: the room a Custom font's text wraps within.
+        val besideCover = if (book.coverBitmap != null && showCover) min(coverWidth, coverHeight * (2f / 3f)) + 12.dp else 0.dp
+        val textRoom = (LocalSize.current.width - contentPadding * 2 - besideCover).coerceAtLeast(40.dp)
         // Centred beside the cover, as Next in series centres its details.
         Column(modifier = GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            WidgetText(
                 text = book.title,
                 style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = widgetSp(16)),
                 maxLines = titleAndAuthorMaxLines,
+                maxWidth = textRoom,
             )
             book.author?.let {
-                Text(
+                WidgetText(
                     text = it,
                     style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
                     maxLines = titleAndAuthorMaxLines,
+                    maxWidth = textRoom,
                 )
             }
             Spacer(GlanceModifier.height(6.dp))
@@ -133,20 +138,23 @@ fun CurrentlyReadingWidgetContent(
                 backgroundColor = LocalWidgetPalette.current.progressTrack,
             )
             Spacer(GlanceModifier.height(6.dp))
-            Text(
+            WidgetText(
                 text = book.timeRemainingLabel?.let { "${book.percentLabel} · $it" } ?: book.percentLabel,
                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
+                    maxWidth = textRoom,
             )
             book.finishLabel?.let {
-                Text(
+                WidgetText(
                     text = it,
                     style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
+                    maxWidth = textRoom,
                 )
             }
             if (book.totalPages > 0) {
-                Text(
+                WidgetText(
                     text = "${book.unitLabel} ${book.currentPage} of ${book.totalPages}",
                     style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
+                    maxWidth = textRoom,
                 )
             }
         }

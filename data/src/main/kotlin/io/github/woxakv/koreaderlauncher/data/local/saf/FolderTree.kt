@@ -38,14 +38,17 @@ class FolderListing(private val tree: FolderTree) {
     val rootPath: String get() = tree.rootPath
 
     /** What is inside the folder at [path]; empty if there is no such folder under the root. */
-    fun children(path: String): Collection<ListedFile> = childrenByName(path).values
+    fun children(path: String): Collection<ListedFile> =
+        childrenByName(PathSegmentResolver.relocatedToGrantedKoreader(path, rootPath)).values
 
-    fun find(path: String): ListedFile? =
-        if (path.startsWith("$rootPath/")) {
-            childrenByName(path.substringBeforeLast('/'))[path.substringAfterLast('/')]
+    fun find(path: String): ListedFile? {
+        val here = PathSegmentResolver.relocatedToGrantedKoreader(path, rootPath)
+        return if (here.startsWith("$rootPath/")) {
+            childrenByName(here.substringBeforeLast('/'))[here.substringAfterLast('/')]
         } else {
             null
         }
+    }
 
     fun open(file: ListedFile): InputStream? = tree.open(file)
 

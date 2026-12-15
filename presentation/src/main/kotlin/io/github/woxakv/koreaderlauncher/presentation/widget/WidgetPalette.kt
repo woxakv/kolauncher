@@ -63,12 +63,14 @@ fun ReadingWidgetTheme(
     accent: WidgetAccent,
     dark: Boolean? = null,
     textScale: Float = 1f,
+    typeface: android.graphics.Typeface? = null,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalWidgetPalette provides widgetPalette(theme, accent),
         LocalWidgetDark provides dark,
         LocalWidgetTextScale provides textScale,
+        LocalWidgetTypeface provides typeface,
         content = content,
     )
 }

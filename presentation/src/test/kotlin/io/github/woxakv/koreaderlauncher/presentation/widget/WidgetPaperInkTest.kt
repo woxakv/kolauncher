@@ -26,6 +26,19 @@ class WidgetPaperInkTest {
     }
 
     @Test
+    fun `the signature changes with the Custom font so widgets redraw when it is set, changed or cleared`() {
+        val none = WidgetPaperInk.signatureOf(AppearanceSettings())
+        val serif = WidgetPaperInk.signatureOf(AppearanceSettings(customFontName = "Serif.ttf"))
+        val mono = WidgetPaperInk.signatureOf(AppearanceSettings(customFontName = "Mono.ttf"))
+        assertNotEquals(none, serif)
+        assertNotEquals(serif, mono)
+        WidgetPaperInk.update(AppearanceSettings(customFontName = "Serif.ttf"))
+        assertEquals(serif, WidgetPaperInk.signature)
+        WidgetPaperInk.update(AppearanceSettings())
+        assertEquals(none, WidgetPaperInk.signature)
+    }
+
+    @Test
     fun `with no custom colours the widgets draw the white and black defaults`() {
         WidgetPaperInk.update(AppearanceSettings())
         assertEquals(KoColors.Light, WidgetPaperInk.colours(dark = false))

@@ -3,6 +3,8 @@ package io.github.woxakv.koreaderlauncher.app.widget
 import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetPaperInk
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Typeface
+import java.io.File
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent
 import io.github.woxakv.koreaderlauncher.presentation.widget.ReadingWidgetTheme
@@ -27,6 +30,7 @@ internal const val SETUP_MESSAGE = "Open KoLauncher to set up"
 @InstallIn(SingletonComponent::class)
 private interface WidgetAppearanceEntryPoint {
     fun appearanceSettings(): AppearanceSettingsRepository
+    fun customFonts(): CustomFontStore
 }
 
 /** The theme and the accent resolved for the widgets, as they change. */
@@ -36,17 +40,37 @@ internal data class WidgetLook(
     val accent: WidgetAccent,
     val paperInk: String,
     val textScale: Float = 1f,
+    /** The Custom font, or null for the system font. */
+    val typeface: Typeface? = null,
 )
 
-private fun looks(context: Context): Flow<WidgetLook> = EntryPointAccessors
-    .fromApplication(context.applicationContext, WidgetAppearanceEntryPoint::class.java)
-    .appearanceSettings()
-    .appearance
-    .map {
+/** The loaded Custom font, kept while the file is unchanged so a look compares equal. */
+private object WidgetTypefaces {
+    private var path: String? = null
+    private var modified = 0L
+    private var cached: Typeface? = null
+
+    @Synchronized
+    fun of(file: File?): Typeface? {
+        if (file == null || !file.exists()) return null
+        if (file.path == path && file.lastModified() == modified && cached != null) return cached
+        val loaded = runCatching { Typeface.createFromFile(file) }.getOrNull()
+        path = file.path
+        modified = file.lastModified()
+        cached = loaded
+        return loaded
+    }
+}
+
+private fun looks(context: Context): Flow<WidgetLook> {
+    val entry = EntryPointAccessors.fromApplication(context.applicationContext, WidgetAppearanceEntryPoint::class.java)
+    return entry.appearanceSettings().appearance.map {
         // The drawing code reads the Paper and Ink from here, so set them before anything draws.
         WidgetPaperInk.update(it)
-        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor)
+        val typeface = it.customFontName?.let { WidgetTypefaces.of(entry.customFonts().storedFontFile()) }
+        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor, typeface)
     }
+}
 
 private fun isDark(context: Context, theme: ThemeMode): Boolean {
     val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
@@ -82,13 +106,14 @@ internal suspend fun GlanceAppWidget.provideReadingContent(
 
     provideContent {
         val look by looks.collectAsState(initial)
-        val (theme, widgetAccent, _, textScale) = look
+        val (theme, widgetAccent, _, textScale, typeface) = look
         val dark = isDark(context, theme)
         ReadingWidgetTheme(
             theme,
             widgetAccent,
             dark = dark.takeIf { theme != ThemeMode.FOLLOW_SYSTEM },
             textScale = textScale,
+            typeface = typeface,
         ) {
             content(dark, widgetAccent.forTheme(dark))
         }

@@ -475,8 +475,30 @@ class GetBookshelfUseCaseTest {
     }
 
     @Test
-    fun `a shelf without a filter has no heading`() = runTest {
-        assertEquals(null, headingOf(BookshelfSettings(showHeading = true)))
+    fun `a shelf without a filter can carry its order as a heading`() = runTest {
+        assertEquals(null, headingOf(BookshelfSettings()))
+        assertEquals("Latest opened", headingOf(BookshelfSettings(showHeading = true)))
+        assertEquals(
+            "Latest added",
+            headingOf(BookshelfSettings(showHeading = true, order = BookshelfOrder.LATEST_ADDED)),
+        )
+    }
+
+    @Test
+    fun `a typed heading replaces the default, and a blank one keeps it`() = runTest {
+        val shown = BookshelfSettings(showHeading = true)
+
+        assertEquals("To read next", headingOf(shown.copy(headingText = "  To read next ")))
+        assertEquals("Latest opened", headingOf(shown.copy(headingText = "   ")))
+        // Off means off, whatever was typed.
+        assertEquals(null, headingOf(BookshelfSettings(headingText = "To read next")))
+    }
+
+    @Test
+    fun `an order the filter does not allow is named by the order actually used`() = runTest {
+        val author = BookshelfSettings(showHeading = true, order = BookshelfOrder.SERIES_NUMBER)
+
+        assertEquals("Latest opened", headingOf(author))
     }
 
     private fun message(text: String, tap: WidgetTap = WidgetTap.OpenSettings) =

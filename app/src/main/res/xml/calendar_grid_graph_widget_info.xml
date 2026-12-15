@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Range and metric are set in the configuration screen. It is optional and reconfigurable (Android 9+); older
+     launchers open it on add. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="io.github.woxakv.koreaderlauncher.app.widget.CalendarGridGraphConfigureActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    tools:targetApi="28"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:previewImage="@drawable/preview_calendar_grid_graph"
     android:minWidth="300dp"

@@ -2,6 +2,10 @@ package io.github.woxakv.koreaderlauncher.app.widget
 
 import android.content.Context
 import androidx.compose.runtime.remember
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import io.github.woxakv.koreaderlauncher.domain.model.ActivityHeatmapSettings
 import androidx.glance.LocalSize
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
@@ -10,10 +14,10 @@ import androidx.glance.appwidget.action.actionStartActivity
 import io.github.woxakv.koreaderlauncher.app.MainActivity
 import io.github.woxakv.koreaderlauncher.domain.usecase.GetDailyReadingStatsUseCase
 import io.github.woxakv.koreaderlauncher.core.result.getOrNull
-import io.github.woxakv.koreaderlauncher.presentation.widget.CALENDAR_GRID_GRAPH_DAYS
 import io.github.woxakv.koreaderlauncher.presentation.widget.CalendarGridGraphWidgetContent
 import io.github.woxakv.koreaderlauncher.presentation.widget.assignBuckets
 import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetTextScale
+import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetTypeface
 import io.github.woxakv.koreaderlauncher.presentation.widget.renderHeatmapFor
 import java.time.LocalDate
 
@@ -33,20 +37,25 @@ class CalendarGridGraphGlanceWidget(
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val today = LocalDate.now()
+        val settings = runCatching {
+            getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id).toActivityHeatmapSettings()
+        }.getOrDefault(ActivityHeatmapSettings())
+        val days = settings.range.days
         val buckets = runCatching {
-            getDailyReadingStats(days = CALENDAR_GRID_GRAPH_DAYS).getOrNull().orEmpty()
+            getDailyReadingStats(days = days).getOrNull().orEmpty()
         }
             .getOrNull()
-            ?.let { stats -> assignBuckets(stats, CALENDAR_GRID_GRAPH_DAYS, today) }
+            ?.let { stats -> assignBuckets(stats, days, today, settings.metric::valueOf) }
 
         provideReadingContent(context) { dark, accent ->
             // Drawn for the box the widget has (inside its padding), so a larger widget gets larger cells.
             val size = LocalSize.current
             val textScale = LocalWidgetTextScale.current
             val screen = context.resources.displayMetrics
-            val heatmap = remember(dark, accent, size, textScale) {
+            val typeface = LocalWidgetTypeface.current
+            val heatmap = remember(dark, accent, size, textScale, settings, typeface) {
                 buckets?.let {
-                    renderHeatmapFor(it, today, size, textScale, screen.density, screen.widthPixels, screen.heightPixels, dark, accent)
+                    renderHeatmapFor(it, today, days, size, textScale, screen.density, screen.widthPixels, screen.heightPixels, dark, accent, typeface)
                 }
             }
             CalendarGridGraphWidgetContent(

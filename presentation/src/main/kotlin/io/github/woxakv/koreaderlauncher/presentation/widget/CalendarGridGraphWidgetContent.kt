@@ -48,7 +48,7 @@ fun CalendarGridGraphWidgetContent(
             .clickable(onClick),
     ) {
         if (bitmap == null) {
-            Text(
+            WidgetText(
                 text = "No reading data yet",
                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
             )

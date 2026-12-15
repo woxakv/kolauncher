@@ -83,11 +83,11 @@ fun StatsWidgetContent(
                 // elements side by side rather than one formatted string.
                 row.forEachIndexed { itemIndex, item ->
                     Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
+                        WidgetText(
                             text = "${item.label()}: ",
                             style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
                         )
-                        Text(
+                        WidgetText(
                             text = item.value(resolvedSummary),
                             style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = widgetSp(14)),
                         )
@@ -103,11 +103,11 @@ fun StatsWidgetContent(
                             modifier = GlanceModifier.defaultWeight(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(
+                            WidgetText(
                                 text = item.label(),
                                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12), textAlign = TextAlign.Center),
                             )
-                            Text(
+                            WidgetText(
                                 text = item.value(resolvedSummary),
                                 style = TextStyle(
                                     color = LocalWidgetPalette.current.text,

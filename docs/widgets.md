@@ -18,6 +18,8 @@ Bookshelf and Next in series need both the KOReader and Books folders and keep s
 widget. A widget with nothing to show says why, and a tap opens the missing step.
 
 Bookshelf can also be limited to a KOReader collection, a reading status or a minimum rating.
+Its heading (a title above the books, off by default) names the filter, or the order such as "Latest added" when there
+is none, and can be replaced by text typed in its settings.
 
 ## Refresh
 
@@ -60,10 +62,24 @@ many books. Next in series has no Cover size: its cover already fills the widget
 ## Reading activity heatmap size
 
 The heatmap is drawn for the box the widget really has, so a bigger widget gets bigger cells and labels
-(`HeatmapGeometry.fitted`). A taller widget gets cells up to twice as tall as wide; a flatter one keeps
-square cells and is letterboxed. Reading text size scales the labels and the room they take. The bitmap is
-held to the widget memory budget by drawing smaller. `maxResizeWidth` and `maxResizeHeight` are gone from its
-widget info. The Stats screen's own heatmap is unchanged.
+(`HeatmapGeometry.fitted`). Cells are always square: the box's width or its height sets their size,
+whichever gives the smaller, and the grid is centred in what is left. Reading text size scales the labels and the
+room they take. The bitmap is held to the widget memory budget by drawing smaller. `maxResizeWidth` and
+`maxResizeHeight` are gone from its widget info. The Stats screen's own heatmap is unchanged.
+
+Each Reading Activity widget has a configure screen (`CalendarGridGraphConfigureActivity`, reconfigurable): the
+**Activity range** (1, 3, 6 or 12 months, kept as whole weeks, 6 months by default) and the **Activity metric**
+(Pages read, the default, or Time read). Days are shaded relative to the busiest day in the range. Both are kept in
+the widget's own Glance state (`ActivityHeatmapSettingsState`).
+
+## Custom font on widgets
+
+With a Custom font set in Appearance, the Reading widgets draw their text in it. Glance and RemoteViews cannot
+load a font file, so the text is drawn into images (`WidgetText`, `LocalWidgetTypeface`) that carry the text as
+their content description; the heatmap's labels use the font directly. With no Custom font the widgets draw their
+text as before. Reading text size and Paper and Ink still apply. The font's name is part of the widgets' redraw
+signature (`WidgetPaperInk.signature`), so setting, changing or clearing it redraws them. Widgets hosted from other
+apps are not changed.
 
 ## Covers and their text
 
