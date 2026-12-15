@@ -170,7 +170,7 @@ fun AppDrawerScreen(
 
 /** The tab row above the search bar: one tab per existing profile. */
 @Composable
-private fun DrawerTabs(tabs: List<ProfileType>, selected: ProfileType, onSelect: (ProfileType) -> Unit) {
+internal fun DrawerTabs(tabs: List<ProfileType>, selected: ProfileType, onSelect: (ProfileType) -> Unit) {
     // KoTabs draws no background, so the tab row shows the drawer's opacity like the rest.
     KoTabs(
         labels = tabs.map { tab ->
@@ -200,7 +200,7 @@ private fun DrawerIcon(entry: DrawerEntry) {
 
 /** A small mark after the name of a work or Private Space app in search results; personal apps have none. */
 @Composable
-private fun ProfileBadge(profile: ProfileType) {
+internal fun ProfileBadge(profile: ProfileType) {
     val (icon, description) = when (profile) {
         ProfileType.PERSONAL -> return
         ProfileType.WORK -> Icons.Outlined.BusinessCenter to "Work app"

@@ -21,6 +21,7 @@ internal fun libraryTapIntent(
 ): Intent = when (tap) {
     is WidgetTap.OpenBook -> OpenBookActivity.libraryBookIntent(context, tap)
     // Both folders are granted on the same page.
+    is WidgetTap.OpenStack -> MainActivity.libraryStackIntent(context, tap.by.name, tap.key)
     is WidgetTap.OpenAccess -> MainActivity.readingSourcesIntent(context)
     WidgetTap.OpenSettings -> Intent(context, settingsActivity)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)

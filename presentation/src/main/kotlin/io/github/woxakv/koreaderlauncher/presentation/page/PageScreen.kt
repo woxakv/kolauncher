@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import io.github.woxakv.koreaderlauncher.domain.gestures.stepPage
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyHandler
 import androidx.activity.compose.BackHandler
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoEditBar
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -127,6 +129,12 @@ fun PageScreen(
         { time, position ->
             if (!currentlyEditing && doubleTaps.onTap(time, position.x, position.y)) currentOnDoubleTap()
         }
+    }
+
+    // Volume keys turn one Page and stop at the first and last: no wrap, no edge-swipe target.
+    VolumeKeyHandler { action ->
+        val target = stepPage(state.pageIndex, state.pageCount, action)
+        if (target != state.pageIndex) turnPage(if (target > state.pageIndex) PageStep.NEXT else PageStep.PREVIOUS)
     }
 
     // The Page is the bottom of the home app's back stack: Back only ends editing.

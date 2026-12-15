@@ -80,7 +80,9 @@ class LibraryRepositoryImpl @Inject constructor(
 
     override val books: Flow<List<LibraryBook>> = flow {
         load()
-        emitAll(indexed.filterNotNull().map { entries -> entries.map(::toLibraryBook) })
+        // The folders of a book are named from the Books folder down, so its path is read against that.
+        val root = folders.tree(StorageTarget.BOOKS)?.let(::FolderListing)?.rootPath
+        emitAll(indexed.filterNotNull().map { entries -> entries.map { toLibraryBook(it, root) } })
     }.flowOn(dispatcherProvider.io)
 
     override val status: Flow<LibraryStatus> = flow {
@@ -375,12 +377,13 @@ class LibraryRepositoryImpl @Inject constructor(
         return history?.asReversed()?.associate { it.file to it.time }
     }
 
-    private fun toLibraryBook(book: IndexedBook): LibraryBook {
+    private fun toLibraryBook(book: IndexedBook, root: String?): LibraryBook {
         val metadata = book.metadata()
         val reading = book.koreader.reading
         return LibraryBook(
             path = book.path,
             contentUri = book.uri,
+            folder = foldersBelow(root, book.path),
             title = metadata.title,
             lastOpened = book.lastOpened?.let(Instant::ofEpochSecond),
             collections = book.collections,
@@ -401,5 +404,11 @@ class LibraryRepositoryImpl @Inject constructor(
     private fun toError(throwable: Throwable): AppError = when (throwable) {
         is SecurityException -> KoreaderError.PermissionNotGranted
         else -> KoreaderError.Unknown(throwable.message ?: throwable.toString())
+    }
+
+    /** The folders between [root] and the file at [path], outermost first; none for a path outside [root]. */
+    private fun foldersBelow(root: String?, path: String): List<String> {
+        if (root == null || !path.startsWith("$root/")) return emptyList()
+        return path.removePrefix("$root/").split('/').dropLast(1).filter { it.isNotEmpty() }
     }
 }

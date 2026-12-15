@@ -3,7 +3,9 @@ package io.github.woxakv.koreaderlauncher.app.widget
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.woxakv.koreaderlauncher.domain.library.BookshelfFilter
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfLayout
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfSettings
 import io.github.woxakv.koreaderlauncher.domain.library.SetBarSize
 import org.junit.Assert.assertEquals
@@ -58,5 +60,29 @@ class BookshelfSettingsStateTest {
         val settings = prefs.toBookshelfSettings()
         assertEquals(false, settings.showSetBar)
         assertEquals(SetBarSize.BIG, settings.setBarSize)
+    }
+
+    @Test
+    fun `a Bookshelf nobody configured shows books, not stacks`() {
+        assertEquals(GroupBy.NONE, emptyPreferences().toBookshelfSettings().groupBy)
+    }
+
+    @Test
+    fun `Group by and the Folder filter are kept as chosen`() {
+        val prefs = mutablePreferencesOf()
+        prefs.putBookshelfSettings(BookshelfSettings(groupBy = GroupBy.SERIES, filter = BookshelfFilter.Folder("Fiction/Sci-fi")))
+
+        val settings = prefs.toBookshelfSettings()
+        assertEquals(GroupBy.SERIES, settings.groupBy)
+        assertEquals(BookshelfFilter.Folder("Fiction/Sci-fi"), settings.filter)
+    }
+
+    @Test
+    fun `choosing another filter drops the Folder filter`() {
+        val prefs = mutablePreferencesOf()
+        prefs.putBookshelfSettings(BookshelfSettings(filter = BookshelfFilter.Folder("Fiction")))
+        prefs.putBookshelfSettings(BookshelfSettings(filter = BookshelfFilter.Author("Le Guin")))
+
+        assertEquals(BookshelfFilter.Author("Le Guin"), prefs.toBookshelfSettings().filter)
     }
 }

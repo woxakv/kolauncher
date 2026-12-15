@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfFilter
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfLayout
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfSettings
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
 import io.github.woxakv.koreaderlauncher.domain.library.SetBarSize
 import io.github.woxakv.koreaderlauncher.domain.library.StatusFilter
 
@@ -21,10 +22,12 @@ private val ORDER = stringPreferencesKey("bookshelf_order")
 private val STATUS = stringPreferencesKey("bookshelf_status")
 private val MIN_RATING = intPreferencesKey("bookshelf_min_rating")
 private val HIDE_FINISHED = booleanPreferencesKey("bookshelf_hide_finished")
-// At most one of these three is stored.
+// At most one of these four is stored.
 private val AUTHOR = stringPreferencesKey("bookshelf_filter_author")
 private val SERIES = stringPreferencesKey("bookshelf_filter_series")
 private val COLLECTION = stringPreferencesKey("bookshelf_filter_collection")
+private val FOLDER = stringPreferencesKey("bookshelf_filter_folder")
+private val GROUP_BY = stringPreferencesKey("bookshelf_group_by")
 private val SHOW_HEADING = booleanPreferencesKey("bookshelf_show_heading")
 private val HEADING_TEXT = stringPreferencesKey("bookshelf_heading_text")
 private val SHOW_SET_BAR = booleanPreferencesKey("bookshelf_show_set_bar")
@@ -40,12 +43,13 @@ internal fun Preferences.toBookshelfSettings(): BookshelfSettings {
         status = enumNamed(this[STATUS], defaults.status),
         minRating = (this[MIN_RATING] ?: defaults.minRating).coerceIn(0, 5),
         filter = this[AUTHOR]?.let(BookshelfFilter::Author) ?: this[SERIES]?.let(BookshelfFilter::Series) ?:
-            this[COLLECTION]?.let(BookshelfFilter::Collection),
+            this[COLLECTION]?.let(BookshelfFilter::Collection) ?: this[FOLDER]?.let(BookshelfFilter::Folder),
         showHeading = this[SHOW_HEADING] ?: defaults.showHeading,
         headingText = this[HEADING_TEXT] ?: defaults.headingText,
         showSetBar = this[SHOW_SET_BAR] ?: defaults.showSetBar,
         setBarSize = enumNamed(this[SET_BAR_SIZE], defaults.setBarSize),
         coverSize = enumNamed(this[COVER_SIZE], defaults.coverSize),
+        groupBy = enumNamed(this[GROUP_BY], defaults.groupBy),
     )
 }
 
@@ -59,10 +63,12 @@ internal fun MutablePreferences.putBookshelfSettings(settings: BookshelfSettings
     remove(AUTHOR)
     remove(SERIES)
     remove(COLLECTION)
+    remove(FOLDER)
     when (val filter = settings.filter) {
         is BookshelfFilter.Author -> this[AUTHOR] = filter.name
         is BookshelfFilter.Series -> this[SERIES] = filter.name
         is BookshelfFilter.Collection -> this[COLLECTION] = filter.name
+        is BookshelfFilter.Folder -> this[FOLDER] = filter.name
         null -> Unit
     }
     this[SHOW_HEADING] = settings.showHeading
@@ -70,6 +76,7 @@ internal fun MutablePreferences.putBookshelfSettings(settings: BookshelfSettings
     this[SHOW_SET_BAR] = settings.showSetBar
     this[SET_BAR_SIZE] = settings.setBarSize.name
     this[COVER_SIZE] = settings.coverSize.name
+    this[GROUP_BY] = settings.groupBy.name
 }
 
 private fun Preferences.layout(): BookshelfLayout? {

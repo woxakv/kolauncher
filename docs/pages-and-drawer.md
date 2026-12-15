@@ -42,6 +42,13 @@ flowchart LR
 Locking uses the accessibility service on Android 9+ and device admin before; both need the
 user to grant it in system settings.
 
+### Volume keys
+
+Off by default (Settings, Gestures). With **Volume keys** on, volume down turns to the next Page (up, the previous;
+**Reverse** swaps them) and scrolls the app drawer, the Library tab (a page at a time), Vocabulary, Stats and Settings.
+They stop at the first and last and never wrap; a held key does not repeat. The keys stop changing the volume on the
+launcher's screens (never while the keyboard is open, and never in dialogs).
+
 ## App drawer
 
 Lists launchable apps (no `QUERY_ALL_PACKAGES`; a `queries` intent covers launcher apps), with

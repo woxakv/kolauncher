@@ -41,6 +41,14 @@ class FakeGestureBindingsRepository(bindings: GestureBindings = GestureBindings(
     override suspend fun setDoubleTapToLock(enabled: Boolean) {
         bindings.update { it.copy(doubleTapToLock = enabled) }
     }
+
+    override suspend fun setVolumeKeys(enabled: Boolean) {
+        bindings.update { it.copy(volumeKeys = enabled) }
+    }
+
+    override suspend fun setVolumeKeysReversed(enabled: Boolean) {
+        bindings.update { it.copy(volumeKeysReversed = enabled) }
+    }
 }
 
 class FakePinnedShortcutsRepository(shortcuts: List<PinnedShortcut> = emptyList()) : PinnedShortcutsRepository {

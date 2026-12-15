@@ -80,6 +80,24 @@ fun GestureSettingsSection(
             )
         }
 
+        KoSection("Volume keys") {
+            KoSwitchRow(
+                title = "Turn pages with the volume keys",
+                supporting = "Volume down goes forward, volume up goes back. While KoLauncher is in front the keys no longer change the volume.",
+                checked = state.volumeKeys,
+                onCheckedChange = viewModel::onVolumeKeysChange,
+            )
+            if (state.volumeKeys) {
+                KoDivider()
+                KoSwitchRow(
+                    title = "Reverse the volume keys",
+                    supporting = "Volume up goes forward instead.",
+                    checked = state.volumeKeysReversed,
+                    onCheckedChange = viewModel::onVolumeKeysReversedChange,
+                )
+            }
+        }
+
         KoSection("Screen") {
             KoSwitchRow(
                 title = "Double-tap to lock the screen",

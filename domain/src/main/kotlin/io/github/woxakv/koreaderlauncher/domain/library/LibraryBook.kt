@@ -33,6 +33,8 @@ data class LibraryBook(
     val pageCount: Int? = null,
     /** The KOReader collections the book is in, as written. */
     val collections: List<String> = emptyList(),
+    /** The folders the book is in below the Books folder, outermost first; empty when it is loose in it. */
+    val folder: List<String> = emptyList(),
     /** KOReader's star rating, 1 to 5; null if the user gave none. */
     val rating: Int? = null,
     /** What the user highlighted in the book in KOReader, as many as the sidecar gave. */

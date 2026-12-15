@@ -20,6 +20,10 @@ data class LibraryNames(
     val noSeriesReason: String? = null,
     /** The same for [collections]. */
     val noCollectionsReason: String? = null,
+    /** Every folder of the Books folder that holds books, as its path from there (`Fiction/Sci-fi`); a folder counts the books below it. */
+    val folders: List<LibraryName> = emptyList(),
+    /** The same for [folders]. */
+    val noFoldersReason: String? = null,
 )
 
 /** Which authors and series are there to pick, as far as the Library has been indexed. */
@@ -29,6 +33,7 @@ class GetLibraryNamesUseCase(private val library: LibraryRepository) {
         val authors = names(books.map { it.authors })
         val series = names(books.map { listOfNotNull(it.series) })
         val collections = names(books.map { it.collections })
+        val folders = folderNames(books)
         LibraryNames(
             authors = authors,
             series = series,
@@ -36,8 +41,17 @@ class GetLibraryNamesUseCase(private val library: LibraryRepository) {
             noAuthorsReason = if (authors.isEmpty()) reason(status, "authors") else null,
             noSeriesReason = if (series.isEmpty()) reason(status, "series") else null,
             noCollectionsReason = if (collections.isEmpty()) collectionsReason(status) else null,
+            folders = folders,
+            noFoldersReason = if (folders.isEmpty()) reason(status, "folders") else null,
         )
     }.distinctUntilChanged()
+
+    private fun folderNames(books: List<LibraryBook>): List<LibraryName> {
+        val counts = books.flatMap { book -> book.folder.indices.map { book.folder.take(it + 1).joinToString("/") } }
+            .groupingBy { it }
+            .eachCount()
+        return searchByLabel(counts.map { LibraryName(it.key, it.value) }, query = "") { it.name }
+    }
 
     /** Names come from the Books folder, so KOReader access isn't what is missing here. */
     private fun reason(status: LibraryStatus, kind: String): String = when {

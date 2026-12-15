@@ -45,6 +45,18 @@ class DataStoreGestureBindingsRepositoryTest {
     }
 
     @Test
+    fun `volume keys and reverse are off by default and are stored`() = runTest {
+        assertEquals(false, repository.bindings.first().volumeKeys)
+        repository.setVolumeKeys(true)
+        repository.setVolumeKeysReversed(true)
+
+        assertEquals(
+            GestureBindings(volumeKeys = true, volumeKeysReversed = true),
+            repository.bindings.first(),
+        )
+    }
+
+    @Test
     fun `a null target turns the swipe off`() = runTest {
         repository.setSwipeTarget(SwipeSide.LEFT, camera)
         repository.setSwipeTarget(SwipeSide.LEFT, null)

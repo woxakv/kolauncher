@@ -38,7 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.EntryPointAccessors
+import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
 import io.github.woxakv.koreaderlauncher.domain.page.StackingAction
+import io.github.woxakv.koreaderlauncher.presentation.drawer.DrawerTabs
+import io.github.woxakv.koreaderlauncher.presentation.drawer.ProfileBadge
 import io.github.woxakv.koreaderlauncher.presentation.page.ItemCardSection
 import io.github.woxakv.koreaderlauncher.presentation.page.LauncherWidgetKind
 import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetGroup
@@ -95,6 +98,10 @@ fun HostedWidgetFlow(
         WidgetPickerDialog(
             query = state.query,
             groups = state.groups,
+            tabs = state.tabs,
+            selectedTab = state.selectedTab,
+            searchesAllProfiles = state.searchesAllProfiles,
+            onTabSelected = viewModel::onTabSelected,
             onQueryChange = viewModel::onQueryChange,
             onPick = viewModel::onWidgetChosen,
             launcherKinds = launcherKinds.matching(state.query),
@@ -119,6 +126,10 @@ internal fun List<LauncherWidgetKind>.matching(query: String): List<LauncherWidg
 private fun WidgetPickerDialog(
     query: String,
     groups: List<WidgetGroup>,
+    tabs: List<ProfileType>,
+    selectedTab: ProfileType,
+    searchesAllProfiles: Boolean,
+    onTabSelected: (ProfileType) -> Unit,
     onQueryChange: (String) -> Unit,
     onPick: (WidgetProviderInfo) -> Unit,
     launcherKinds: List<LauncherWidgetKind>,
@@ -143,8 +154,10 @@ private fun WidgetPickerDialog(
                     placeholder = "Search widgets",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M),
                 )
+                if (tabs.isNotEmpty() && !searchesAllProfiles) DrawerTabs(tabs, selectedTab, onTabSelected)
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    if (launcherKinds.isNotEmpty()) {
+                    // KoLauncher's own widgets belong with the personal ones; a search lists them whatever the tab.
+                    if (launcherKinds.isNotEmpty() && (tabs.isEmpty() || searchesAllProfiles || selectedTab == ProfileType.PERSONAL)) {
                         item(key = "app:launcher") {
                             Text(
                                 LAUNCHER_WIDGETS_HEADING,
@@ -168,11 +181,14 @@ private fun WidgetPickerDialog(
                     groups.forEach { group ->
                         // Lazy keys must be Bundle-storable: strings only.
                         item(key = "app:${group.key}") {
-                            Text(
-                                group.appLabel,
-                                style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(start = KoSpacing.M, end = KoSpacing.M, top = KoSpacing.M, bottom = KoSpacing.XS),
-                            )
+                            ) {
+                                Text(group.appLabel, style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+                                // Tabs say which profile it is; when they are not shown (a search, or no tabs) the mark does.
+                                if (tabs.isEmpty() || searchesAllProfiles) ProfileBadge(group.profile)
+                            }
                             KoDivider()
                         }
                         items(group.widgets, key = { "widget:${group.key}/${it.provider.className}" }) { widget ->

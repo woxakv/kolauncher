@@ -3,9 +3,12 @@ package io.github.woxakv.koreaderlauncher.presentation.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.woxakv.koreaderlauncher.domain.library.BookStack
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryBook
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryRepository
 import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
+import io.github.woxakv.koreaderlauncher.domain.library.LibraryStacks
 import io.github.woxakv.koreaderlauncher.domain.library.listLibrary
 import io.github.woxakv.koreaderlauncher.domain.scheduler.WidgetRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +27,12 @@ data class LibraryTabState(
     val sort: LibrarySort = LibrarySort.LATEST_OPENED,
     /** The whole Library is empty, which is not the same as a search finding nothing. */
     val libraryEmpty: Boolean = true,
+    /** How the tab gathers books into Stacks; None is the flat list. */
+    val groupBy: GroupBy = GroupBy.NONE,
+    /** The Stacks to show: the top ones, or those inside the open Stack (a folder's subfolders). Empty while searching. */
+    val stacks: List<BookStack> = emptyList(),
+    /** The name of the open Stack, or null at the top. */
+    val stackTitle: String? = null,
 )
 
 @HiltViewModel
@@ -43,8 +52,28 @@ class LibraryViewModel @Inject constructor(
     private val query = MutableStateFlow("")
     private val sort = MutableStateFlow(LibrarySort.LATEST_OPENED)
 
-    val state: StateFlow<LibraryTabState> = combine(library.books, query, sort) { books, query, sort ->
-        LibraryTabState(listLibrary(books, query, sort), query, sort, libraryEmpty = books.isEmpty())
+    private val groupBy = MutableStateFlow(GroupBy.NONE)
+
+    /** The key of the open Stack (a folder's path), or null at the top. */
+    private val openStack = MutableStateFlow<String?>(null)
+
+    val state: StateFlow<LibraryTabState> = combine(
+        combine(library.books, query, sort) { books, query, sort -> Triple(books, query, sort) },
+        groupBy,
+        openStack,
+    ) { (books, query, sort), by, open ->
+        val sorted = listLibrary(books, query, sort)
+        if (by == GroupBy.NONE || query.isNotBlank()) {
+            // Searching lists the matching books, wherever they are.
+            return@combine LibraryTabState(sorted, query, sort, books.isEmpty(), by)
+        }
+        // The Stacks follow the sort: the covers on top are the first books in it.
+        val ordered = listLibrary(books, "", sort)
+        val top = LibraryStacks.stacks(ordered, by)
+        if (open == null) return@combine LibraryTabState(emptyList(), query, sort, books.isEmpty(), by, top)
+        val inside = LibraryStacks.open(ordered, by, open)
+        val title = top.firstOrNull { it.key == open }?.name ?: open.substringAfterLast('/')
+        LibraryTabState(inside.books, query, sort, books.isEmpty(), by, inside.stacks, title)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryTabState())
 
     fun onQueryChange(value: String) {
@@ -53,5 +82,30 @@ class LibraryViewModel @Inject constructor(
 
     fun onSortChange(value: LibrarySort) {
         sort.value = value
+    }
+
+    /** Gathers the Library into Stacks, or back into the flat list; closes any open Stack. */
+    fun onGroupByChange(value: GroupBy) {
+        groupBy.value = value
+        openStack.value = null
+    }
+
+    /** Opens the Stack with [key] of the current grouping. */
+    fun onOpenStack(key: String) {
+        openStack.value = key
+    }
+
+    /** A widget's tap: opens the Stack with [key] of the Library grouped [by]. */
+    fun onOpenStackFrom(by: GroupBy, key: String) {
+        query.value = ""
+        groupBy.value = by
+        openStack.value = key
+    }
+
+    /** Goes up one level: a folder to its parent, any other Stack to the top. False when already at the top. */
+    fun onBack(): Boolean {
+        val open = openStack.value ?: return false
+        openStack.value = if (groupBy.value == GroupBy.FOLDER && '/' in open) open.substringBeforeLast('/') else null
+        return true
     }
 }

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.vocabulary
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyScroll
 import androidx.compose.foundation.border
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.foundation.clickable
@@ -90,7 +92,9 @@ fun VocabularyDeckScreen(
     // A LazyColumn, not a scrolling Column: the word list below the header
     // is one row per logged word (100+ on a real library), and a plain
     // Column would compose every one of them eagerly.
-    LazyColumn(modifier = modifier.fillMaxSize().padding(KoSpacing.M)) {
+    val listState = rememberLazyListState()
+    VolumeKeyScroll(listState)
+    LazyColumn(state = listState, modifier = modifier.fillMaxSize().padding(KoSpacing.M)) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(

@@ -77,6 +77,8 @@ class BackupManagerTest {
             swipeRight = GestureTarget.Shortcut(ShortcutId("org.example.mail", "compose", 0L)),
             swipeDown = SwipeDownAction.SEARCH,
             doubleTapToLock = true,
+            volumeKeys = true,
+            volumeKeysReversed = true,
         )
         pages.state.value = PageLayout(
             pages = listOf(
@@ -313,6 +315,16 @@ class BackupManagerTest {
         """{"app":"KoLauncher","version":1,"appearance":$json,"gestures":{},"pages":{"pages":[{"id":"home","name":"Home","items":[]}]}}"""
 
     @Test
+    fun `an old Backup without volume keys reads them as off`() = runTest {
+        gestures.state.value = GestureBindings(volumeKeys = true, volumeKeysReversed = true)
+
+        val result = backup.import(withAppearance("""{"theme":"LIGHT"}"""))
+
+        assertTrue(result is BackupImportResult.Restored)
+        assertEquals(GestureBindings(), gestures.state.value)
+    }
+
+    @Test
     fun `an old Backup without an Accent reads as Off`() = runTest {
         appearance.state.value = AppearanceSettings(accentMode = AccentMode.CUSTOM, accentColor = 0x123456)
 
@@ -452,6 +464,8 @@ class BackupManagerTest {
             state.value = state.value.copy(swipeDown = action)
         }
         override suspend fun setDoubleTapToLock(enabled: Boolean) { state.value = state.value.copy(doubleTapToLock = enabled) }
+        override suspend fun setVolumeKeys(enabled: Boolean) { state.value = state.value.copy(volumeKeys = enabled) }
+        override suspend fun setVolumeKeysReversed(enabled: Boolean) { state.value = state.value.copy(volumeKeysReversed = enabled) }
     }
 
     private class FakePages : PageLayoutRepository {

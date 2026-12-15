@@ -95,7 +95,7 @@ fun BookshelfWidgetContent(
             val lineHeight = plateLineHeight()
             val headingHeight = if (shelf.heading != null) lineHeight else 0.dp
             // The width of the whole cover bitmap, which keeps 2:3 and includes shadow and tags.
-            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight)
+            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight, titles = shelf.titlesShown)
             val titled = fit.titled
             val coverWidth = fit.width
             val coverHeight = coverWidth * 1.5f
@@ -130,12 +130,19 @@ fun BookshelfWidgetContent(
                                                 .clickable(onTap(book.tap)),
                                             contentScale = ContentScale.Fit,
                                         )
-                                        if (titled) {
+                                        if (titled && book.titleShown) {
                                             Box(
                                                 modifier = GlanceModifier.width(coverWidth).height(lineHeight),
                                                 contentAlignment = Alignment.Center,
                                             ) {
-                                                PlateText(book.title, dark, fontSize = WIDGET_CAPTION_SMALL)
+                                                // Filling the cover's width is what lets a long title end in an ellipsis.
+                                                PlateText(
+                                                    book.title,
+                                                    dark,
+                                                    fontSize = WIDGET_CAPTION_SMALL,
+                                                    modifier = GlanceModifier.fillMaxWidth(),
+                                                    maxWidth = coverWidth,
+                                                )
                                             }
                                         }
                                     }
@@ -206,6 +213,7 @@ internal fun PlateText(
     maxLines: Int = 1,
     modifier: GlanceModifier = GlanceModifier,
     fontWeight: FontWeight = FontWeight.Normal,
+    maxWidth: Dp? = null,
 ) {
     WidgetText(
         text = text,
@@ -217,5 +225,6 @@ internal fun PlateText(
             fontWeight = fontWeight,
         ),
         maxLines = maxLines,
+        maxWidth = maxWidth,
     )
 }

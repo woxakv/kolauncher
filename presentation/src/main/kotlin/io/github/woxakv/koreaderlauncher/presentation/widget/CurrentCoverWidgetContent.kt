@@ -70,7 +70,7 @@ fun CurrentCoverWidgetContent(
         val tag = (tagScaleFor(width, 16f * LocalWidgetTextScale.current * context.resources.configuration.fontScale) / 0.05f)
             .roundToInt() * 0.05f
         val marked = remember(cover, widthPx, marks, dark, tag) {
-            coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag), marks, dark)
+            coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag, screen.density), marks, dark)
         }
         Image(
             provider = ImageProvider(marked),

@@ -2,6 +2,10 @@ package io.github.woxakv.koreaderlauncher.presentation.widget
 
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import android.graphics.Bitmap
+import android.graphics.CornerPathEffect
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -67,14 +71,32 @@ internal fun coverDescription(title: String, marks: CoverMarks): String = listOf
  * progress bar bottom left (a check mark once finished), the page count bottom right and the series
  * number top right. [path] is the cover image; without one to read the cover is plain.
  */
-internal fun coverBitmap(path: String?, size: CoverSize, marks: CoverMarks, dark: Boolean, accent: Int? = null): Bitmap =
-    coverBitmap(path?.let(BitmapFactory::decodeFile), size, marks, dark, accent)
+internal fun coverBitmap(
+    path: String?,
+    size: CoverSize,
+    marks: CoverMarks,
+    dark: Boolean,
+    accent: Int? = null,
+    bare: Boolean = false,
+): Bitmap = coverBitmap(path?.let(BitmapFactory::decodeFile), size, marks, dark, accent, bare)
 
-/** The same marks around an already decoded cover. [accent] is ARGB, or null for none. */
-internal fun coverBitmap(source: Bitmap?, size: CoverSize, marks: CoverMarks, dark: Boolean, accent: Int? = null): Bitmap {
+/**
+ * The same marks around an already decoded cover. [accent] is ARGB, or null for none. A [bare] cover has
+ * only its border and shadow, for a cover that is part of a Stack.
+ */
+internal fun coverBitmap(
+    source: Bitmap?,
+    size: CoverSize,
+    marks: CoverMarks,
+    dark: Boolean,
+    accent: Int? = null,
+    bare: Boolean = false,
+): Bitmap {
     val output = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(output)
     val unit = size.width.toFloat()
+    // Border, shadow, tags and bar are sized from a reference cover at most, so every cover has the same.
+    val mark = size.markUnit()
     val foreground = if (dark) Color.WHITE else Color.BLACK
     val paper = if (dark) Color.BLACK else Color.WHITE
     val artWidth = unit * COVER_ART_WIDTH
@@ -83,36 +105,37 @@ internal fun coverBitmap(source: Bitmap?, size: CoverSize, marks: CoverMarks, da
     val ramp = grayRamp(dark)
     val accent = accent?.let(AccentResolver::opaque)
     val tag = size.tagScale.coerceIn(MIN_TAG_SCALE, 1f)
-    drawArt(canvas, art, unit, source, foreground, ramp[PLACEHOLDER_STEP], ramp[SHADOW_STEP])
+    drawArt(canvas, art, mark, source, foreground, ramp[PLACEHOLDER_STEP], ramp[SHADOW_STEP])
+    if (bare) return output
 
     val pages = marks.pageCount?.let { count ->
-        drawBadge(canvas, "${count}p", unit, tag, foreground, paper) { width ->
-            val right = art.right + unit * PAGES_OVERHANG
-            val bottom = art.bottom - unit * INSET
-            RectF(right - width, bottom - unit * BADGE_HEIGHT * tag, right, bottom)
+        drawBadge(canvas, "${count}p", mark, tag, foreground, paper) { width ->
+            val right = art.right + mark * PAGES_OVERHANG
+            val bottom = art.bottom - mark * INSET
+            RectF(right - width, bottom - mark * BADGE_HEIGHT * tag, right, bottom)
         }
     }
     marks.seriesNumber?.let { number ->
-        drawBadge(canvas, seriesTag(number), unit, tag, foreground, paper, accent) { width ->
-            val right = art.right + unit * SERIES_OVERHANG
-            val top = art.top - unit * SERIES_OVERHANG
-            RectF(right - width, top, right, top + unit * BADGE_HEIGHT * tag)
+        drawBadge(canvas, seriesTag(number), mark, tag, foreground, paper, accent) { width ->
+            val right = art.right + mark * SERIES_OVERHANG
+            val top = art.top - mark * SERIES_OVERHANG
+            RectF(right - width, top, right, top + mark * BADGE_HEIGHT * tag)
         }
     }
 
     if (marks.finished) {
-        drawCheck(canvas, art, unit, tag, foreground, paper)
+        drawCheck(canvas, art, mark, tag, foreground, paper)
     } else {
-        val right = pages?.let { it.left - unit * BADGE_PADDING * tag } ?: (art.right - unit * INSET)
+        val right = pages?.let { it.left - mark * BADGE_PADDING * tag } ?: (art.right - mark * INSET)
         // Level with the middle of the page badge.
-        val middle = art.bottom - unit * (INSET + BADGE_HEIGHT * tag / 2)
+        val middle = art.bottom - mark * (INSET + BADGE_HEIGHT * tag / 2)
         val bar = RectF(
-            art.left + unit * INSET,
-            middle - unit * BAR_HEIGHT * tag / 2,
+            art.left + mark * INSET,
+            middle - mark * BAR_HEIGHT * tag / 2,
             right,
-            middle + unit * BAR_HEIGHT * tag / 2,
+            middle + mark * BAR_HEIGHT * tag / 2,
         )
-        drawBar(canvas, bar, unit, marks.progress, foreground, paper, accent ?: ramp[BAR_STEP])
+        drawBar(canvas, bar, mark, marks.progress, foreground, paper, accent ?: ramp[BAR_STEP])
     }
     return output
 }
@@ -206,3 +229,77 @@ private fun stroke(color: Int, width: Float) = fill(color).apply {
     style = Paint.Style.STROKE
     strokeWidth = width
 }
+
+/** The size marks (border, shadow, tags, bar) are drawn from: the cover's width, but no more than a reference cover's. */
+internal fun CoverSize.markUnit(): Float =
+    if (density > 0f) min(width.toFloat(), REFERENCE_COVER_DP * density) else width.toFloat()
+
+/** A cover this wide, in dp, is where marks stop growing: bigger covers keep the same marks. */
+private const val REFERENCE_COVER_DP = 100f
+
+/**
+ * A Stack as KOReader's CoverBrowser draws a folder or series: its first book's cover, a grey plate
+ * with a tab along the bottom holding [name] (two lines at most), and a "\u00d7[count]" badge top right.
+ */
+internal fun stackTileBitmap(coverPath: String?, name: String, count: Int, size: CoverSize, dark: Boolean): Bitmap {
+    // The cover with its border and shadow, no marks.
+    val output = coverBitmap(coverPath, size, CoverMarks(), dark, bare = true)
+    val canvas = Canvas(output)
+    val unit = size.width.toFloat()
+    val mark = size.markUnit()
+    val foreground = if (dark) Color.WHITE else Color.BLACK
+    val paper = if (dark) Color.BLACK else Color.WHITE
+    val ramp = grayRamp(dark)
+    val artWidth = unit * COVER_ART_WIDTH
+    val art = RectF(unit * ART_LEFT, unit * ART_TOP, unit * ART_LEFT + artWidth, unit * ART_TOP + artWidth * 1.5f)
+    val tag = size.tagScale.coerceIn(MIN_TAG_SCALE, 1f)
+
+    val pad = mark * STACK_PLATE_PADDING
+    val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = foreground
+        textSize = mark * STACK_NAME_SIZE
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    // The plate runs to the edges of the cover, so its outline is the cover's own.
+    val inset = 0f
+    val plateWidth = art.width() - inset * 2
+    val layout = StaticLayout.Builder.obtain(name, 0, name.length, textPaint, (plateWidth - pad * 2).toInt().coerceAtLeast(1))
+        .setMaxLines(2)
+        .setEllipsize(TextUtils.TruncateAt.END)
+        .build()
+    val plate = RectF(art.left + inset, art.bottom - inset - layout.height - pad * 2, art.right - inset, art.bottom - inset)
+    val corner = mark * CORNER
+    val line = mark * BORDER
+    // One outline for the tab and the plate, so they read as a single folder tab with a slanted edge.
+    val tabTop = plate.top - mark * STACK_TAB_HEIGHT
+    val tabRight = plate.left + plateWidth * STACK_TAB_WIDTH
+    val slant = mark * STACK_TAB_HEIGHT
+    val outline = Path().apply {
+        moveTo(plate.left, plate.bottom)
+        lineTo(plate.left, tabTop)
+        lineTo(tabRight, tabTop)
+        lineTo(tabRight + slant, plate.top)
+        lineTo(plate.right, plate.top)
+        lineTo(plate.right, plate.bottom)
+        close()
+    }
+    val round = CornerPathEffect(corner)
+    canvas.drawPath(outline, fill(ramp[PLACEHOLDER_STEP]).apply { pathEffect = round })
+    canvas.drawPath(outline, stroke(foreground, line).apply { pathEffect = round; strokeJoin = Paint.Join.ROUND })
+    canvas.save()
+    canvas.translate(plate.left + pad, plate.top + pad)
+    layout.draw(canvas)
+    canvas.restore()
+
+    drawBadge(canvas, "\u00d7$count", mark, tag, foreground, paper) { width ->
+        val right = art.right + mark * SERIES_OVERHANG
+        val top = art.top - mark * SERIES_OVERHANG
+        RectF(right - width, top, right, top + mark * BADGE_HEIGHT * tag)
+    }
+    return output
+}
+
+private const val STACK_NAME_SIZE = 0.13f
+private const val STACK_PLATE_PADDING = 0.05f
+private const val STACK_TAB_HEIGHT = 0.06f
+private const val STACK_TAB_WIDTH = 0.35f

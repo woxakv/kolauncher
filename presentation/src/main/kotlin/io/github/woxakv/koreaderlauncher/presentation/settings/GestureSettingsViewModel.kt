@@ -28,6 +28,8 @@ data class GestureSettingsUiState(
     val swipeRightLabel: String? = null,
     val swipeDown: SwipeDownAction = SwipeDownAction.NOTIFICATIONS,
     val doubleTapToLock: Boolean = false,
+    val volumeKeys: Boolean = false,
+    val volumeKeysReversed: Boolean = false,
     val lockPermissionGranted: Boolean = false,
     val showStatusBar: Boolean = false,
 )
@@ -57,6 +59,8 @@ class GestureSettingsViewModel @Inject constructor(
             swipeRightLabel = bound.swipeRight?.label(apps, pinned),
             swipeDown = bound.swipeDown,
             doubleTapToLock = bound.doubleTapToLock,
+            volumeKeys = bound.volumeKeys,
+            volumeKeysReversed = bound.volumeKeysReversed,
             lockPermissionGranted = granted,
             showStatusBar = showStatusBar,
         )
@@ -78,6 +82,14 @@ class GestureSettingsViewModel @Inject constructor(
     fun onDoubleTapToLockChange(enabled: Boolean) {
         viewModelScope.launch { bindings.setDoubleTapToLock(enabled) }
         if (enabled && !screenLocker.canLock()) screenLocker.requestPermission()
+    }
+
+    fun onVolumeKeysChange(enabled: Boolean) {
+        viewModelScope.launch { bindings.setVolumeKeys(enabled) }
+    }
+
+    fun onVolumeKeysReversedChange(enabled: Boolean) {
+        viewModelScope.launch { bindings.setVolumeKeysReversed(enabled) }
     }
 
     fun onRequestLockPermission() = screenLocker.requestPermission()

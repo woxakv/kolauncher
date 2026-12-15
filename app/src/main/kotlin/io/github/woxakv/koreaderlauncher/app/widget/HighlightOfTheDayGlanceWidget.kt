@@ -67,7 +67,7 @@ class HighlightOfTheDayGlanceWidget(
     private fun tapIntent(context: Context, tap: WidgetTap): Intent = when (tap) {
         is WidgetTap.OpenBook -> OpenBookActivity.libraryBookIntent(context, tap)
         // Both folders are granted on the same page.
-        is WidgetTap.OpenAccess, WidgetTap.OpenSettings -> MainActivity.readingSourcesIntent(context)
+        is WidgetTap.OpenAccess, is WidgetTap.OpenStack, WidgetTap.OpenSettings -> MainActivity.readingSourcesIntent(context)
     }
 }
 

@@ -6,6 +6,7 @@ private val DEEP_LINKABLE_DESTINATIONS = setOf(
     AppDestinations.VOCABULARY,
     AppDestinations.SETTINGS,
     AppDestinations.READING_SOURCES,
+    AppDestinations.LIBRARY,
 )
 
 /**
@@ -27,4 +28,7 @@ data class NavigationRequest(
     val id: Long,
     /** With the Vocabulary destination: the word whose detail page to open. */
     val word: String? = null,
+    /** With the Library destination: the Stack to open, as a GroupBy name and the Stack's key. */
+    val stackBy: String? = null,
+    val stackKey: String? = null,
 )

@@ -100,7 +100,7 @@ fun CurrentlyReadingWidgetContent(
             val coverDp = min(coverWidth, coverHeight * (2f / 3f))
             val tag = tagScaleFor(coverDp, 16f * LocalWidgetTextScale.current * context.resources.configuration.fontScale)
             val markedCover = remember(cover, widthPx, marks, dark, tag) {
-                coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag), marks, dark)
+                coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag, density), marks, dark)
             }
             Image(
                 provider = ImageProvider(markedCover),

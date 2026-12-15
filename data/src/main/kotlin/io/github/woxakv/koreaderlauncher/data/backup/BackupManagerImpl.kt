@@ -105,6 +105,8 @@ class BackupManagerImpl(
                 swipeRight = bindings.swipeRight?.toDto(),
                 swipeDown = bindings.swipeDown.name,
                 doubleTapToLock = bindings.doubleTapToLock,
+                volumeKeys = bindings.volumeKeys,
+                volumeKeysReversed = bindings.volumeKeysReversed,
             ),
             pages = layout.toDto(),
         )
@@ -176,6 +178,8 @@ class BackupManagerImpl(
         gestures.setSwipeTarget(SwipeSide.RIGHT, swipes.swipeRight)
         gestures.setSwipeDown(swipes.swipeDown)
         gestures.setDoubleTapToLock(swipes.doubleTapToLock)
+        gestures.setVolumeKeys(swipes.volumeKeys)
+        gestures.setVolumeKeysReversed(swipes.volumeKeysReversed)
     }
 
     /** Puts the settings back as they were before a failed [apply]; each write is tried on its own. */
@@ -212,6 +216,8 @@ class BackupManagerImpl(
             attempt { gestures.setSwipeTarget(SwipeSide.RIGHT, bindings.swipeRight) }
             attempt { gestures.setSwipeDown(bindings.swipeDown) }
             attempt { gestures.setDoubleTapToLock(bindings.doubleTapToLock) }
+            attempt { gestures.setVolumeKeys(bindings.volumeKeys) }
+            attempt { gestures.setVolumeKeysReversed(bindings.volumeKeysReversed) }
         }
     }
 
@@ -296,6 +302,8 @@ class BackupManagerImpl(
             swipeRight = dto.gestures.swipeRight?.toDomain(),
             swipeDown = enumOf<SwipeDownAction>(dto.gestures.swipeDown) ?: SwipeDownAction.NOTIFICATIONS,
             doubleTapToLock = dto.gestures.doubleTapToLock ?: false,
+            volumeKeys = dto.gestures.volumeKeys ?: false,
+            volumeKeysReversed = dto.gestures.volumeKeysReversed ?: false,
         )
         require(dto.pages.pages.any { it.id.isNotBlank() })
         return Parsed(appearance, stored.customFontName, bindings, decodePageLayout(dto.pages).withoutHostedWidgets())
@@ -389,6 +397,8 @@ private data class GesturesDto(
     val swipeRight: TargetDto? = null,
     val swipeDown: String? = null,
     val doubleTapToLock: Boolean? = null,
+    val volumeKeys: Boolean? = null,
+    val volumeKeysReversed: Boolean? = null,
 )
 
 @Serializable

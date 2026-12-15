@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +108,7 @@ fun <T> SearchableAppList(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
+    VolumeKeyScroll(listState)
 
     LaunchedEffect(autoFocusSearch) {
         if (autoFocusSearch) focusRequester.requestFocus()

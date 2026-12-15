@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.stats
 
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.volumeKeyScroll
 import android.graphics.Bitmap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,7 +63,8 @@ fun StatsScreen(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize().padding(KoSpacing.M).verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    Column(modifier = modifier.fillMaxSize().volumeKeyScroll(scroll).padding(KoSpacing.M).verticalScroll(scroll)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Stats",

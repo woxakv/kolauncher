@@ -6,6 +6,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.view.KeyEvent
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.woxakv.koreaderlauncher.domain.gestures.GestureBindings
+import io.github.woxakv.koreaderlauncher.domain.gestures.GestureBindingsRepository
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.LocalVolumeKeys
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyDispatcher
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyRegistry
 import androidx.lifecycle.lifecycleScope
 import io.github.woxakv.koreaderlauncher.app.widget.WidgetAccentSync
 import io.github.woxakv.koreaderlauncher.domain.scheduler.RefreshReadingWidgetsOnReturnHomeUseCase
@@ -63,6 +70,15 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appearanceSettings: AppearanceSettingsRepository
 
+    @Inject
+    lateinit var gestureBindings: GestureBindingsRepository
+
+    private val volumeKeyRegistry = VolumeKeyRegistry()
+
+    @Volatile
+    private var currentGestures = GestureBindings()
+    private val volumeKeys = VolumeKeyDispatcher(volumeKeyRegistry) { currentGestures }
+
     /** Read in onResume: the user may have changed it in developer options meanwhile. */
     private var systemAnimationScale = 1f
     private val animationScale = ReduceAnimationsDurationScale { systemAnimationScale }
@@ -74,7 +90,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) request(intent)
         applyStatusBarSetting()
         applyReduceAnimationsSetting()
+        lifecycleScope.launch { gestureBindings.bindings.collect { currentGestures = it } }
         setContent {
+            CompositionLocalProvider(
+                LocalVolumeKeys provides volumeKeyRegistry,
+            ) {
             LauncherTheme {
                 val viewModel: AppStartViewModel = hiltViewModel()
                 val startDestination by viewModel.startDestination.collectAsState()
@@ -92,8 +112,12 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+            }
         }
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        volumeKeys.handle(window, event) || super.dispatchKeyEvent(event)
 
     /** Hands the book file to another app, for reading only. */
     private fun shareBook(contentUri: String, title: String) {
@@ -202,7 +226,13 @@ class MainActivity : ComponentActivity() {
     private fun request(intent: Intent?) {
         val destination = destinationForIntent(intent?.getStringExtra(EXTRA_DESTINATION))
         val word = intent?.getStringExtra(EXTRA_WORD)
-        navigationRequestState.value = NavigationRequest(destination, nextRequestId++, word)
+        navigationRequestState.value = NavigationRequest(
+            destination,
+            nextRequestId++,
+            word,
+            intent?.getStringExtra(EXTRA_STACK_BY),
+            intent?.getStringExtra(EXTRA_STACK_KEY),
+        )
     }
 
     companion object {
@@ -214,6 +244,18 @@ class MainActivity : ComponentActivity() {
 
         /** Intent extra naming the word whose detail page to open in the Vocabulary section. */
         const val EXTRA_WORD = "word"
+
+        /** Intent extras naming the Library Stack to open: a GroupBy name and the Stack's key. */
+        const val EXTRA_STACK_BY = "stack_by"
+        const val EXTRA_STACK_KEY = "stack_key"
+
+        /** Intent that opens the Library tab inside the Stack with [key] of the Library grouped [by]. */
+        fun libraryStackIntent(context: Context, by: String, key: String): Intent =
+            destinationIntent(context, AppDestinations.LIBRARY)
+                .putExtra(EXTRA_STACK_BY, by)
+                .putExtra(EXTRA_STACK_KEY, key)
+                // Extras alone don't make PendingIntents distinct, so each Stack has its own data.
+                .setData(Uri.fromParts(AppDestinations.LIBRARY, "$by/$key", null))
 
         /** Intent that opens the app directly on the Stats screen. */
         fun statsIntent(context: Context): Intent = destinationIntent(context, AppDestinations.STATS)

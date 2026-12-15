@@ -43,12 +43,15 @@ fun KoRow(
     supporting: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    /** Something before the text, such as a book's cover. */
+    leading: (@Composable RowScope.() -> Unit)? = null,
 ) {
     KoRowLayout(
         title = title,
         supporting = supporting,
         modifier = if (onClick != null) modifier.clickable(role = Role.Button, onClick = onClick) else modifier,
         trailing = trailing,
+        leading = leading,
     )
 }
 
@@ -58,6 +61,7 @@ private fun KoRowLayout(
     supporting: String?,
     modifier: Modifier,
     trailing: (@Composable RowScope.() -> Unit)?,
+    leading: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = LocalKoColors.current
     Row(
@@ -67,6 +71,10 @@ private fun KoRowLayout(
             .padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            leading()
+            Box(Modifier.padding(start = KoSpacing.M))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.styleFor(KoTextRole.Body), color = colors.ink)
             if (supporting != null) {

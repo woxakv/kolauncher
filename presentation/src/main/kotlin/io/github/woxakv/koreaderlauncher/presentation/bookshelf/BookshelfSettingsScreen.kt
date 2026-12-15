@@ -26,6 +26,7 @@ import io.github.woxakv.koreaderlauncher.domain.library.BookshelfFilter
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfLayout
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfOrder
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfSettings
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryNames
 import io.github.woxakv.koreaderlauncher.domain.library.CoverSizeChoice
 import io.github.woxakv.koreaderlauncher.domain.library.SetBarSize
@@ -117,6 +118,23 @@ fun BookshelfSettingsScreen(
         SectionGap()
         FilterSection(settings, names, onChange)
         SectionGap()
+        KoSection("Group By") {
+            GroupBy.entries.forEachIndexed { index, by ->
+                if (index > 0) KoDivider()
+                KoRadioRow(
+                    title = if (by == GroupBy.NONE) "None: show books" else "Stacks by ${by.label.lowercase()}",
+                    selected = by == settings.groupBy,
+                    onSelect = { onChange(settings.copy(groupBy = by)) },
+                )
+            }
+        }
+        Text(
+            "Stacks show a few overlapping covers with a name and a count; tapping one opens it in the Library tab. The filter and reading status still decide which books are stacked.",
+            style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
+            color = LocalKoColors.current.ink,
+            modifier = Modifier.padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
+        )
+        SectionGap()
         KoSection("Reading Status") {
             StatusFilter.entries.forEachIndexed { index, status ->
                 if (index > 0) KoDivider()
@@ -166,7 +184,9 @@ private fun NumberRow(title: String, range: IntRange, selected: Int, onSelect: (
     }
 }
 
-private enum class FilterKind(val label: String) { NONE("None"), AUTHOR("Author"), SERIES("Series"), COLLECTION("Collection") }
+private enum class FilterKind(val label: String) {
+    NONE("None"), AUTHOR("Author"), SERIES("Series"), COLLECTION("Collection"), FOLDER("Folder")
+}
 
 private val BookshelfFilter?.kind: FilterKind
     get() = when (this) {
@@ -174,6 +194,7 @@ private val BookshelfFilter?.kind: FilterKind
         is BookshelfFilter.Author -> FilterKind.AUTHOR
         is BookshelfFilter.Series -> FilterKind.SERIES
         is BookshelfFilter.Collection -> FilterKind.COLLECTION
+        is BookshelfFilter.Folder -> FilterKind.FOLDER
     }
 
 /** The one filter, picked by name, and the heading only a filtered shelf can have. */
@@ -192,16 +213,18 @@ private fun FilterSection(
                 FilterKind.AUTHOR -> names.authors.isNotEmpty()
                 FilterKind.SERIES -> names.series.isNotEmpty()
                 FilterKind.COLLECTION -> names.collections.isNotEmpty()
+                FilterKind.FOLDER -> names.folders.isNotEmpty()
             }
             val reason = when (kind) {
                 FilterKind.NONE -> null
                 FilterKind.AUTHOR -> names.noAuthorsReason
                 FilterKind.SERIES -> names.noSeriesReason
                 FilterKind.COLLECTION -> names.noCollectionsReason
+                FilterKind.FOLDER -> names.noFoldersReason
             }
             val chosen = settings.filter?.takeIf { it.kind == kind }
             KoRadioRow(
-                title = if (chosen == null) kind.label else "${kind.label}: ${chosen.name}",
+                title = if (chosen == null) kind.label else "${kind.label}: ${chosen.label}",
                 selected = kind == settings.filter.kind,
                 onSelect = {
                     if (kind == FilterKind.NONE) onChange(settings.withFilter(null)) else picking = kind
@@ -258,6 +281,15 @@ private fun FilterSection(
             emptyText = "No collections found",
             names = names.collections,
             onPick = { pick(BookshelfFilter.Collection(it)) },
+            onDismiss = { picking = null },
+        )
+
+        FilterKind.FOLDER -> LibraryNamePickerDialog(
+            title = "Folder",
+            searchPlaceholder = "Search folders",
+            emptyText = "No folders found",
+            names = names.folders,
+            onPick = { pick(BookshelfFilter.Folder(it)) },
             onDismiss = { picking = null },
         )
 

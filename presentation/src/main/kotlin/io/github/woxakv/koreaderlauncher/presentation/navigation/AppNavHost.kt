@@ -57,6 +57,7 @@ import io.github.woxakv.koreaderlauncher.presentation.settings.ReadingSourcesSet
 import io.github.woxakv.koreaderlauncher.presentation.settings.SettingsSection
 import io.github.woxakv.koreaderlauncher.presentation.settings.SettingsSubPage
 import io.github.woxakv.koreaderlauncher.presentation.settings.SettingsViewModel
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
 import io.github.woxakv.koreaderlauncher.presentation.library.LibraryScreen
 import io.github.woxakv.koreaderlauncher.domain.page.PageTurn
 import io.github.woxakv.koreaderlauncher.presentation.library.LibraryViewModel
@@ -102,6 +103,8 @@ fun AppNavHost(
     val transitions = screenTransitions(reduceAnimations = LocalReduceAnimations.current)
     // The word a widget tap asked for, until the Vocabulary screen has taken it.
     var wordToOpen by remember { mutableStateOf<String?>(null) }
+    // The Stack a widget tap asked for, until the Library tab has taken it.
+    var stackToOpen by remember { mutableStateOf<Pair<GroupBy, String>?>(null) }
     // Counts Home presses, so the Page can close the dialogs it has open.
     var homePresses by remember { mutableStateOf(0) }
 
@@ -255,6 +258,12 @@ fun AppNavHost(
             val state by viewModel.state.collectAsState()
             val booksAccess: BooksAccessViewModel = hiltViewModel()
             LaunchedEffect(Unit) { booksAccess.refresh() }
+            LaunchedEffect(stackToOpen) {
+                stackToOpen?.let { (by, key) ->
+                    viewModel.onOpenStackFrom(by, key)
+                    stackToOpen = null
+                }
+            }
             val koreaderAccess: KoreaderAccessViewModel = hiltViewModel()
             LaunchedEffect(Unit) { koreaderAccess.refresh() }
             val koreaderGranted by koreaderAccess.granted.collectAsState()
@@ -265,6 +274,9 @@ fun AppNavHost(
                     state = state,
                     onQueryChange = viewModel::onQueryChange,
                     onSortChange = viewModel::onSortChange,
+                    onGroupByChange = viewModel::onGroupByChange,
+                    onOpenStack = viewModel::onOpenStack,
+                    onBack = viewModel::onBack,
                     onOpenBook = { onOpenBook(it.path, it.contentUri) },
                     onShareBook = { onShareBook(it.contentUri, it.displayTitle) },
                     onReceive = { receiving = true },
@@ -409,6 +421,11 @@ fun AppNavHost(
     LaunchedEffect(navigationRequest) {
         navigationRequest?.let { request ->
             wordToOpen = request.word.takeIf { request.destination == AppDestinations.VOCABULARY }
+            stackToOpen = if (request.destination == AppDestinations.LIBRARY && request.stackKey != null) {
+                GroupBy.entries.firstOrNull { it.name == request.stackBy }?.let { it to request.stackKey }
+            } else {
+                null
+            }
             if (request.destination == AppDestinations.PAGE) homePresses++
             navController.handle(request)
         }

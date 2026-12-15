@@ -32,6 +32,8 @@ class DataStoreGestureBindingsRepository @Inject constructor(
     private val swipeRightKey = stringPreferencesKey("gesture_swipe_right")
     private val swipeDownKey = stringPreferencesKey("gesture_swipe_down")
     private val doubleTapToLockKey = booleanPreferencesKey("gesture_double_tap_lock")
+    private val volumeKeysKey = booleanPreferencesKey("gesture_volume_keys")
+    private val volumeKeysReversedKey = booleanPreferencesKey("gesture_volume_keys_reversed")
 
     override val bindings: Flow<GestureBindings> = dataStore.data.map { prefs ->
         GestureBindings(
@@ -41,6 +43,8 @@ class DataStoreGestureBindingsRepository @Inject constructor(
                 ?.let { stored -> SwipeDownAction.entries.firstOrNull { it.name == stored } }
                 ?: SwipeDownAction.NOTIFICATIONS,
             doubleTapToLock = prefs[doubleTapToLockKey] ?: false,
+            volumeKeys = prefs[volumeKeysKey] ?: false,
+            volumeKeysReversed = prefs[volumeKeysReversedKey] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -60,6 +64,14 @@ class DataStoreGestureBindingsRepository @Inject constructor(
 
     override suspend fun setDoubleTapToLock(enabled: Boolean) {
         dataStore.edit { it[doubleTapToLockKey] = enabled }
+    }
+
+    override suspend fun setVolumeKeys(enabled: Boolean) {
+        dataStore.edit { it[volumeKeysKey] = enabled }
+    }
+
+    override suspend fun setVolumeKeysReversed(enabled: Boolean) {
+        dataStore.edit { it[volumeKeysReversedKey] = enabled }
     }
 
     /** An unreadable target (say, from a newer version) reads as "off" rather than failing. */

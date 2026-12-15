@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.volumekeys.volumeKeyScroll
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,10 +66,12 @@ fun SettingsScreen(
     onOpenSection: (SettingsSection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scroll = rememberScrollState()
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .volumeKeyScroll(scroll)
+            .verticalScroll(scroll)
             .padding(KoSpacing.M),
     ) {
         SettingsScreenTitle("Settings")
@@ -106,10 +109,12 @@ fun SettingsSubPage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .volumeKeyScroll(scroll)
+            .verticalScroll(scroll)
             .padding(KoSpacing.M),
     ) {
         KoButton(onClick = onBack, label = "‹ Settings", variant = KoButtonVariant.Text)

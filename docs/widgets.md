@@ -17,7 +17,17 @@ any other widget and other launchers can show them too (ADR 0003).
 Bookshelf and Next in series need both the KOReader and Books folders and keep settings per
 widget. A widget with nothing to show says why, and a tap opens the missing step.
 
-Bookshelf can also be limited to a KOReader collection, a reading status or a minimum rating.
+Bookshelf can also be limited to a KOReader collection, a folder (with everything below it), a reading status or a minimum rating.
+
+## Stacks
+
+A Bookshelf can show **Stacks** instead of books (Group By in its configure screen: None, Folder, Author, Series or Collection),
+and the Library tab has the same Group by row. A Stack is drawn as KOReader's CoverBrowser draws a folder or series (`stackTileBitmap`): its first book's cover, a grey tab plate along the bottom
+holding its name (two lines at most) and a "×N" badge top right. Stacks are sorted A to Z; the covers on top are the first books in the widget's Order (the tab's Sort).
+A book with several authors or collections is in each of their Stacks, and books with no group share a last Stack ("No series",
+"Books folder"). A Folder Stack holds everything below that folder; opened, it shows its own books and its subfolders as Stacks.
+Tapping a Stack in a widget opens the Library tab inside it (`MainActivity.libraryStackIntent`, `LibraryViewModel.onOpenStackFrom`), where Back climbs one level.
+The filter and reading status still decide which books are stacked. Folders are named from the Books folder down (`LibraryBook.folder`).
 Its heading (a title above the books, off by default) names the filter, or the order such as "Latest added" when there
 is none, and can be replaced by text typed in its settings.
 
@@ -82,6 +92,9 @@ signature (`WidgetPaperInk.signature`), so setting, changing or clearing it redr
 apps are not changed.
 
 ## Covers and their text
+
+Every cover (Bookshelf, Next in series, Currently Reading, Current cover, a Stack, the Library tab's rows) has the same border, shadow, progress bar
+and tag sizes: they are drawn as if the cover were at most about 100dp wide (`CoverSize.markUnit`), so a bigger cover keeps them and a smaller one scales them down.
 
 The tags on a cover (page count, series number, progress bar, check mark) are a fixed share of its width, so
 on a large cover they would outgrow the book name beside it. They are drawn smaller instead, so that they are

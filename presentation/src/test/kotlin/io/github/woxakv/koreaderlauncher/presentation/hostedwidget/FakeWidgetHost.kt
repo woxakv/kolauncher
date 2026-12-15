@@ -42,8 +42,9 @@ fun widgetInfo(
     minWidthDp: Int = 110,
     minHeightDp: Int = 40,
     needsConfiguration: Boolean = false,
+    userSerial: Long = 0,
 ) = WidgetProviderInfo(
-    provider = WidgetProvider(packageName, "$packageName.${label.replace(" ", "")}", 0),
+    provider = WidgetProvider(packageName, "$packageName.${label.replace(" ", "")}", userSerial),
     label = label,
     appLabel = appLabel,
     minWidthDp = minWidthDp,

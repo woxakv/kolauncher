@@ -140,7 +140,7 @@ abstract class LibraryGlanceWidget<S : Any, V : Any, U : Any> : GlanceAppWidget(
 
     private fun screenCoverSize(context: Context, settings: S): CoverSize {
         val screen = context.resources.displayMetrics
-        return coverSize(screen.widthPixels, screen.heightPixels, coverCount(settings))
+        return coverSize(screen.widthPixels, screen.heightPixels, coverCount(settings), screen.density)
     }
 
     /**

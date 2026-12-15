@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfLayout
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfSettings
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
 import io.github.woxakv.koreaderlauncher.domain.library.NextInSeriesSettings
 
 /**
@@ -35,12 +36,14 @@ internal fun bookshelfCoverFit(
     headingShown: Boolean,
     barHeight: Dp,
     lineHeight: Dp,
+    /** Whether a title is drawn under each cover where there is room; Stacks have their names in their pictures. */
+    titles: Boolean = true,
 ): CoverFit {
     val slotWidth = (size.width - LIBRARY_PADDING * 2) / layout.columns
     val headingHeight = if (headingShown) lineHeight else 0.dp
     val slotHeight = (size.height - LIBRARY_PADDING * 2 - headingHeight - barHeight) / layout.rows
     fun fit(height: Dp) = min(slotWidth - LIBRARY_GAP, height * (2f / 3f)).coerceAtLeast(1.dp)
-    val titled = fit(slotHeight - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH
+    val titled = titles && fit(slotHeight - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH
     return CoverFit(fit(if (titled) slotHeight - lineHeight else slotHeight), titled)
 }
 
@@ -67,6 +70,7 @@ fun bookshelfTagScale(settings: BookshelfSettings, size: DpSize, textScale: Floa
         headingShown = settings.showHeading,
         barHeight = barHeight,
         lineHeight = plateLineHeight(fontScale, textScale),
+        titles = settings.groupBy == GroupBy.NONE,
     )
     // Without a title under the cover the tags have no book name to be bigger than.
     return if (fit.titled) tagScaleFor(fit.width, WIDGET_CAPTION_SMALL.value * textScale * fontScale) else 1f

@@ -33,7 +33,11 @@ class GetBookshelfUseCaseTest {
         coverPath: String? = null,
         modifiedAt: Long? = null,
         finished: Boolean = false,
+        folder: List<String> = emptyList(),
+        series: String? = null,
     ) = LibraryBook(
+        folder = folder,
+        series = series,
         path = "/storage/emulated/0/Books/$name.epub",
         contentUri = "content://books/$name",
         title = title,
@@ -49,6 +53,69 @@ class GetBookshelfUseCaseTest {
     ): BookshelfView = GetBookshelfUseCase(FakeLibraryRepository(*books))(settings).first()
 
     private fun BookshelfView.titles() = (this as BookshelfView.Books).books.map { it.title }
+
+    @Test
+    fun `a Bookshelf grouped by series shows Stacks A to Z, their covers following the Order, and tapping one opens it`() = runTest {
+        val view = shelf(
+            book("old", 10, series = "Zeta"),
+            book("new", 90, series = "Zeta"),
+            book("mid", 50, series = "Alpha"),
+            settings = BookshelfSettings(groupBy = GroupBy.SERIES),
+        ) as BookshelfView.Stacks
+
+        assertEquals(listOf("Alpha", "Zeta"), view.stacks.map { it.name })
+        assertEquals(listOf(1, 2), view.stacks.map { it.count })
+        assertEquals(listOf("new", "old"), view.stacks.last().covers.map { it.title })
+        assertEquals(WidgetTap.OpenStack(GroupBy.SERIES, libraryNameKey("Zeta")), view.stacks.last().tap)
+    }
+
+    @Test
+    fun `Stacks are made from the books the filter and status keep, and split into sets by the slots`() = runTest {
+        val books = (1..5).map { book("b$it", it.toLong(), series = "S$it", folder = listOf(if (it <= 3) "Keep" else "Skip")) }.toTypedArray()
+        val view = shelf(
+            *books,
+            settings = BookshelfSettings(
+                layout = BookshelfLayout(1, 2),
+                groupBy = GroupBy.SERIES,
+                filter = BookshelfFilter.Folder("Keep"),
+            ),
+        ) as BookshelfView.Stacks
+
+        assertEquals(listOf("S1", "S2"), view.stacks.map { it.name })
+        assertEquals(2, view.totalSets)
+    }
+
+    @Test
+    fun `a Folder filter keeps the books in that folder and below it, not a similarly named one`() = runTest {
+        val view = shelf(
+            book("Top", 10, folder = listOf("Fiction")),
+            book("Deep", 20, folder = listOf("Fiction", "Sci-fi")),
+            book("Other", 30, folder = listOf("Fiction2")),
+            book("Loose", 40),
+            settings = BookshelfSettings(filter = BookshelfFilter.Folder("Fiction")),
+        )
+
+        assertEquals(listOf("Deep", "Top"), view.titles())
+    }
+
+    @Test
+    fun `a nested Folder filter keeps only that subfolder`() = runTest {
+        val view = shelf(
+            book("Top", 10, folder = listOf("Fiction")),
+            book("Deep", 20, folder = listOf("Fiction", "Sci-fi")),
+            settings = BookshelfSettings(filter = BookshelfFilter.Folder("Fiction/Sci-fi")),
+        )
+
+        assertEquals(listOf("Deep"), view.titles())
+    }
+
+    @Test
+    fun `an empty Folder filter says so, and its heading is the folder's own name`() = runTest {
+        val view = shelf(book("A", 10), settings = BookshelfSettings(filter = BookshelfFilter.Folder("Gone")))
+
+        assertEquals(LibraryMessage("No books in the folder Gone"), (view as BookshelfView.Empty).message)
+        assertEquals("Sci-fi", BookshelfSettings(filter = BookshelfFilter.Folder("Fiction/Sci-fi")).defaultHeading)
+    }
 
     @Test
     fun `shows the four most recently opened books, newest first`() = runTest {

@@ -5,6 +5,7 @@ import io.github.woxakv.koreaderlauncher.domain.library.BookshelfView
 import io.github.woxakv.koreaderlauncher.domain.library.COVER_MAX_WIDTH
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryMessage
 import io.github.woxakv.koreaderlauncher.domain.library.ShelfBook
+import io.github.woxakv.koreaderlauncher.domain.library.ShelfStack
 import io.github.woxakv.koreaderlauncher.domain.library.WidgetTap
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -18,6 +19,8 @@ sealed interface BookshelfUi {
         val totalSets: Int = 1,
         val previousSet: Int = 0,
         val nextSet: Int = 0,
+        /** False for Stacks, whose names are in their pictures. */
+        val titlesShown: Boolean = true,
     ) : BookshelfUi
     data class Empty(val message: LibraryMessage) : BookshelfUi
 }
@@ -28,6 +31,8 @@ class ShelfBookUi(
     /** The title and the cover's marks in words. */
     val description: String,
     val tap: WidgetTap,
+    /** Whether the widget draws [title] under the cover; a Stack has its name in the picture. */
+    val titleShown: Boolean = true,
 )
 
 /** The pixel size of one 2:3 cover bitmap. */
@@ -39,17 +44,22 @@ data class CoverSize(
      * their usual share of the cover, less keeps them from outgrowing the text next to the cover. See [tagScaleFor].
      */
     val tagScale: Float = 1f,
+    /**
+     * The screen's density, to hold borders, shadows, tags and bars to one size across covers (see [markUnit]);
+     * 0 sizes them from each cover's own width.
+     */
+    val density: Float = 0f,
 )
 
 /**
  * A size at which [covers] bitmaps use no more than half of what one widget instance may hold, which
  * is `6 * screen width * screen height` bytes. Going over replaces the whole widget with an error.
  */
-fun coverSize(screenWidth: Int, screenHeight: Int, covers: Int): CoverSize {
+fun coverSize(screenWidth: Int, screenHeight: Int, covers: Int, density: Float = 0f): CoverSize {
     val bytesPerCover = 3L * screenWidth * screenHeight / covers
     // 4 bytes a pixel, and a height of 1.5 widths.
     val width = min(COVER_MAX_WIDTH, sqrt(bytesPerCover / 6.0).toInt()).coerceAtLeast(2)
-    return CoverSize(width, width * 3 / 2)
+    return CoverSize(width, width * 3 / 2, density = density)
 }
 
 /**
@@ -65,8 +75,26 @@ fun BookshelfView.toUi(size: CoverSize, dark: Boolean, accent: Int? = null): Boo
         nextSet = nextSet,
         books = books.map { it.toUi(size, dark, accent) },
     )
+    // A Stack is drawn where a book would be: its first cover on a tab holding its name, with its count.
+    is BookshelfView.Stacks -> BookshelfUi.Books(
+        heading = heading,
+        set = set,
+        totalSets = totalSets,
+        previousSet = previousSet,
+        nextSet = nextSet,
+        books = stacks.map { it.toUi(size, dark) },
+        titlesShown = false,
+    )
     is BookshelfView.Empty -> BookshelfUi.Empty(message)
 }
+
+internal fun ShelfStack.toUi(size: CoverSize, dark: Boolean) = ShelfBookUi(
+    title = name,
+    cover = stackTileBitmap(covers.firstOrNull()?.coverPath, name, count, size, dark),
+    description = "$name, ${if (count == 1) "1 book" else "$count books"}",
+    tap = tap,
+    titleShown = false,
+)
 
 /** Makes the cover bitmap; [accent] is ARGB or null. [details] are said after what the cover itself shows. */
 internal fun ShelfBook.toUi(size: CoverSize, dark: Boolean, accent: Int?, vararg details: String?) = ShelfBookUi(

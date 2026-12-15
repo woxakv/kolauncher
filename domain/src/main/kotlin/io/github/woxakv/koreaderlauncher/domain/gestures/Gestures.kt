@@ -37,6 +37,10 @@ data class GestureBindings(
     val swipeRight: GestureTarget? = null,
     val swipeDown: SwipeDownAction = SwipeDownAction.NOTIFICATIONS,
     val doubleTapToLock: Boolean = false,
+    /** Turn pages with the volume buttons; the keys then no longer change the volume on the launcher's screens. */
+    val volumeKeys: Boolean = false,
+    /** Volume up is "next" instead of volume down. */
+    val volumeKeysReversed: Boolean = false,
 ) {
     fun target(side: SwipeSide): GestureTarget? = when (side) {
         SwipeSide.LEFT -> swipeLeft
@@ -53,6 +57,11 @@ interface GestureBindingsRepository {
     suspend fun setSwipeDown(action: SwipeDownAction)
 
     suspend fun setDoubleTapToLock(enabled: Boolean)
+
+    suspend fun setVolumeKeys(enabled: Boolean)
+
+    suspend fun setVolumeKeysReversed(enabled: Boolean)
+
 }
 
 /**

@@ -1,6 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.hostedwidget
 
+import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
+import io.github.woxakv.koreaderlauncher.domain.apps.UserProfile
 import io.github.woxakv.koreaderlauncher.domain.page.GridPosition
+import io.github.woxakv.koreaderlauncher.presentation.FakeUserProfilesRepository
 import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +38,8 @@ class WidgetPickerViewModelTest {
     private val stats = widgetInfo("KoLauncher", "Reading Stats", packageName = OWN_PACKAGE)
     private val notes = widgetInfo("Notes", "Note", needsConfiguration = true)
     private val host = FakeWidgetHost(providers = listOf(weather, notes, stats))
-    private val viewModel by lazy { WidgetPickerViewModel(host, OWN_PACKAGE) }
+    private val profiles = FakeUserProfilesRepository()
+    private val viewModel by lazy { WidgetPickerViewModel(host, OWN_PACKAGE, profiles) }
 
     private fun TestScope.placements(): List<WidgetPlacement> {
         val received = mutableListOf<WidgetPlacement>()
@@ -54,6 +58,76 @@ class WidgetPickerViewModelTest {
         val state = viewModel.state.value
         assertTrue(state.visible)
         assertEquals(listOf("KoLauncher", "Notes", "Weather"), state.groups.map { it.appLabel })
+    }
+
+    private val workProfile = UserProfile(serial = 10, type = ProfileType.WORK, isPaused = false)
+    private val personalMail = widgetInfo("Mail", "Inbox")
+    private val workMail = widgetInfo("Mail", "Inbox", userSerial = 10)
+
+    @Test
+    fun `with a work profile the picker has Personal and Work tabs, and each shows its own widgets`() = runTest {
+        placements()
+        profiles.profiles.value = profiles.profiles.value + workProfile
+        host.providers = listOf(personalMail, workMail, weather)
+
+        viewModel.onOpen(null)
+        advanceUntilIdle()
+
+        var state = viewModel.state.value
+        assertEquals(listOf(ProfileType.PERSONAL, ProfileType.WORK), state.tabs)
+        assertEquals(ProfileType.PERSONAL, state.selectedTab)
+        assertEquals(listOf(0L, 0L), state.groups.map { it.userSerial })
+
+        viewModel.onTabSelected(ProfileType.WORK)
+        advanceUntilIdle()
+
+        state = viewModel.state.value
+        assertEquals(ProfileType.WORK, state.selectedTab)
+        assertEquals(listOf(10L), state.groups.map { it.userSerial })
+    }
+
+    @Test
+    fun `a search looks in every profile, and each group says which profile it is from`() = runTest {
+        placements()
+        profiles.profiles.value = profiles.profiles.value + workProfile
+        host.providers = listOf(personalMail, workMail, weather)
+        viewModel.onOpen(null)
+        advanceUntilIdle()
+
+        viewModel.onQueryChange("inbox")
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.searchesAllProfiles)
+        assertEquals(listOf(ProfileType.PERSONAL, ProfileType.WORK), state.groups.map { it.profile })
+    }
+
+    @Test
+    fun `with one profile there are no tabs and every widget is listed`() = runTest {
+        placements()
+        viewModel.onOpen(null)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.tabs.isEmpty())
+        assertFalse(state.searchesAllProfiles)
+        assertEquals(3, state.groups.size)
+    }
+
+    @Test
+    fun `opening the picker again starts on Personal`() = runTest {
+        placements()
+        profiles.profiles.value = profiles.profiles.value + workProfile
+        host.providers = listOf(personalMail, workMail)
+        viewModel.onOpen(null)
+        viewModel.onTabSelected(ProfileType.WORK)
+        advanceUntilIdle()
+
+        viewModel.onDismiss()
+        viewModel.onOpen(null)
+        advanceUntilIdle()
+
+        assertEquals(ProfileType.PERSONAL, viewModel.state.value.selectedTab)
     }
 
     @Test
