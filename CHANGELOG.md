@@ -5,6 +5,25 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-15
+
+### Added
+- **Work and Private Space widgets in the widget picker**: with a work profile (or Private Space) the picker has a tab per profile, like the app drawer, so the same app's personal and work widgets are told apart. Searching looks in every profile and marks work and Private Space widgets with the same icon as the app drawer.
+- **Volume keys** (Settings, Gestures): turn Pages and scroll lists with the volume buttons, down for forward and up for
+  back, with a Reverse switch. Off by default; while on, the keys no longer change the volume on KoLauncher's screens.
+  A press turns one Page (or scrolls a screenful), stops at the first and last, and a held key does not repeat.
+- **Stacks and Group by**: gather the Library into Stacks, drawn like KOReader's folders and series, by folder, author, series or collection, in
+  the Library tab (a Group by row, Back to climb out) and in each Bookshelf widget (Group By in its settings). Tapping a
+  Stack in a widget opens the Library tab inside it. A folder Stack holds its subfolders as Stacks of their own.
+- **Folder filter**: a Bookshelf can be limited to one folder of the Books folder, including everything below it.
+- **Covers in the Library tab**: each book row shows its cover.
+
+### Changed
+- Every cover has the same border, shadow, progress bar and tag sizes, whatever its size or widget.
+
+### Fixed
+- Long titles under a Bookshelf's covers end in an ellipsis instead of being cut off on both sides.
+
 ## [1.1.3] - 2026-12-15
 
 ### Added
