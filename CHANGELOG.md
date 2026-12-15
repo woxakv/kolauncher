@@ -3,6 +3,26 @@
 All notable changes to this project are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+## [1.1.2] - 2026-12-15
+
+### Added
+- **Bookshelf heading**: a Bookshelf can always show a title above its books, not only with a filter. It names the
+  order, such as "Latest opened" or "Latest added", or the filter, and you can type your own text instead.
+- **Custom font on widgets**: with a Custom font set, the Reading widgets draw their text in it.
+- **Reading Activity range and metric**: each Reading Activity widget has a configure screen to show 1, 3, 6 or 12
+  months, and to shade days by pages read or by time read.
+
+### Changed
+- The Reading Activity heatmap always draws square cells; a taller widget leaves room around the grid instead of
+  stretching the cells.
+
+### Fixed
+- The KOReader folder you pick is now used whatever it is named or wherever it is, such as `KOReader` or a folder
+  on an SD card. Before, files were only found in `/storage/emulated/0/koreader`, so any other folder left the
+  Vocabulary, Stats, Library history and dictionaries empty.
+
 ## [1.1.1] - 2026-12-14
 
 ### Added
