@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-15
+
+### Added
+- **Drop shadow controls**: with a Drop shadow set, choose how far it falls right and down, how blurred it is and its
+  colour, for example a hard block shadow. Left alone it stays the soft shadow. Saved looks and Backups keep them.
+
 ## [1.1.2] - 2026-12-15
 
 ### Added
