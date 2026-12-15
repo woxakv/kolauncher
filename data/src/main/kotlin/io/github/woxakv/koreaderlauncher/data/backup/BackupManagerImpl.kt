@@ -13,6 +13,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
@@ -90,6 +91,10 @@ class BackupManagerImpl(
                 cornerRadiusDp = settings.cornerRadiusDp,
                 borderWidthDp = settings.borderWidthDp,
                 shadowDp = settings.shadowDp,
+                shadowOffsetXDp = settings.shadowStyle.offsetXDp,
+                shadowOffsetYDp = settings.shadowStyle.offsetYDp,
+                shadowBlurDp = settings.shadowStyle.blurDp,
+                shadowColor = settings.shadowStyle.color?.let(AccentResolver::formatHex),
                 savedPresets = settings.savedPresets.map { it.toDto() },
                 accentMode = settings.accentMode.name,
                 // The stored Custom colour is kept whatever the mode, so switching back to Custom restores it.
@@ -159,6 +164,7 @@ class BackupManagerImpl(
         appearance.setCornerRadius(settings.cornerRadiusDp)
         appearance.setBorderWidth(settings.borderWidthDp)
         appearance.setShadow(settings.shadowDp)
+        appearance.setShadowStyle(settings.shadowStyle)
         appearance.setSavedPresets(settings.savedPresets)
         appearance.setAccentMode(settings.accentMode)
         appearance.setAccentColor(settings.accentColor)
@@ -197,6 +203,7 @@ class BackupManagerImpl(
             attempt { appearance.setCornerRadius(settings.cornerRadiusDp) }
             attempt { appearance.setBorderWidth(settings.borderWidthDp) }
             attempt { appearance.setShadow(settings.shadowDp) }
+            attempt { appearance.setShadowStyle(settings.shadowStyle) }
             attempt { appearance.setSavedPresets(settings.savedPresets) }
             attempt { appearance.setAccentMode(settings.accentMode) }
             attempt { appearance.setAccentColor(settings.accentColor) }
@@ -272,6 +279,12 @@ class BackupManagerImpl(
             cornerRadiusDp = AppearanceSettings.coerceCornerRadius(stored.cornerRadiusDp ?: defaults.cornerRadiusDp),
             borderWidthDp = AppearanceSettings.coerceBorderWidth(stored.borderWidthDp ?: defaults.borderWidthDp),
             shadowDp = AppearanceSettings.coerceShadow(stored.shadowDp ?: defaults.shadowDp),
+            shadowStyle = ShadowStyle(
+                stored.shadowOffsetXDp ?: 0,
+                stored.shadowOffsetYDp ?: 0,
+                stored.shadowBlurDp,
+                stored.shadowColor?.let { requireNotNull(AccentResolver.parseHex(it)) },
+            ).coerced(),
             savedPresets = stored.savedPresets.orEmpty().map { it.toDomain() },
             // A file from before the Accent has neither field: Off.
             accentMode = enumOf<AccentMode>(stored.accentMode) ?: defaults.accentMode,
@@ -356,6 +369,12 @@ private data class AppearanceDto(
     val borderWidthDp: Int? = null,
     /** Absent in files from before the shadow: none. */
     val shadowDp: Int? = null,
+    /** The shadow controls; absent in files from before them: the soft default. */
+    val shadowOffsetXDp: Int? = null,
+    val shadowOffsetYDp: Int? = null,
+    val shadowBlurDp: Int? = null,
+    /** `#RRGGBB`; absent for the default colour. */
+    val shadowColor: String? = null,
     /** Absent in files from before saved presets. */
     val savedPresets: List<SavedPresetDto>? = null,
     /** Absent in files from before the Accent: read as Off. */

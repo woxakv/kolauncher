@@ -54,6 +54,9 @@ interface AppearanceSettingsRepository {
     /** Clamped to AppearanceSettings' shadow range; 0 draws no shadow. */
     suspend fun setShadow(dp: Int)
 
+    /** The offsets, blur and colour of the shadow, each held to its range (see ShadowStyle.coerced). */
+    suspend fun setShadowStyle(style: ShadowStyle)
+
     suspend fun setSavedPresets(presets: List<SavedPreset>)
 
     /** The size in sp of one type role, clamped to TextSizes' range. */

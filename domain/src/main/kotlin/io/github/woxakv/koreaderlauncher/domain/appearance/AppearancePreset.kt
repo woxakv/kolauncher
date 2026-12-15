@@ -16,6 +16,7 @@ data class AppearanceLook(
     val cornerRadiusDp: Int = AppearanceSettings.DEFAULT_CORNER_RADIUS,
     val borderWidthDp: Int = AppearanceSettings.DEFAULT_BORDER_WIDTH,
     val shadowDp: Int = AppearanceSettings.DEFAULT_SHADOW,
+    val shadowStyle: ShadowStyle = ShadowStyle(),
     val accentMode: AccentMode = AccentMode.OFF,
     val accentColor: Int? = null,
 )
@@ -23,7 +24,7 @@ data class AppearanceLook(
 /** The look the user has right now. */
 fun AppearanceSettings.look() = AppearanceLook(
     lightPaper, lightInk, darkPaper, darkInk, lightCardFill, darkCardFill,
-    cornerRadiusDp, borderWidthDp, shadowDp, accentMode, accentColor,
+    cornerRadiusDp, borderWidthDp, shadowDp, shadowStyle, accentMode, accentColor,
 )
 
 /**
@@ -97,6 +98,7 @@ class ApplyAppearanceLookUseCase(private val settings: AppearanceSettingsReposit
         settings.setCornerRadius(look.cornerRadiusDp)
         settings.setBorderWidth(look.borderWidthDp)
         settings.setShadow(look.shadowDp)
+        settings.setShadowStyle(look.shadowStyle)
         settings.setAccentMode(look.accentMode)
         settings.setAccentColor(look.accentColor)
     }

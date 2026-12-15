@@ -66,6 +66,8 @@ class BackupManagerTest {
             textSizes = TextSizes(screenTitle = 32, caption = 15),
             cornerRadiusDp = 16,
             borderWidthDp = 2,
+            shadowDp = 3,
+            shadowStyle = io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle(4, 5, 0, 0x222222),
             backgroundImage = "picture.png",
             accentMode = AccentMode.CUSTOM,
             accentColor = 0x1A73E8,
@@ -421,6 +423,7 @@ class BackupManagerTest {
         override suspend fun setCornerRadius(dp: Int) { state.value = state.value.copy(cornerRadiusDp = dp) }
         override suspend fun setBorderWidth(dp: Int) { state.value = state.value.copy(borderWidthDp = dp) }
         override suspend fun setShadow(dp: Int) { state.value = state.value.copy(shadowDp = dp) }
+        override suspend fun setShadowStyle(style: io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle) { state.value = state.value.copy(shadowStyle = style.coerced()) }
         override suspend fun setSavedPresets(presets: List<io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset>) { state.value = state.value.copy(savedPresets = presets) }
         override suspend fun setPaper(dark: Boolean, color: Int?) {
             state.value = if (dark) state.value.copy(darkPaper = color) else state.value.copy(lightPaper = color)

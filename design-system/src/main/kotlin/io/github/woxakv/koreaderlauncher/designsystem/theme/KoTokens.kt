@@ -108,7 +108,15 @@ data class KoShapeTokens(
     val outlineWidth: Dp = KoShape.OutlineWidth,
     /** The drop shadow under cards; 0 draws none. */
     val shadow: Dp = 0.dp,
+    /**
+     * A drawn shadow instead of the soft one: the card's shape moved right and down, blurred, in [shadowColor]
+     * (null is the Ink). Null draws the soft shadow of size [shadow].
+     */
+    val drawnShadow: DrawnShadow? = null,
 )
+
+/** See [KoShapeTokens.drawnShadow]. */
+data class DrawnShadow(val offsetX: Dp, val offsetY: Dp, val blur: Dp, val color: Color?)
 
 val LocalKoShape = staticCompositionLocalOf { KoShapeTokens() }
 

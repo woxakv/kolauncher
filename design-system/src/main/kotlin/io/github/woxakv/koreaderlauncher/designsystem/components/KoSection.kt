@@ -48,6 +48,7 @@ fun KoSection(
     val colors = LocalKoColors.current
     val shape = RoundedCornerShape(LocalKoShape.current.cornerRadius)
     val shadow = LocalKoShape.current.shadow
+    val drawn = LocalKoShape.current.drawnShadow
     Column(modifier.fillMaxWidth()) {
         Text(
             text = title,
@@ -58,7 +59,13 @@ fun KoSection(
         Column(
             Modifier
                 .fillMaxWidth()
-                .then(if (shadow > 0.dp) Modifier.shadow(shadow, shape) else Modifier)
+                .then(
+                    when {
+                        shadow <= 0.dp -> Modifier
+                        drawn != null -> Modifier.drawnShadow(drawn, colors.ink, LocalKoShape.current.cornerRadius)
+                        else -> Modifier.shadow(shadow, shape)
+                    },
+                )
                 .clip(shape)
                 .background(koCardFill())
                 .koBorder(colors.gray500, shape),

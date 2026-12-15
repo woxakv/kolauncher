@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextSizes
+import io.github.woxakv.koreaderlauncher.designsystem.theme.DrawnShadow
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -124,6 +125,14 @@ fun LauncherTheme(content: @Composable () -> Unit) {
         cornerRadius = settings.cornerRadiusDp.dp,
         outlineWidth = settings.borderWidthDp.dp,
         shadow = settings.shadowDp.dp,
+        drawnShadow = settings.shadowStyle.takeUnless { it.isDefault }?.let {
+            DrawnShadow(
+                it.offsetXDp.dp,
+                it.offsetYDp.dp,
+                it.blurFor(settings.shadowDp).dp,
+                it.color?.let { rgb -> Color(AccentResolver.opaque(rgb)) },
+            )
+        },
         cardFill = settings.cardFill(darkTheme)?.let { Color(AccentResolver.opaque(it)) },
         textSizes = settings.textSizes.let { KoTextSizes(it.screenTitle, it.sectionHeader, it.body, it.supporting, it.caption) },
     ) {

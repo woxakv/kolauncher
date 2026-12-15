@@ -15,6 +15,7 @@ import io.github.woxakv.koreaderlauncher.data.eink.AndroidDeviceInfoProvider
 import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyAppearanceLookUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteSavedPresetUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SaveCurrentLookUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowStyleUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyEinkPresetUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
@@ -165,6 +166,9 @@ object AppearanceModule {
 
     @Provides
     fun provideSetShadowUseCase(settings: AppearanceSettingsRepository) = SetShadowUseCase(settings)
+
+    @Provides
+    fun provideSetShadowStyleUseCase(settings: AppearanceSettingsRepository) = SetShadowStyleUseCase(settings)
 
     @Provides
     fun provideSaveCurrentLookUseCase(settings: AppearanceSettingsRepository) = SaveCurrentLookUseCase(settings)

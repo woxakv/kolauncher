@@ -85,6 +85,7 @@ fun AppearanceSettingsSection(
     onSaveCurrentLook: (String) -> Unit = {},
     onDeleteSavedPreset: (String) -> Unit = {},
     onShadowStep: (steps: Int) -> Unit = {},
+    shadowActions: ShadowStyleActions = ShadowStyleActions(),
 ) {
     var savingLook by remember { mutableStateOf(false) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -176,7 +177,7 @@ fun AppearanceSettingsSection(
 
         accentSection()
 
-        DesignTokensSection(appearance, onCornerRadiusStep, onBorderWidthStep, onShadowStep, onTextSizeStep, onResetDesignTokens)
+        DesignTokensSection(appearance, onCornerRadiusStep, onBorderWidthStep, onShadowStep, onTextSizeStep, onResetDesignTokens, shadowActions = shadowActions)
 
         KoSection("Background") {
             KoRow(
@@ -334,6 +335,13 @@ fun AppearanceSettingsRoute(modifier: Modifier = Modifier) {
         onSaveCurrentLook = viewModel::onSaveCurrentLook,
         onDeleteSavedPreset = viewModel::onDeleteSavedPreset,
         onShadowStep = viewModel::onShadowStep,
+        shadowActions = ShadowStyleActions(
+            onOffsetXStep = viewModel::onShadowOffsetXStep,
+            onOffsetYStep = viewModel::onShadowOffsetYStep,
+            onBlurStep = viewModel::onShadowBlurStep,
+            onBlurAuto = viewModel::onShadowBlurAuto,
+            onColour = viewModel::onShadowColorPicked,
+        ),
     )
 }
 

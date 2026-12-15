@@ -96,6 +96,10 @@ class SetShadowUseCase(private val settings: AppearanceSettingsRepository) {
     suspend operator fun invoke(dp: Int) = settings.setShadow(dp)
 }
 
+class SetShadowStyleUseCase(private val settings: AppearanceSettingsRepository) {
+    suspend operator fun invoke(style: ShadowStyle) = settings.setShadowStyle(style)
+}
+
 class SetCardFillUseCase(private val settings: AppearanceSettingsRepository) {
     suspend operator fun invoke(dark: Boolean, color: Int?) = settings.setCardFill(dark, color)
 }

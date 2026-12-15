@@ -29,6 +29,7 @@ class ApplyEinkPresetUseCaseTest {
         override suspend fun setCornerRadius(dp: Int) { writes += "cornerRadius" }
         override suspend fun setBorderWidth(dp: Int) { writes += "borderWidth" }
         override suspend fun setShadow(dp: Int) { writes += "shadow" }
+        override suspend fun setShadowStyle(style: ShadowStyle) { writes += "shadowStyle" }
         override suspend fun setSavedPresets(presets: List<SavedPreset>) { writes += "savedPresets" }
         override suspend fun setPaper(dark: Boolean, color: Int?) { writes += "paper" }
         override suspend fun setInk(dark: Boolean, color: Int?) { writes += "ink" }

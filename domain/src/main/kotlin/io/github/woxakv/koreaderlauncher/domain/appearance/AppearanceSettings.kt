@@ -46,6 +46,8 @@ data class AppearanceSettings(
     val borderWidthDp: Int = DEFAULT_BORDER_WIDTH,
     /** The drop shadow under cards in dp; 0 draws none. */
     val shadowDp: Int = DEFAULT_SHADOW,
+    /** How that shadow is drawn; the default is the soft shadow. */
+    val shadowStyle: ShadowStyle = ShadowStyle(),
     /** Looks the user saved under a name, in the order saved. */
     val savedPresets: List<SavedPreset> = emptyList(),
     /** The size of each type role in sp, on top of [textScale]. */

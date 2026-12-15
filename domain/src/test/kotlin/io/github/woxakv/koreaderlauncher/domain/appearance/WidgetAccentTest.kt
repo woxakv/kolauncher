@@ -69,6 +69,7 @@ class WidgetAccentTest {
         override suspend fun setCornerRadius(dp: Int) = Unit
         override suspend fun setBorderWidth(dp: Int) = Unit
         override suspend fun setShadow(dp: Int) = Unit
+        override suspend fun setShadowStyle(style: ShadowStyle) = Unit
         override suspend fun setSavedPresets(presets: List<SavedPreset>) = Unit
         override suspend fun setPaper(dark: Boolean, color: Int?) = Unit
         override suspend fun setInk(dark: Boolean, color: Int?) = Unit

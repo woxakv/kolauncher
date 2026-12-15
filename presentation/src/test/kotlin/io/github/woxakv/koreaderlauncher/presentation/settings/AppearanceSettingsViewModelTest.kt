@@ -43,6 +43,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -85,6 +86,7 @@ class AppearanceSettingsViewModelTest {
             removeBackgroundImage = RemoveBackgroundImageUseCase(appearanceSettings, noImages),
             applyLook = ApplyAppearanceLookUseCase(appearanceSettings),
             setShadow = io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase(appearanceSettings),
+            setShadowStyle = io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowStyleUseCase(appearanceSettings),
             saveCurrentLook = io.github.woxakv.koreaderlauncher.domain.appearance.SaveCurrentLookUseCase(appearanceSettings),
             deleteSavedPreset = io.github.woxakv.koreaderlauncher.domain.appearance.DeleteSavedPresetUseCase(appearanceSettings),
         )
@@ -106,6 +108,38 @@ class AppearanceSettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(null, AppearancePreset.matching(viewModel.appearance.value))
         assertEquals(8, viewModel.appearance.value.cornerRadiusDp)
+    }
+
+    @Test
+    fun `a saved look brings back its shadow style and a preset's undo restores the one before`() = runTest {
+        observe()
+        viewModel.onShadowStep(2)
+        viewModel.onShadowOffsetXStep(4)
+        viewModel.onShadowOffsetYStep(4)
+        viewModel.onShadowBlurStep(-2)
+        viewModel.onShadowBlurStep(-2)
+        viewModel.onShadowColorPicked(0x222222)
+        advanceUntilIdle()
+        val hard = ShadowStyle(offsetXDp = 4, offsetYDp = 4, blurDp = 0, color = 0x222222)
+        assertEquals(hard, viewModel.appearance.value.shadowStyle)
+
+        viewModel.onSaveCurrentLook("Hard")
+        advanceUntilIdle()
+        val saved = viewModel.appearance.value.savedPresets.single()
+
+        viewModel.onApplyPreset(AppearancePreset.EINK)
+        advanceUntilIdle()
+        assertTrue(viewModel.appearance.value.shadowStyle.isDefault)
+
+        viewModel.onApplySavedPreset(saved)
+        advanceUntilIdle()
+        assertEquals(hard, viewModel.appearance.value.shadowStyle)
+
+        viewModel.onApplyPreset(AppearancePreset.SOFT)
+        advanceUntilIdle()
+        viewModel.onUndoPreset()
+        advanceUntilIdle()
+        assertEquals(hard, viewModel.appearance.value.shadowStyle)
     }
 
     @Test
@@ -314,6 +348,21 @@ class AppearanceSettingsViewModelTest {
         assertEquals(TextSizes(), appearanceSettings.appearance.value.textSizes)
         assertEquals(8, appearanceSettings.appearance.value.cornerRadiusDp)
         assertEquals(1, appearanceSettings.appearance.value.borderWidthDp)
+    }
+
+    @Test
+    fun `resetting the Design tokens puts the shadow back to the soft default`() = runTest {
+        observe()
+        viewModel.onShadowStep(3)
+        viewModel.onShadowOffsetXStep(5)
+        viewModel.onShadowColorPicked(0x112233)
+        advanceUntilIdle()
+
+        viewModel.onResetDesignTokens()
+        advanceUntilIdle()
+
+        assertEquals(0, appearanceSettings.appearance.value.shadowDp)
+        assertTrue(appearanceSettings.appearance.value.shadowStyle.isDefault)
     }
 
     @Test

@@ -12,6 +12,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
@@ -50,6 +51,10 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
     private val cornerRadiusKey = intPreferencesKey("appearance_corner_radius_dp")
     private val borderWidthKey = intPreferencesKey("appearance_border_width_dp")
     private val shadowKey = intPreferencesKey("appearance_shadow_dp")
+    private val shadowOffsetXKey = intPreferencesKey("appearance_shadow_offset_x_dp")
+    private val shadowOffsetYKey = intPreferencesKey("appearance_shadow_offset_y_dp")
+    private val shadowBlurKey = intPreferencesKey("appearance_shadow_blur_dp")
+    private val shadowColorKey = intPreferencesKey("appearance_shadow_color")
     private val savedPresetsKey = stringPreferencesKey("appearance_saved_presets")
     private val lightPaperKey = intPreferencesKey("appearance_light_paper")
     private val lightInkKey = intPreferencesKey("appearance_light_ink")
@@ -96,6 +101,12 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
                 cornerRadiusDp = AppearanceSettings.coerceCornerRadius(prefs[cornerRadiusKey] ?: defaults.cornerRadiusDp),
                 borderWidthDp = AppearanceSettings.coerceBorderWidth(prefs[borderWidthKey] ?: defaults.borderWidthDp),
                 shadowDp = AppearanceSettings.coerceShadow(prefs[shadowKey] ?: defaults.shadowDp),
+                shadowStyle = ShadowStyle(
+                    prefs[shadowOffsetXKey] ?: 0,
+                    prefs[shadowOffsetYKey] ?: 0,
+                    prefs[shadowBlurKey],
+                    prefs[shadowColorKey],
+                ).coerced(),
                 savedPresets = decodeSavedPresets(prefs[savedPresetsKey]),
                 accentMode = enumOrNull<AccentMode>(prefs[accentModeKey]) ?: defaults.accentMode,
                 accentColor = prefs[accentColorKey],
@@ -154,6 +165,16 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setShadow(dp: Int) {
         dataStore.edit { it[shadowKey] = AppearanceSettings.coerceShadow(dp) }
+    }
+
+    override suspend fun setShadowStyle(style: ShadowStyle) {
+        val clean = style.coerced()
+        dataStore.edit {
+            it[shadowOffsetXKey] = clean.offsetXDp
+            it[shadowOffsetYKey] = clean.offsetYDp
+            clean.blurDp?.let { blur -> it[shadowBlurKey] = blur } ?: it.remove(shadowBlurKey)
+            clean.color?.let { colour -> it[shadowColorKey] = colour } ?: it.remove(shadowColorKey)
+        }
     }
 
     override suspend fun setSavedPresets(presets: List<SavedPreset>) {

@@ -12,7 +12,9 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyEinkPresetUseCas
 import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteSavedPresetUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SaveCurrentLookUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowStyleUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.look
 import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
@@ -73,6 +75,7 @@ class AppearanceSettingsViewModel @Inject constructor(
     private val removeBackgroundImage: RemoveBackgroundImageUseCase,
     private val applyLook: ApplyAppearanceLookUseCase,
     private val setShadow: SetShadowUseCase,
+    private val setShadowStyle: SetShadowStyleUseCase,
     private val saveCurrentLook: SaveCurrentLookUseCase,
     private val deleteSavedPreset: DeleteSavedPresetUseCase,
 ) : ViewModel() {
@@ -194,6 +197,7 @@ class AppearanceSettingsViewModel @Inject constructor(
             setCornerRadius(AppearanceSettings.DEFAULT_CORNER_RADIUS)
             setBorderWidth(AppearanceSettings.DEFAULT_BORDER_WIDTH)
             setShadow(AppearanceSettings.DEFAULT_SHADOW)
+            setShadowStyle(ShadowStyle())
         }
     }
 
@@ -216,6 +220,28 @@ class AppearanceSettingsViewModel @Inject constructor(
 
     fun onShadowStep(steps: Int) {
         viewModelScope.launch { setShadow(appearanceSettings.appearance.first().shadowDp + steps) }
+    }
+
+    /** Moves the shadow [steps] dp right, within 0 to 12. */
+    fun onShadowOffsetXStep(steps: Int) = changeShadowStyle { _, style -> style.copy(offsetXDp = style.offsetXDp + steps) }
+
+    /** Moves the shadow [steps] dp down, within 0 to 12. */
+    fun onShadowOffsetYStep(steps: Int) = changeShadowStyle { _, style -> style.copy(offsetYDp = style.offsetYDp + steps) }
+
+    /** Changes the blur by [steps] dp, within 0 to 12; from Auto it starts at the shadow size. */
+    fun onShadowBlurStep(steps: Int) = changeShadowStyle { size, style -> style.copy(blurDp = style.blurFor(size) + steps) }
+
+    /** Puts the blur back to Auto, which follows the shadow size. */
+    fun onShadowBlurAuto() = changeShadowStyle { _, style -> style.copy(blurDp = null) }
+
+    /** Sets the shadow colour (0xRRGGBB); null restores the default. */
+    fun onShadowColorPicked(color: Int?) = changeShadowStyle { _, style -> style.copy(color = color) }
+
+    private fun changeShadowStyle(change: (sizeDp: Int, ShadowStyle) -> ShadowStyle) {
+        viewModelScope.launch {
+            val current = appearanceSettings.appearance.first()
+            setShadowStyle(change(current.shadowDp, current.shadowStyle))
+        }
     }
 
     private fun applyLookWithUndo(look: AppearanceLook) {

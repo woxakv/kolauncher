@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
+import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
@@ -115,6 +116,20 @@ class AppearanceSettingsRepositoryImplTest {
         assertEquals(40, after.homeBackgroundOpacity)
         assertEquals(70, after.drawerBackgroundOpacity)
         assertEquals(true, after.boldText)
+    }
+
+    @Test
+    fun `the shadow style is the soft default until set, then persists, stays in range and can be cleared`() = runTest {
+        assertTrue(repository.appearance.first().shadowStyle.isDefault)
+
+        repository.setShadowStyle(ShadowStyle(offsetXDp = 4, offsetYDp = 4, blurDp = 0, color = 0x222222))
+        assertEquals(ShadowStyle(4, 4, 0, 0x222222), repository.appearance.first().shadowStyle)
+
+        repository.setShadowStyle(ShadowStyle(offsetXDp = 99, blurDp = 99))
+        assertEquals(ShadowStyle(ShadowStyle.MAX_OFFSET, 0, ShadowStyle.MAX_BLUR, null), repository.appearance.first().shadowStyle)
+
+        repository.setShadowStyle(ShadowStyle())
+        assertTrue(repository.appearance.first().shadowStyle.isDefault)
     }
 
     @Test

@@ -28,7 +28,7 @@ flowchart LR
 | Reduce animations, Slide between pages | Motion |
 | **E-ink preset** | One tap to e-ink friendly values; leaves custom colours alone |
 | **Appearance presets** | E-ink and E-ink colour (small blue accent, 12dp corners) and Soft (warm tinted cards, 16dp corners, no borders, a 4dp shadow, system accent). One tap writes Paper, Ink, Card fill, corners, borders, shadow and Accent; Undo restores the previous look. "Save current look" keeps your own under a name (kept in a Backup). The preset in use shows as current until any of those values is edited |
-| **Drop shadow** | A Design token, 0 to 8 dp under cards; 0 (the default, and in the E-ink presets) draws none |
+| **Drop shadow** | A Design token, 0 to 8 dp under cards; 0 (the default, and in the E-ink presets) draws none. With a size set, **Shadow right**, **Shadow down** (0 to 12 dp), **Shadow blur** (Auto follows the size, or 0 to 12 dp) and **Shadow colour** appear. Left alone they keep the soft shadow; changing any draws a plain offset shadow, so 4 right, 4 down, blur 0 and a dark colour gives a hard block shadow. Presets, saved looks, Backups and "Back to the default look" include them (`ShadowStyle`) |
 
 ## Contrast: warn, never block
 

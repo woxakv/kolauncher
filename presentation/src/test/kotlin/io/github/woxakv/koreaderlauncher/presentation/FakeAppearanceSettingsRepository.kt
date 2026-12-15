@@ -48,6 +48,9 @@ class FakeAppearanceSettingsRepository(
     override suspend fun setCornerRadius(dp: Int) =
         appearance.update { it.copy(cornerRadiusDp = AppearanceSettings.coerceCornerRadius(dp)) }
 
+    override suspend fun setShadowStyle(style: io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle) =
+        appearance.update { it.copy(shadowStyle = style.coerced()) }
+
     override suspend fun setShadow(dp: Int) =
         appearance.update { it.copy(shadowDp = AppearanceSettings.coerceShadow(dp)) }
 

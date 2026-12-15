@@ -4,6 +4,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceLook
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
+import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -22,6 +23,11 @@ data class SavedPresetDto(
     val cornerRadiusDp: Int = AppearanceSettings.DEFAULT_CORNER_RADIUS,
     val borderWidthDp: Int = AppearanceSettings.DEFAULT_BORDER_WIDTH,
     val shadowDp: Int = AppearanceSettings.DEFAULT_SHADOW,
+    /** Absent in looks saved before the shadow controls: the soft default. */
+    val shadowOffsetXDp: Int = 0,
+    val shadowOffsetYDp: Int = 0,
+    val shadowBlurDp: Int? = null,
+    val shadowColor: Int? = null,
     val accentMode: String = AccentMode.OFF.name,
     val accentColor: Int? = null,
 )
@@ -31,6 +37,7 @@ private val json = Json { ignoreUnknownKeys = true }
 fun SavedPreset.toDto() = SavedPresetDto(
     id, name, look.lightPaper, look.lightInk, look.darkPaper, look.darkInk,
     look.lightCardFill, look.darkCardFill, look.cornerRadiusDp, look.borderWidthDp, look.shadowDp,
+    look.shadowStyle.offsetXDp, look.shadowStyle.offsetYDp, look.shadowStyle.blurDp, look.shadowStyle.color,
     look.accentMode.name, look.accentColor,
 )
 
@@ -41,6 +48,7 @@ fun SavedPresetDto.toDomain() = SavedPreset(
         AppearanceSettings.coerceCornerRadius(cornerRadiusDp),
         AppearanceSettings.coerceBorderWidth(borderWidthDp),
         AppearanceSettings.coerceShadow(shadowDp),
+        ShadowStyle(shadowOffsetXDp, shadowOffsetYDp, shadowBlurDp, shadowColor).coerced(),
         AccentMode.entries.firstOrNull { it.name == accentMode } ?: AccentMode.OFF,
         accentColor,
     ),
