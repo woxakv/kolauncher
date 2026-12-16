@@ -5,6 +5,36 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- **French, Spanish and Chinese (Simplified)**: the whole launcher, its widgets, their settings, tiles, shortcuts and the Receive a Book web page are
+  translated. It follows the system language; **Settings > Language** overrides it, and a Backup keeps the choice.
+  Dates, day and month names, numbers and counts follow that language; 12 or 24-hour time still follows the device.
+  Pages the launcher creates are named in the language in use at the time.
+- **A complete Backup**: it now also holds the app drawer, grid, navigation bar and status bar settings, hidden and
+  renamed apps, the vocabulary filter and review progress, and every widget on your Pages (Reading widgets with their
+  settings). Importing replaces the widgets on the device, after warning you; Android asks once for permission to
+  create them. Older Backup files still import.
+- **Several Custom fonts**: add as many .ttf or .otf files as you like in Appearance, name them, pick a Default font
+  and give each kind of text its own: Screen title, Section header, Body, Supporting, Caption and the new Quote
+  (highlighted passages and words). Your current font becomes the Default.
+- **Advanced Appearance** on every Reading widget's settings screen: that widget's own fonts and text sizes. Highlight
+  of the day, Word of the day, Reading stats and Current cover get a settings screen for it.
+- **Advanced Appearance for Clock and App List** (in their options): a font and size for the time, the date and the app
+  names. Clock sizes are a percentage of what fits the widget.
+- **Advanced Appearance for the app drawer** (Settings, App Drawer): its own font and size for the app names.
+
+### Changed
+- Appearance settings show only Presets, Theme, Text and Background; colours, corners and shadow, fonts, Reading
+  widget text size and animations are under Advanced settings, closed until opened.
+- A new install starts with a Clock and an App List on the home screen, instead of the Clock alone.
+- A Backup keeps the names of your fonts and where they are used (not the font files); after restoring, add the files
+  again in Appearance.
+
+### Fixed
+- Settings no longer says the Reading widgets keep the system font.
+
 ## [1.1.4] - 2026-12-15
 
 ### Added

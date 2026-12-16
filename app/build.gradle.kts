@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.woxakv.koreaderlauncher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.1.4"
+        versionCode = 13
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -54,6 +54,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        // An untranslated string shows in English; it must not fail a build.
+        disable += "MissingTranslation"
     }
 
     testOptions {
