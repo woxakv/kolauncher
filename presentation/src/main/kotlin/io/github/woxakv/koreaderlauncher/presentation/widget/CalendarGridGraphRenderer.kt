@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import java.time.DayOfWeek
+import java.time.Month
+import java.time.format.TextStyle
+import java.util.Locale
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -186,13 +190,15 @@ internal fun render(
         }
     }
 
-    val dayRowLabels = mapOf(0 to "Mon", 3 to "Thu", 6 to "Sun")
-    for ((row, text) in dayRowLabels) {
+    // Day and month names in the App language.
+    val locale = Locale.getDefault()
+    val dayRowLabels = mapOf(0 to DayOfWeek.MONDAY, 3 to DayOfWeek.THURSDAY, 6 to DayOfWeek.SUNDAY)
+    for ((row, day) in dayRowLabels) {
+        val text = day.getDisplayName(TextStyle.SHORT, locale)
         val baselineY = topLabel + row * rowStep + geometry.cellHeightPx / 2f + labelPaint.textSize / 3f
         canvas.drawText(text, 0f, baselineY, labelPaint)
     }
 
-    val monthAbbreviations = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
     val monthStartColumns = (0 until columns).mapNotNull { column ->
         val columnMonday = thisMonday.minusDays(((columns - 1 - column) * 7).toLong())
         val firstOfMonth = (0..6L).map { columnMonday.plusDays(it) }.firstOrNull { it.dayOfMonth == 1 }
@@ -200,7 +206,7 @@ internal fun render(
     }
     monthStartColumns.forEach { (column, monthValue) ->
         val x = (leftLabel + column * colStep).toFloat()
-        canvas.drawText(monthAbbreviations[monthValue - 1], x, topLabel - 8f * geometry.labelTextPx / LABEL_TEXT_PX, labelPaint)
+        canvas.drawText(Month.of(monthValue).getDisplayName(TextStyle.SHORT, locale), x, topLabel - 8f * geometry.labelTextPx / LABEL_TEXT_PX, labelPaint)
     }
 
     return bitmap

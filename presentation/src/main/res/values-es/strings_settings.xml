@@ -1,0 +1,26 @@
+<resources>
+    <string name="settings">Ajustes</string>
+    <string name="settings_back">‹ Ajustes</string>
+    <string name="settings_koreader_missing">No se ha elegido la carpeta KOReader. Elígela en Fuentes de lectura para usar los widgets de lectura, las estadísticas y el vocabulario.</string>
+    <string name="settings_sources">Fuentes de lectura</string>
+    <string name="settings_sources_summary">Carpetas KOReader y Books</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_appearance_summary">Tema, fuente, fondo, tema predefinido E-ink</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_summary">El del sistema u otro que elijas</string>
+    <string name="settings_pages">Páginas y widgets</string>
+    <string name="settings_pages_summary">Cuadrícula, márgenes, páginas, añadir widgets</string>
+    <string name="settings_navigation">Barra de navegación</string>
+    <string name="settings_navigation_summary">Pestañas, orden, nombres, mostrar en Inicio</string>
+    <string name="settings_gestures">Gestos</string>
+    <string name="settings_gestures_summary">Deslizamientos, doble toque, barra de estado</string>
+    <string name="settings_app_drawer">Cajón de aplicaciones</string>
+    <string name="settings_app_drawer_summary">Fondo, alineación de nombres, iconos, teclado, apps ocultas</string>
+    <string name="settings_backup">Copia de seguridad</string>
+    <string name="settings_backup_summary">Exporta e importa tus ajustes y páginas</string>
+    <string name="settings_how_to_use">Cómo usar el lanzador</string>
+    <string name="settings_how_to_use_summary">Inicio, cajón de aplicaciones, gestos, con o sin KOReader</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_about_summary">Licencia y código fuente</string>
+    <string name="language_system">Predeterminado del sistema</string>
+</resources>

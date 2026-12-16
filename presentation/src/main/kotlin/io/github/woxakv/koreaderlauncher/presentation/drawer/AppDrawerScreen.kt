@@ -1,5 +1,12 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.presentation.appearance.LocalCustomFonts
+import io.github.woxakv.koreaderlauncher.presentation.appearance.LocalDrawerText
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoDialog
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoMenu
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoButton
@@ -72,6 +79,7 @@ fun AppDrawerScreen(
         DrawerTabs(state.tabs, state.selectedTab, onTabSelected)
     }
     SearchableAppList(
+        labelStyle = drawerLabelStyle(),
         query = query,
         sections = state.sections.map { AppListSection(key = it.type, items = it.entries) },
         label = { it.label },
@@ -108,7 +116,7 @@ fun AppDrawerScreen(
             if (shortcut != null) {
                 KoMenu(expanded = shortcut == shortcutMenuFor, onDismissRequest = { shortcutMenuFor = null }) {
                     KoMenuItem(
-                        text = { Text("Remove") },
+                        text = { Text(stringResource(R.string.remove)) },
                         onClick = {
                             shortcutMenuFor = null
                             onUnpin(shortcut)
@@ -121,21 +129,21 @@ fun AppDrawerScreen(
             KoMenu(expanded = app != null && app == menuFor, onDismissRequest = { menuFor = null }) {
                 if (app == null) return@KoMenu
                 KoMenuItem(
-                    text = { Text("App Info") },
+                    text = { Text(stringResource(R.string.app_info)) },
                     onClick = {
                         menuFor = null
                         onAppInfo(app)
                     },
                 )
                 KoMenuItem(
-                    text = { Text("Rename") },
+                    text = { Text(stringResource(R.string.rename)) },
                     onClick = {
                         menuFor = null
                         renaming = app
                     },
                 )
                 KoMenuItem(
-                    text = { Text("Hide") },
+                    text = { Text(stringResource(R.string.hide)) },
                     onClick = {
                         menuFor = null
                         onHide(app)
@@ -143,7 +151,7 @@ fun AppDrawerScreen(
                 )
                 if (app.canUninstall) {
                     KoMenuItem(
-                        text = { Text("Uninstall") },
+                        text = { Text(stringResource(R.string.uninstall)) },
                         onClick = {
                             menuFor = null
                             onUninstall(app)
@@ -175,9 +183,9 @@ internal fun DrawerTabs(tabs: List<ProfileType>, selected: ProfileType, onSelect
     KoTabs(
         labels = tabs.map { tab ->
             when (tab) {
-                ProfileType.PERSONAL -> "Personal"
-                ProfileType.WORK -> "Work"
-                ProfileType.PRIVATE -> "Private"
+                ProfileType.PERSONAL -> stringResource(R.string.profile_personal)
+                ProfileType.WORK -> stringResource(R.string.profile_work)
+                ProfileType.PRIVATE -> stringResource(R.string.profile_private)
             }
         },
         selectedIndex = tabs.indexOf(selected).coerceAtLeast(0),
@@ -203,8 +211,8 @@ private fun DrawerIcon(entry: DrawerEntry) {
 internal fun ProfileBadge(profile: ProfileType) {
     val (icon, description) = when (profile) {
         ProfileType.PERSONAL -> return
-        ProfileType.WORK -> Icons.Outlined.BusinessCenter to "Work app"
-        ProfileType.PRIVATE -> Icons.Outlined.Lock to "Private Space app"
+        ProfileType.WORK -> Icons.Outlined.BusinessCenter to stringResource(R.string.work_app)
+        ProfileType.PRIVATE -> Icons.Outlined.Lock to stringResource(R.string.private_app)
     }
     Spacer(Modifier.width(KoSpacing.S))
     Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(16.dp))
@@ -219,13 +227,13 @@ internal fun ProfileBadge(profile: ProfileType) {
 private fun ProfileSectionHeader(section: DrawerSection, onTogglePaused: (UserProfile) -> Unit) {
     val title = when (section.type) {
         ProfileType.PERSONAL -> return
-        ProfileType.WORK -> if (section.profile?.isPaused == true) "Work (paused)" else "Work"
-        ProfileType.PRIVATE -> if (section.profile?.isPaused == true) "Private Space (locked)" else "Private Space"
+        ProfileType.WORK -> stringResource(if (section.profile?.isPaused == true) R.string.work_paused else R.string.profile_work)
+        ProfileType.PRIVATE -> stringResource(if (section.profile?.isPaused == true) R.string.private_space_locked else R.string.private_space)
     }
     val action = section.profile?.let { profile ->
         when (section.type) {
-            ProfileType.WORK -> if (profile.isPaused) "Resume" else "Pause"
-            else -> if (profile.isPaused) "Unlock" else "Lock"
+            ProfileType.WORK -> stringResource(if (profile.isPaused) R.string.resume else R.string.pause)
+            else -> stringResource(if (profile.isPaused) R.string.unlock else R.string.lock)
         }
     }
     Row(
@@ -253,15 +261,25 @@ private fun RenameAppDialog(app: InstalledApp, onRename: (String) -> Unit, onDis
     var label by remember(app.id) { mutableStateOf(app.label) }
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename App") },
+        title = { Text(stringResource(R.string.rename_app)) },
         text = {
             KoTextField(
                 value = label,
                 onValueChange = { label = it },
-                supportingText = "Leave empty to use the app's own name.",
+                supportingText = stringResource(R.string.empty_keeps_app_name),
             )
         },
-        confirmButton = { KoButton(onClick = { onRename(label) }, label = "Save", variant = KoButtonVariant.Primary) },
-        dismissButton = { KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text) },
+        confirmButton = { KoButton(onClick = { onRename(label) }, label = stringResource(R.string.save), variant = KoButtonVariant.Primary) },
+        dismissButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text) },
     )
+}
+
+/** The app names' style, with whatever the app drawer's Advanced Appearance sets. */
+@Composable
+private fun drawerLabelStyle(): TextStyle {
+    val text = LocalDrawerText.current
+    var style = MaterialTheme.typography.titleMedium
+    LocalCustomFonts.current.override(TextRole.SECTION_HEADER, text.font)?.let { style = style.copy(fontFamily = it) }
+    text.textSize?.let { style = style.copy(fontSize = it.sp, lineHeight = (it + 6).sp) }
+    return style
 }

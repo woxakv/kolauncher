@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
@@ -24,7 +26,7 @@ class FakeAppearanceSettingsRepository(
     override suspend fun setDrawerBackgroundOpacity(percent: Int) =
         appearance.update { it.copy(drawerBackgroundOpacity = AppearanceSettings.coerceOpacity(percent)) }
 
-    override suspend fun setCustomFontName(name: String?) = appearance.update { it.copy(customFontName = name) }
+    override suspend fun updateFonts(change: (FontSettings) -> FontSettings) = appearance.update { it.copy(fonts = change(it.fonts)) }
 
     override suspend fun setBackgroundImage(name: String?) = appearance.update { it.copy(backgroundImage = name) }
 
@@ -32,6 +34,9 @@ class FakeAppearanceSettingsRepository(
 
     override suspend fun setTextScale(scale: Float) =
         appearance.update { it.copy(textScale = AppearanceSettings.coerceTextScale(scale)) }
+
+    override suspend fun setDrawerText(text: DrawerText) =
+        appearance.update { it.copy(drawerText = text) }
 
     override suspend fun setLabelAlignment(alignment: HorizontalAlignment) =
         appearance.update { it.copy(labelAlignment = alignment) }

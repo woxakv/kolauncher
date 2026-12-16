@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.language.ScreenNames
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetDrawerTextUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,9 +21,16 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.look
 import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
-import io.github.woxakv.koreaderlauncher.domain.appearance.ImportCustomFontUseCase
-import io.github.woxakv.koreaderlauncher.domain.appearance.ResetCustomFontUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetBoldTextUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontWidgetUsage
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetRoleFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetDefaultFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RenameFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AttachFontFileUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AddFontUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetLabelAlignmentUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetReduceAnimationsUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.PaperInk
@@ -45,6 +55,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -59,6 +70,7 @@ class AppearanceSettingsViewModel @Inject constructor(
     private val setBoldText: SetBoldTextUseCase,
     private val stepTextScale: StepTextScaleUseCase,
     private val setLabelAlignment: SetLabelAlignmentUseCase,
+    private val setDrawerText: SetDrawerTextUseCase,
     private val setReduceAnimations: SetReduceAnimationsUseCase,
     private val setSlideBetweenPages: SetSlideBetweenPagesUseCase,
     private val setReadingTextSize: SetReadingTextSizeUseCase,
@@ -68,8 +80,15 @@ class AppearanceSettingsViewModel @Inject constructor(
     private val setBorderWidth: SetBorderWidthUseCase,
     private val setInk: SetInkUseCase,
     private val setCardFill: SetCardFillUseCase,
-    private val importCustomFont: ImportCustomFontUseCase,
-    private val resetCustomFont: ResetCustomFontUseCase,
+    private val addFont: AddFontUseCase,
+    private val attachFontFile: AttachFontFileUseCase,
+    private val renameFont: RenameFontUseCase,
+    private val deleteFont: DeleteFontUseCase,
+    private val setDefaultFont: SetDefaultFontUseCase,
+    private val setRoleFont: SetRoleFontUseCase,
+    private val fontStore: CustomFontStore,
+    private val fontWidgets: FontWidgetUsage,
+    private val names: ScreenNames,
     private val applyEinkPreset: ApplyEinkPresetUseCase,
     private val importBackgroundImage: ImportBackgroundImageUseCase,
     private val removeBackgroundImage: RemoveBackgroundImageUseCase,
@@ -123,6 +142,10 @@ class AppearanceSettingsViewModel @Inject constructor(
     /** Changes the text size by [steps] of [AppearanceSettings.TEXT_SCALE_STEP]. */
     fun onTextScaleStep(steps: Int) {
         viewModelScope.launch { stepTextScale(steps) }
+    }
+
+    fun onDrawerTextChanged(text: DrawerText) {
+        viewModelScope.launch { setDrawerText(text) }
     }
 
     fun onLabelAlignmentSelected(alignment: HorizontalAlignment) {
@@ -263,13 +286,77 @@ class AppearanceSettingsViewModel @Inject constructor(
         viewModelScope.launch { applyEinkPreset() }
     }
 
+    /** The ids of the listed fonts with no file on this device. */
+    val missingFonts: StateFlow<Set<String>> = appearanceSettings.appearance
+        .map { settings -> settings.fonts.fonts.map { it.id }.filter { fontStore.file(it) == null }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val _fontToName = MutableStateFlow<String?>(null)
+
+    /** The id of a font just added, for the user to name. */
+    val fontToName: StateFlow<String?> = _fontToName.asStateFlow()
+
+    private val _deleteRequest = MutableStateFlow<DeleteFontRequest?>(null)
+
+    /** The font the user is being asked about deleting. */
+    val deleteRequest: StateFlow<DeleteFontRequest?> = _deleteRequest.asStateFlow()
+
     /** [uri] is the document the system file picker returned. */
     fun onFontPicked(uri: String) {
-        viewModelScope.launch { _fontRejected.value = !importCustomFont(uri) }
+        viewModelScope.launch {
+            val id = addFont(uri)
+            _fontRejected.value = id == null
+            _fontToName.value = id
+        }
     }
 
-    fun onResetFont() {
-        _fontRejected.value = false
-        viewModelScope.launch { resetCustomFont() }
+    /** A file for a listed font that has none. */
+    fun onFontFilePicked(id: String, uri: String) {
+        viewModelScope.launch { _fontRejected.value = !attachFontFile(id, uri) }
+    }
+
+    fun onRenameFont(id: String, name: String) {
+        _fontToName.value = null
+        viewModelScope.launch { renameFont(id, name) }
+    }
+
+    fun onFontNamed() {
+        _fontToName.value = null
+    }
+
+    fun onAskDeleteFont(id: String) {
+        viewModelScope.launch {
+            val settings = appearanceSettings.appearance.first()
+            val fonts = settings.fonts
+            val font = fonts.fonts.firstOrNull { it.id == id } ?: return@launch
+            val ref = FontRef.Added(id)
+            val places = listOfNotNull(names.defaultFont().takeIf { fonts.default == ref }) +
+                TextRole.entries.filter { fonts.roles[it] == ref }.map(names::textRole) +
+                listOfNotNull(names.appDrawer().takeIf { settings.drawerText.font == ref }) +
+                fontWidgets.widgetsUsing(id)
+            _deleteRequest.value = DeleteFontRequest(id, font.name, places)
+        }
+    }
+
+    fun onConfirmDeleteFont() {
+        val request = _deleteRequest.value ?: return
+        _deleteRequest.value = null
+        viewModelScope.launch { deleteFont(request.id) }
+    }
+
+    fun onCancelDeleteFont() {
+        _deleteRequest.value = null
+    }
+
+    fun onDefaultFontSelected(font: FontRef) {
+        viewModelScope.launch { setDefaultFont(font) }
+    }
+
+    /** Null makes [role] follow the Default font. */
+    fun onRoleFontSelected(role: TextRole, font: FontRef?) {
+        viewModelScope.launch { setRoleFont(role, font) }
     }
 }
+
+/** What deleting a font would change: the [places] that use it go back to the Default. */
+data class DeleteFontRequest(val id: String, val name: String, val places: List<String>)

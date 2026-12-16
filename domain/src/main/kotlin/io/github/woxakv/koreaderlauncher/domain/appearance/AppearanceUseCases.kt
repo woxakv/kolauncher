@@ -68,6 +68,10 @@ class SetLabelAlignmentUseCase(private val settings: AppearanceSettingsRepositor
     suspend operator fun invoke(alignment: HorizontalAlignment) = settings.setLabelAlignment(alignment)
 }
 
+class SetDrawerTextUseCase(private val settings: AppearanceSettingsRepository) {
+    suspend operator fun invoke(text: DrawerText) = settings.setDrawerText(text)
+}
+
 class SetReadingTextSizeUseCase(private val settings: AppearanceSettingsRepository) {
     suspend operator fun invoke(size: ReadingTextSize) = settings.setReadingTextSize(size)
 }
@@ -110,30 +114,6 @@ class SetPaperUseCase(private val settings: AppearanceSettingsRepository) {
 
 class SetInkUseCase(private val settings: AppearanceSettingsRepository) {
     suspend operator fun invoke(dark: Boolean, color: Int?) = settings.setInk(dark, color)
-}
-
-/** Copies a font file into app storage and switches to it. */
-class ImportCustomFontUseCase(
-    private val settings: AppearanceSettingsRepository,
-    private val fonts: CustomFontStore,
-) {
-    /** False, leaving the setting unchanged, when the file at [uri] isn't a usable .ttf/.otf. */
-    suspend operator fun invoke(uri: String): Boolean {
-        val name = fonts.import(uri) ?: return false
-        settings.setCustomFontName(name)
-        return true
-    }
-}
-
-/** Back to the system font; the stored copy is deleted. */
-class ResetCustomFontUseCase(
-    private val settings: AppearanceSettingsRepository,
-    private val fonts: CustomFontStore,
-) {
-    suspend operator fun invoke() {
-        settings.setCustomFontName(null)
-        fonts.clear()
-    }
 }
 
 /** Copies a picture into app storage and shows it behind the launcher. */

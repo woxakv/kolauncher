@@ -22,6 +22,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        // An untranslated string shows in English; it must not fail a build.
+        disable += "MissingTranslation"
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

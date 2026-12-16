@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,15 +33,16 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.PaperInk
 
 /** Colours offered in the picker for a Paper or an Ink: pale to dark, plus a few tinted papers. */
-private val PaperInkSwatches = listOf(
-    KoSwatch("White", 0xFFFFFF),
-    KoSwatch("Cream", 0xF4ECD8),
-    KoSwatch("Light gray", 0xE6E6E6),
-    KoSwatch("Sage", 0xDCE5D5),
-    KoSwatch("Dark gray", 0x333333),
-    KoSwatch("Charcoal", 0x1E1E1E),
-    KoSwatch("Navy", 0x0B1F3A),
-    KoSwatch("Black", 0x000000),
+private val PaperInkSwatches: List<KoSwatch>
+    @Composable get() = listOf(
+    KoSwatch(stringResource(R.string.colour_white), 0xFFFFFF),
+    KoSwatch(stringResource(R.string.colour_cream), 0xF4ECD8),
+    KoSwatch(stringResource(R.string.colour_light_gray), 0xE6E6E6),
+    KoSwatch(stringResource(R.string.colour_sage), 0xDCE5D5),
+    KoSwatch(stringResource(R.string.colour_dark_gray), 0x333333),
+    KoSwatch(stringResource(R.string.colour_charcoal), 0x1E1E1E),
+    KoSwatch(stringResource(R.string.colour_navy), 0x0B1F3A),
+    KoSwatch(stringResource(R.string.colour_black), 0x000000),
 )
 
 /**
@@ -57,12 +60,9 @@ fun PaperInkSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        ThemeColours("Light Theme Colours", false, appearance, onPaperChange, onInkChange, onFixContrast, onCardFillChange, onFixCardContrast)
-        ThemeColours("Dark Theme Colours", true, appearance, onPaperChange, onInkChange, onFixContrast, onCardFillChange, onFixCardContrast)
-        SettingsNote(
-            "Each theme keeps its own Paper, Ink and Card fill (the background of Sections, dialogs and menus). Outlines, dividers and secondary text follow them. " +
-                "Reading widgets follow too. Reset returns to black and white.",
-        )
+        ThemeColours(stringResource(R.string.light_colours), false, appearance, onPaperChange, onInkChange, onFixContrast, onCardFillChange, onFixCardContrast)
+        ThemeColours(stringResource(R.string.dark_colours), true, appearance, onPaperChange, onInkChange, onFixContrast, onCardFillChange, onFixCardContrast)
+        SettingsNote(stringResource(R.string.paper_ink_note))
     }
 }
 
@@ -89,49 +89,49 @@ private fun ThemeColours(
     Column(Modifier.padding(bottom = KoSpacing.M)) {
         KoSection(title) {
             ColourChoiceRow(
-                title = "Paper (background)",
-                pickerTitle = "Choose Paper",
+                title = stringResource(R.string.paper),
+                pickerTitle = stringResource(R.string.choose_paper),
                 colour = shownPaper,
                 isDefault = paper == null,
-                defaultName = if (dark) "Black" else "White",
+                defaultName = stringResource(if (dark) R.string.colour_black else R.string.colour_white),
                 onChange = { onPaperChange(dark, it) },
                 onReset = { onPaperChange(dark, null) },
             )
             KoDivider()
             ColourChoiceRow(
-                title = "Ink (text)",
-                pickerTitle = "Choose Ink",
+                title = stringResource(R.string.ink_text),
+                pickerTitle = stringResource(R.string.choose_ink),
                 colour = shownInk,
                 isDefault = ink == null,
-                defaultName = if (dark) "White" else "Black",
+                defaultName = stringResource(if (dark) R.string.colour_white else R.string.colour_black),
                 onChange = { onInkChange(dark, it) },
                 onReset = { onInkChange(dark, null) },
             )
             KoDivider()
             val readable = PaperInk.isReadable(shownPaper, shownInk)
             KoRow(
-                title = "Contrast ${"%.1f".format(contrast)}:1",
-                supporting = if (readable) "Easy to read." else "Hard to read. Text needs at least 4.5:1.",
+                title = stringResource(R.string.contrast, "%.1f".format(contrast)),
+                supporting = stringResource(if (readable) R.string.easy_to_read else R.string.hard_to_read),
                 trailing = if (readable) null else {
-                    { KoButton(onClick = { onFixContrast(dark) }, label = "Fix") }
+                    { KoButton(onClick = { onFixContrast(dark) }, label = stringResource(R.string.fix)) }
                 },
             )
             KoDivider()
             ColourChoiceRow(
-                title = "Card fill",
-                pickerTitle = "Choose Card Fill",
+                title = stringResource(R.string.card_fill),
+                pickerTitle = stringResource(R.string.choose_card_fill),
                 colour = cardFill ?: shownPaper,
                 isDefault = cardFill == null,
-                defaultName = "Same as Paper",
+                defaultName = stringResource(R.string.same_as_paper),
                 onChange = { onCardFillChange(dark, it) },
                 onReset = { onCardFillChange(dark, null) },
             )
             if (cardFill != null && !PaperInk.isReadable(cardFill, shownInk)) {
                 KoDivider()
                 KoRow(
-                    title = "Text on cards ${"%.1f".format(PaperInk.contrast(cardFill, shownInk))}:1",
-                    supporting = "Hard to read on cards. Text needs at least 4.5:1.",
-                    trailing = { KoButton(onClick = { onFixCardContrast(dark) }, label = "Fix") },
+                    title = stringResource(R.string.cards_contrast, "%.1f".format(PaperInk.contrast(cardFill, shownInk))),
+                    supporting = stringResource(R.string.cards_hard_to_read),
+                    trailing = { KoButton(onClick = { onFixCardContrast(dark) }, label = stringResource(R.string.fix)) },
                 )
             }
         }
@@ -162,9 +162,9 @@ private fun ColourChoiceRow(
                         .background(Color(AccentResolver.opaque(colour)), CircleShape)
                         .border(BorderStroke(1.dp, colors.gray500), CircleShape),
                 ) {}
-                KoButton(onClick = { picking = true }, label = "Choose")
+                KoButton(onClick = { picking = true }, label = stringResource(R.string.choose))
                 if (!isDefault) {
-                    KoButton(onClick = onReset, label = "Reset", variant = KoButtonVariant.Text)
+                    KoButton(onClick = onReset, label = stringResource(R.string.reset), variant = KoButtonVariant.Text)
                 }
             }
         },

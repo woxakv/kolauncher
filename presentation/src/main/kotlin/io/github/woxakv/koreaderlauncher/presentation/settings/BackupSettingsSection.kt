@@ -1,5 +1,14 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import io.github.woxakv.koreaderlauncher.presentation.R
+import android.content.ActivityNotFoundException
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import dagger.hilt.android.EntryPointAccessors
+import io.github.woxakv.koreaderlauncher.presentation.hostedwidget.LauncherWidgetHostEntryPoint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
@@ -23,10 +32,13 @@ fun BackupSettingsRoute(modifier: Modifier = Modifier) {
     val viewModel: BackupViewModel = hiltViewModel()
     val message by viewModel.message.collectAsState()
     val confirmingImport by viewModel.confirmingImport.collectAsState()
+    val replacesWidgets by viewModel.replacesWidgets.collectAsState()
+    WidgetPermissionDialog(viewModel)
 
     BackupSettingsSection(
         message = message,
         confirmingImport = confirmingImport,
+        replacesWidgets = replacesWidgets,
         onExportTargetPicked = viewModel::onExportTargetPicked,
         onImportFilePicked = viewModel::onImportFilePicked,
         onImportConfirmed = viewModel::onImportConfirmed,
@@ -34,6 +46,30 @@ fun BackupSettingsRoute(modifier: Modifier = Modifier) {
         onMessageDismissed = viewModel::onMessageDismissed,
         modifier = modifier,
     )
+}
+
+/** Shows Android's "allow creating widgets" dialog when putting a widget back needs it. */
+@Composable
+private fun WidgetPermissionDialog(viewModel: BackupViewModel) {
+    val request by viewModel.permissionRequest.collectAsState()
+    val context = LocalContext.current
+    val host = remember(context) {
+        EntryPointAccessors.fromApplication(context.applicationContext, LauncherWidgetHostEntryPoint::class.java)
+            .launcherWidgetHost()
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.onPermissionResult()
+    }
+
+    LaunchedEffect(request) {
+        val asked = request ?: return@LaunchedEffect
+        viewModel.onPermissionRequestLaunched()
+        try {
+            launcher.launch(host.bindPermissionIntent(asked.appWidgetId, asked.provider))
+        } catch (_: ActivityNotFoundException) {
+            viewModel.onPermissionResult()
+        }
+    }
 }
 
 /**
@@ -50,6 +86,7 @@ fun BackupSettingsSection(
     onImportCancelled: () -> Unit,
     onMessageDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    replacesWidgets: Boolean = false,
 ) {
     val exportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -59,32 +96,28 @@ fun BackupSettingsSection(
     ) { uri -> uri?.let { onImportFilePicked(it.toString()) } }
 
     SettingsSections(modifier) {
-        SettingsScreenTitle("Backup")
-        SettingsNote(
-            "A Backup holds your appearance and gesture settings and your Pages with their " +
-                "Launcher widgets. It does not hold Hosted widgets, folder access, the font, " +
-                "the background picture, hidden apps or Reading widget settings.",
-        )
-        KoSection("Backup File") {
+        SettingsScreenTitle(stringResource(R.string.backup_title))
+        SettingsNote(stringResource(R.string.backup_note))
+        KoSection(stringResource(R.string.backup_file)) {
             KoRow(
-                title = "Export",
-                supporting = "Save your settings and Pages to a file.",
+                title = stringResource(R.string.export),
+                supporting = stringResource(R.string.export_note),
                 trailing = {
                     KoButton(
                         onClick = { exportPicker.launch(BACKUP_FILE_NAME) },
-                        label = "Export",
+                        label = stringResource(R.string.export),
                         variant = KoButtonVariant.Primary,
                     )
                 },
             )
             KoDivider()
             KoRow(
-                title = "Import",
-                supporting = "Replace your settings and Pages with a Backup file.",
+                title = stringResource(R.string.import_backup),
+                supporting = stringResource(R.string.import_note),
                 trailing = {
                     KoButton(
                         onClick = { importPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                        label = "Import",
+                        label = stringResource(R.string.import_backup),
                     )
                 },
             )
@@ -94,12 +127,14 @@ fun BackupSettingsSection(
     if (confirmingImport) {
         KoDialog(
             onDismissRequest = onImportCancelled,
-            title = { Text("Replace Current Settings") },
+            title = { Text(stringResource(R.string.replace_settings)) },
             text = {
-                Text("Importing replaces your appearance, gestures and Pages with the ones in this Backup.")
+                val note = stringResource(R.string.import_replaces)
+                val widgets = stringResource(R.string.import_replaces_widgets)
+                Text(if (replacesWidgets) "$note $widgets" else note)
             },
-            confirmButton = { KoButton(onClick = onImportConfirmed, label = "Replace", variant = KoButtonVariant.Primary) },
-            dismissButton = { KoButton(onClick = onImportCancelled, label = "Cancel", variant = KoButtonVariant.Text) },
+            confirmButton = { KoButton(onClick = onImportConfirmed, label = stringResource(R.string.replace), variant = KoButtonVariant.Primary) },
+            dismissButton = { KoButton(onClick = onImportCancelled, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text) },
         )
     }
 
@@ -107,37 +142,34 @@ fun BackupSettingsSection(
         KoDialog(
             onDismissRequest = onMessageDismissed,
             title = { Text(it.title()) },
-            text = { Text(it.text()) },
-            confirmButton = { KoButton(onClick = onMessageDismissed, label = "OK", variant = KoButtonVariant.Primary) },
+            text = { Text(it.text(LocalContext.current.resources)) },
+            confirmButton = { KoButton(onClick = onMessageDismissed, label = stringResource(R.string.ok), variant = KoButtonVariant.Primary) },
         )
     }
 }
 
-private fun BackupMessage.title(): String = when (this) {
-    BackupMessage.Exported -> "Backup Saved"
-    BackupMessage.ExportFailed -> "Couldn't Save the Backup"
-    is BackupMessage.Restored -> "Backup Imported"
-    else -> "Couldn't Import"
-}
+@Composable
+private fun BackupMessage.title(): String = stringResource(
+    when (this) {
+        BackupMessage.Exported -> R.string.backup_saved_title
+        BackupMessage.ExportFailed -> R.string.backup_not_saved_title
+        is BackupMessage.Restored -> R.string.backup_imported_title
+        else -> R.string.backup_not_imported_title
+    },
+)
 
-private fun BackupMessage.text(): String = when (this) {
-    BackupMessage.Exported -> "Your Backup file was saved."
-    BackupMessage.ExportFailed -> "The file could not be written. Nothing was saved."
-    BackupMessage.ReadFailed -> "That file could not be read. Nothing was changed."
-    BackupMessage.NotABackup -> "That file is not a KoLauncher Backup. Nothing was changed."
-    is BackupMessage.TooNew ->
-        "That Backup was made by a newer KoLauncher (Backup version $version). Update KoLauncher to import it. Nothing was changed."
-    BackupMessage.Damaged -> "That Backup is damaged or incomplete. Nothing was changed."
-    BackupMessage.WriteFailed -> "Your settings could not be saved. Nothing was changed."
-    is BackupMessage.Restored -> buildString {
-        append("Your appearance, gestures and Pages were replaced. Hosted widgets stay as they are. ")
-        append("Folder access is not in a Backup: grant the folders again. ")
-        append("Apps chosen in Launcher widgets from another profile or device may need choosing again. ")
-        when {
-            fontKept -> append("The font you already chose on this device was kept.")
-            fontToChooseAgain != null ->
-                append("Choose the font ($fontToChooseAgain) again; the system font is used until then.")
-            else -> append("The font is not in a Backup either; choose it again if you use one.")
-        }
-    }
+private fun BackupMessage.text(resources: Resources): String = when (this) {
+    BackupMessage.Exported -> resources.getString(R.string.backup_saved)
+    BackupMessage.ExportFailed -> resources.getString(R.string.backup_not_written)
+    BackupMessage.ReadFailed -> resources.getString(R.string.backup_unreadable)
+    BackupMessage.NotABackup -> resources.getString(R.string.backup_not_one)
+    is BackupMessage.TooNew -> resources.getString(R.string.backup_too_new, version)
+    BackupMessage.Damaged -> resources.getString(R.string.backup_damaged)
+    BackupMessage.WriteFailed -> resources.getString(R.string.backup_not_applied)
+    is BackupMessage.Restored -> listOfNotNull(
+        resources.getString(R.string.backup_restored),
+        resources.getString(R.string.backup_choose_background).takeIf { chooseBackground },
+        missingFonts.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.backup_missing_fonts, it.joinToString()) },
+        missingWidgets.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.backup_missing_widgets, it.joinToString()) },
+    ).joinToString(" ")
 }

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.navigation
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +44,7 @@ import io.github.woxakv.koreaderlauncher.presentation.page.PageScreen
 import io.github.woxakv.koreaderlauncher.presentation.page.PageGesturesViewModel
 import io.github.woxakv.koreaderlauncher.presentation.page.onVerticalSwipes
 import io.github.woxakv.koreaderlauncher.presentation.settings.AppearanceSettingsRoute
+import io.github.woxakv.koreaderlauncher.presentation.settings.LanguageSettingsRoute
 import io.github.woxakv.koreaderlauncher.presentation.settings.GestureSettingsSection
 import io.github.woxakv.koreaderlauncher.presentation.settings.PageSettingsSection
 import io.github.woxakv.koreaderlauncher.presentation.settings.PageSettingsViewModel
@@ -167,9 +170,9 @@ fun AppNavHost(
                     navController.navigate(SettingsSection.PAGES.route) { launchSingleTop = true }
                 },
                 modifier = Modifier.onVerticalSwipes(
-                    upLabel = "Open app drawer",
+                    upLabel = stringResource(R.string.open_app_drawer),
                     onSwipeUp = openDrawer,
-                    downLabel = "Swipe down action",
+                    downLabel = stringResource(R.string.swipe_down_action),
                     onSwipeDown = gestures::onSwipeDown,
                 ),
                 onSwipePastEdge = swipePastEdge,
@@ -409,7 +412,7 @@ fun AppNavHost(
                         isLoading = isLoading,
                         onRefresh = viewModel::forceRefresh,
                         dictionaries = dictionaries,
-                        skippedDictionariesNote = skippedNote,
+                        skippedDictionaries = skippedNote,
                         onDictionariesOpened = viewModel::onDictionariesOpened,
                         onDictionaryToggled = viewModel::onDictionaryToggled,
                     )
@@ -467,13 +470,14 @@ private fun SettingsSectionContent(section: SettingsSection, navController: NavH
             ReadingSourcesSettings(state, viewModel::onTreeSelected, viewModel::onRevoke)
         }
         SettingsSection.APPEARANCE -> AppearanceSettingsRoute()
+        SettingsSection.LANGUAGE -> LanguageSettingsRoute()
         SettingsSection.PAGES -> {
             val pageSettings: PageSettingsViewModel = hiltViewModel()
             val cellSizeDp by pageSettings.cellSizeDp.collectAsState()
             val pageMarginDp by pageSettings.pageMarginDp.collectAsState()
             val pagesSettings: PagesSettingsViewModel = hiltViewModel()
             val pages by pagesSettings.pages.collectAsState()
-            val presetNotice by pagesSettings.notice.collectAsState()
+            val skippedWidgets by pagesSettings.skippedWidgets.collectAsState()
             PageSettingsSection(
                 cellSizeDp = cellSizeDp,
                 onCellSizeStep = pageSettings::onCellSizeStep,
@@ -489,7 +493,7 @@ private fun SettingsSectionContent(section: SettingsSection, navController: NavH
                 pages = pages,
                 onAddPage = pagesSettings::onAddPage,
                 onAddPreset = pagesSettings::onAddPreset,
-                notice = presetNotice,
+                skippedWidgets = skippedWidgets,
                 onRenamePage = pagesSettings::onRenamePage,
                 onMovePage = pagesSettings::onMovePage,
                 onRemovePage = pagesSettings::onRemovePage,

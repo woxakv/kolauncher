@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
+import androidx.compose.ui.text.TextStyle
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -58,7 +61,7 @@ fun <T> SearchableAppList(
     autoFocusSearch: Boolean = false,
     onItemLongClick: ((T) -> Unit)? = null,
     rowMenu: @Composable (T) -> Unit = {},
-    searchPlaceholder: String = "Search apps",
+    searchPlaceholder: String = stringResource(R.string.search_apps),
 ) = SearchableAppList(
     query = query,
     sections = listOf(AppListSection(key = Unit, items = items)),
@@ -103,7 +106,9 @@ fun <T> SearchableAppList(
     icons: IconPosition = IconPosition.OFF,
     icon: @Composable (T) -> Unit = {},
     badge: @Composable (T) -> Unit = {},
-    searchPlaceholder: String = "Search apps",
+    searchPlaceholder: String = stringResource(R.string.search_apps),
+    /** The style of the row labels; null is the Section header one. */
+    labelStyle: TextStyle? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -169,7 +174,7 @@ fun <T> SearchableAppList(
                                 icon(item)
                                 Spacer(Modifier.width(KoSpacing.M))
                             }
-                            Text(text = label(item), style = MaterialTheme.typography.titleMedium)
+                            Text(text = label(item), style = labelStyle ?: MaterialTheme.typography.titleMedium)
                             badge(item)
                             if (icons == IconPosition.RIGHT) {
                                 Spacer(Modifier.width(KoSpacing.M))

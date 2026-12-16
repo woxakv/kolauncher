@@ -251,12 +251,12 @@ class GetNextInSeriesUseCaseTest {
 
     @Test
     fun `with no series among the books, automatic says none was found`() = runTest {
-        assertEquals(LibraryMessage("No series found"), message(book("Alone", series = null, openedAt = 10)))
+        assertEquals(LibraryMessage(Notice.NoSeries), message(book("Alone", series = null, openedAt = 10)))
     }
 
     @Test
     fun `automatic says all series are finished only when every one is`() = runTest {
-        val finished = LibraryMessage("All series finished")
+        val finished = LibraryMessage(Notice.AllSeriesFinished)
         val done = book("Done", openedAt = 10, finished = true)
 
         assertEquals(finished, message(done))
@@ -268,7 +268,7 @@ class GetNextInSeriesUseCaseTest {
     @Test
     fun `with every opened series finished and another unopened, says no unfinished one was opened`() = runTest {
         assertEquals(
-            LibraryMessage("No unfinished series opened"),
+            LibraryMessage(Notice.NoUnfinishedSeries),
             message(book("Done", openedAt = 10, finished = true), book("Unopened", series = "Other")),
         )
     }
@@ -276,7 +276,7 @@ class GetNextInSeriesUseCaseTest {
     @Test
     fun `automatic says no series is opened while none has been`() = runTest {
         assertEquals(
-            LibraryMessage("No series opened yet"),
+            LibraryMessage(Notice.NoSeriesOpened),
             message(book("Unopened"), book("Alone", series = null, openedAt = 10)),
         )
     }
@@ -285,7 +285,7 @@ class GetNextInSeriesUseCaseTest {
     fun `a pinned series that disappeared is named, and automatic does not take over`() = runTest {
         val message = message(book("Elsewhere", series = "Other", openedAt = 10), pinnedTo = "The Saga")
 
-        assertEquals(LibraryMessage("No books in The Saga", WidgetTap.OpenSettings), message)
+        assertEquals(LibraryMessage(Notice.NoBooksInSeries("The Saga"), WidgetTap.OpenSettings), message)
     }
 
     private companion object {

@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.data.repository
 
+import io.github.woxakv.koreaderlauncher.domain.backup.VocabReviewBackup
 import io.github.woxakv.koreaderlauncher.data.local.srs.VocabCardStateDto
 import io.github.woxakv.koreaderlauncher.data.local.srs.VocabReviewSqliteDataSource
 import io.github.woxakv.koreaderlauncher.domain.model.VocabCardDirection
@@ -10,7 +11,19 @@ import javax.inject.Inject
 
 class VocabReviewRepositoryImpl @Inject constructor(
     private val vocabReviewSqliteDataSource: VocabReviewSqliteDataSource,
-) : VocabReviewRepository {
+) : VocabReviewRepository, VocabReviewBackup {
+
+    override suspend fun allStates(): List<VocabCardState> =
+        vocabReviewSqliteDataSource.getAllStates().map { it.toDomain() }
+
+    override suspend fun save(states: List<VocabCardState>) = vocabReviewSqliteDataSource.save(
+        states.map {
+            VocabCardStateDto(
+                it.word, it.direction, it.easeFactor, it.intervalDays, it.dueAtEpochSeconds, it.reviewCount,
+                it.lapseCount, it.updatedAtEpochSeconds,
+            )
+        },
+    )
 
     override suspend fun getState(word: String, direction: VocabCardDirection): VocabCardState? =
         vocabReviewSqliteDataSource.getState(word, direction)?.toDomain()

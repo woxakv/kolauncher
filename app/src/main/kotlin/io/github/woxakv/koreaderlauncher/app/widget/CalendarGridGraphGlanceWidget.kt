@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import android.content.Context
 import androidx.compose.runtime.remember
 import androidx.datastore.preferences.core.Preferences
@@ -17,7 +18,8 @@ import io.github.woxakv.koreaderlauncher.core.result.getOrNull
 import io.github.woxakv.koreaderlauncher.presentation.widget.CalendarGridGraphWidgetContent
 import io.github.woxakv.koreaderlauncher.presentation.widget.assignBuckets
 import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetTextScale
-import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetTypeface
+import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetText
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.presentation.widget.renderHeatmapFor
 import java.time.LocalDate
 
@@ -47,12 +49,13 @@ class CalendarGridGraphGlanceWidget(
             .getOrNull()
             ?.let { stats -> assignBuckets(stats, days, today, settings.metric::valueOf) }
 
-        provideReadingContent(context) { dark, accent ->
+        provideReadingContent(context, ReadingWidgetKind.ACTIVITY_HEATMAP) { dark, accent ->
             // Drawn for the box the widget has (inside its padding), so a larger widget gets larger cells.
             val size = LocalSize.current
-            val textScale = LocalWidgetTextScale.current
+            val text = LocalWidgetText.current
+            val textScale = LocalWidgetTextScale.current * text.factor(TextRole.CAPTION)
             val screen = context.resources.displayMetrics
-            val typeface = LocalWidgetTypeface.current
+            val typeface = text.typeface(TextRole.CAPTION)
             val heatmap = remember(dark, accent, size, textScale, settings, typeface) {
                 buckets?.let {
                     renderHeatmapFor(it, today, days, size, textScale, screen.density, screen.widthPixels, screen.heightPixels, dark, accent, typeface)

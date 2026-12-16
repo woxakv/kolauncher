@@ -63,7 +63,7 @@ class GetBookshelfUseCaseTest {
             settings = BookshelfSettings(groupBy = GroupBy.SERIES),
         ) as BookshelfView.Stacks
 
-        assertEquals(listOf("Alpha", "Zeta"), view.stacks.map { it.name })
+        assertEquals(listOf(StackName.Named("Alpha"), StackName.Named("Zeta")), view.stacks.map { it.name })
         assertEquals(listOf(1, 2), view.stacks.map { it.count })
         assertEquals(listOf("new", "old"), view.stacks.last().covers.map { it.title })
         assertEquals(WidgetTap.OpenStack(GroupBy.SERIES, libraryNameKey("Zeta")), view.stacks.last().tap)
@@ -81,7 +81,7 @@ class GetBookshelfUseCaseTest {
             ),
         ) as BookshelfView.Stacks
 
-        assertEquals(listOf("S1", "S2"), view.stacks.map { it.name })
+        assertEquals(listOf(StackName.Named("S1"), StackName.Named("S2")), view.stacks.map { it.name })
         assertEquals(2, view.totalSets)
     }
 
@@ -113,8 +113,8 @@ class GetBookshelfUseCaseTest {
     fun `an empty Folder filter says so, and its heading is the folder's own name`() = runTest {
         val view = shelf(book("A", 10), settings = BookshelfSettings(filter = BookshelfFilter.Folder("Gone")))
 
-        assertEquals(LibraryMessage("No books in the folder Gone"), (view as BookshelfView.Empty).message)
-        assertEquals("Sci-fi", BookshelfSettings(filter = BookshelfFilter.Folder("Fiction/Sci-fi")).defaultHeading)
+        assertEquals(LibraryMessage(Notice.NoBooksInFolder("Gone")), (view as BookshelfView.Empty).message)
+        assertEquals(ShelfHeading.Words("Sci-fi"), BookshelfSettings(filter = BookshelfFilter.Folder("Fiction/Sci-fi")).defaultHeading)
     }
 
     @Test
@@ -175,7 +175,7 @@ class GetBookshelfUseCaseTest {
 
     @Test
     fun `says there is nothing to show when no book was opened`() = runTest {
-        assertEquals(message("No books opened yet"), shelf(book("Unread", null)))
+        assertEquals(message(Notice.NoBooksOpened), shelf(book("Unread", null)))
     }
 
     @Test
@@ -266,7 +266,7 @@ class GetBookshelfUseCaseTest {
     fun `follows the Library as it changes`() = runTest {
         val repository = FakeLibraryRepository()
         val bookshelf = GetBookshelfUseCase(repository)(BookshelfSettings())
-        assertEquals(message("No books in your Library"), bookshelf.first())
+        assertEquals(message(Notice.EmptyLibrary), bookshelf.first())
 
         repository.state.value = listOf(book("New", 10))
 
@@ -358,7 +358,7 @@ class GetBookshelfUseCaseTest {
             settings = BookshelfSettings(filter = BookshelfFilter.Collection("Favorites")),
         )
 
-        assertEquals("No books in the collection Favorites", (view as BookshelfView.Empty).message.text)
+        assertEquals(Notice.NoBooksInCollection("Favorites"), (view as BookshelfView.Empty).message.notice)
     }
 
     @Test
@@ -404,7 +404,7 @@ class GetBookshelfUseCaseTest {
             settings = BookshelfSettings(filter = BookshelfFilter.Author("Ann"), minRating = 5),
         )
 
-        assertEquals("No books match the status and rating", (view as BookshelfView.Empty).message.text)
+        assertEquals(Notice.NoBooksMatch, (view as BookshelfView.Empty).message.notice)
     }
 
     private fun volume(
@@ -538,15 +538,15 @@ class GetBookshelfUseCaseTest {
         val series = BookshelfSettings(filter = BookshelfFilter.Series("Dune"))
 
         assertEquals(null, headingOf(series))
-        assertEquals("Dune", headingOf(series.copy(showHeading = true)))
+        assertEquals(ShelfHeading.Words("Dune"), headingOf(series.copy(showHeading = true)))
     }
 
     @Test
     fun `a shelf without a filter can carry its order as a heading`() = runTest {
         assertEquals(null, headingOf(BookshelfSettings()))
-        assertEquals("Latest opened", headingOf(BookshelfSettings(showHeading = true)))
+        assertEquals(ShelfHeading.ForOrder(BookshelfOrder.LATEST_OPENED), headingOf(BookshelfSettings(showHeading = true)))
         assertEquals(
-            "Latest added",
+            ShelfHeading.ForOrder(BookshelfOrder.LATEST_ADDED),
             headingOf(BookshelfSettings(showHeading = true, order = BookshelfOrder.LATEST_ADDED)),
         )
     }
@@ -555,8 +555,8 @@ class GetBookshelfUseCaseTest {
     fun `a typed heading replaces the default, and a blank one keeps it`() = runTest {
         val shown = BookshelfSettings(showHeading = true)
 
-        assertEquals("To read next", headingOf(shown.copy(headingText = "  To read next ")))
-        assertEquals("Latest opened", headingOf(shown.copy(headingText = "   ")))
+        assertEquals(ShelfHeading.Words("To read next"), headingOf(shown.copy(headingText = "  To read next ")))
+        assertEquals(ShelfHeading.ForOrder(BookshelfOrder.LATEST_OPENED), headingOf(shown.copy(headingText = "   ")))
         // Off means off, whatever was typed.
         assertEquals(null, headingOf(BookshelfSettings(headingText = "To read next")))
     }
@@ -565,11 +565,11 @@ class GetBookshelfUseCaseTest {
     fun `an order the filter does not allow is named by the order actually used`() = runTest {
         val author = BookshelfSettings(showHeading = true, order = BookshelfOrder.SERIES_NUMBER)
 
-        assertEquals("Latest opened", headingOf(author))
+        assertEquals(ShelfHeading.ForOrder(BookshelfOrder.LATEST_OPENED), headingOf(author))
     }
 
-    private fun message(text: String, tap: WidgetTap = WidgetTap.OpenSettings) =
-        BookshelfView.Empty(LibraryMessage(text, tap))
+    private fun message(notice: Notice, tap: WidgetTap = WidgetTap.OpenSettings) =
+        BookshelfView.Empty(LibraryMessage(notice, tap))
 
     private suspend fun shelfWith(
         status: LibraryStatus,
@@ -586,7 +586,7 @@ class GetBookshelfUseCaseTest {
         val view = shelfWith(READY.copy(booksAccess = false), book("A", 10))
 
         assertEquals(
-            message("Allow access to your Books folder", WidgetTap.OpenAccess(StorageTarget.BOOKS)),
+            message(Notice.AllowBooksAccess, WidgetTap.OpenAccess(StorageTarget.BOOKS)),
             view,
         )
     }
@@ -596,14 +596,14 @@ class GetBookshelfUseCaseTest {
         val view = shelfWith(READY.copy(koreaderAccess = false), book("A", 10))
 
         assertEquals(
-            message("Allow access to your KOReader folder", WidgetTap.OpenAccess(StorageTarget.KOREADER)),
+            message(Notice.AllowKoreaderAccess, WidgetTap.OpenAccess(StorageTarget.KOREADER)),
             view,
         )
     }
 
     @Test
     fun `before the first book is found it says the Library is being scanned`() = runTest {
-        assertEquals(message("Scanning your Library"), shelfWith(READY.copy(scanned = false)))
+        assertEquals(message(Notice.ScanningLibrary), shelfWith(READY.copy(scanned = false)))
     }
 
     @Test
@@ -619,7 +619,7 @@ class GetBookshelfUseCaseTest {
             settings = filtered(BookshelfFilter.Author("Ann Leckie")),
         )
 
-        assertEquals(message("Scanning your Library"), view)
+        assertEquals(message(Notice.ScanningLibrary), view)
     }
 
     @Test
@@ -627,11 +627,11 @@ class GetBookshelfUseCaseTest {
         val books = arrayOf(book("A", 10))
 
         assertEquals(
-            message("No books by Ann Leckie"),
+            message(Notice.NoBooksByAuthor("Ann Leckie")),
             shelf(*books, settings = filtered(BookshelfFilter.Author("Ann Leckie"))),
         )
         assertEquals(
-            message("No books in Imperial Radch"),
+            message(Notice.NoBooksInSeries("Imperial Radch")),
             shelf(*books, settings = seriesOrder.copy(filter = BookshelfFilter.Series("Imperial Radch"))),
         )
     }
@@ -661,7 +661,7 @@ class GetBookshelfUseCaseTest {
 
         hidden.forEach { settings ->
             val view = shelf(done("1", 1.0).copy(lastOpened = Instant.ofEpochSecond(1)), settings = settings)
-            assertEquals(message("No unfinished books to show"), view)
+            assertEquals(message(Notice.NoUnfinishedBooks), view)
         }
     }
 
@@ -670,11 +670,11 @@ class GetBookshelfUseCaseTest {
         val repository = FakeLibraryRepository()
         val bookshelf = GetBookshelfUseCase(repository)(BookshelfSettings())
         repository.statusState.value = READY.copy(scanned = false)
-        assertEquals(message("Scanning your Library"), bookshelf.first())
+        assertEquals(message(Notice.ScanningLibrary), bookshelf.first())
 
         repository.statusState.value = READY
 
-        assertEquals(message("No books in your Library"), bookshelf.first())
+        assertEquals(message(Notice.EmptyLibrary), bookshelf.first())
     }
 
     private val all4x8 = BookshelfLayout(rows = 4, columns = 8)

@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.nextinseries
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import io.github.woxakv.koreaderlauncher.presentation.language.text
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,38 +34,40 @@ fun NextInSeriesSettingsScreen(
     onRescan: () -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    LibraryWidgetSettingsScreen("Next in series", onSave, onCancel, onRescan) {
-        KoSection("Cover") {
+    val resources = LocalContext.current.resources
+    LibraryWidgetSettingsScreen(stringResource(R.string.widget_next_in_series), onSave, onCancel, onRescan) {
+        KoSection(stringResource(R.string.cover)) {
             KoSwitchRow(
-                title = "Show cover",
+                title = stringResource(R.string.show_cover),
                 checked = settings.showCover,
                 onCheckedChange = { onChange(settings.copy(showCover = it)) },
-                supporting = "Off shows only the series, title and author.",
+                supporting = stringResource(R.string.next_in_series_no_cover),
             )
         }
         SectionGap()
         OptionsRadioGroup(
-            title = "Series",
+            title = stringResource(R.string.group_series),
             options = Following.entries,
             selected = if (settings.series == null) Following.AUTOMATIC else Following.ONE_SERIES,
             label = { option ->
                 when (option) {
-                    Following.AUTOMATIC -> "Automatic: the series you are reading"
-                    Following.ONE_SERIES -> settings.series?.let { "One series: $it" } ?: "One series"
+                    Following.AUTOMATIC -> stringResource(R.string.follow_automatic)
+                    Following.ONE_SERIES -> settings.series?.let { stringResource(R.string.follow_one_series_named, it) }
+                        ?: stringResource(R.string.follow_one_series)
                 }
             },
             onSelect = { option ->
                 if (option == Following.AUTOMATIC) onChange(settings.copy(series = null)) else picking = true
             },
             enabled = { it == Following.AUTOMATIC || names.series.isNotEmpty() },
-            reason = { if (it == Following.ONE_SERIES) names.noSeriesReason else null },
+            reason = { if (it == Following.ONE_SERIES) names.noSeriesReason?.text(resources) else null },
         )
     }
     if (picking) {
         LibraryNamePickerDialog(
-            title = "Series",
-            searchPlaceholder = "Search series",
-            emptyText = "No series found",
+            title = stringResource(R.string.group_series),
+            searchPlaceholder = stringResource(R.string.search_series),
+            emptyText = stringResource(R.string.notice_no_series),
             names = names.series,
             onPick = {
                 onChange(settings.copy(series = it))

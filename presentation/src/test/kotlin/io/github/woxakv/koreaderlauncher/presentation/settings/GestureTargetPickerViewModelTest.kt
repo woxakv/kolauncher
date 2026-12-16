@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.language.FakeScreenNames
 import io.github.woxakv.koreaderlauncher.domain.apps.AppCatalog
 import io.github.woxakv.koreaderlauncher.domain.gestures.GestureTarget
 import io.github.woxakv.koreaderlauncher.domain.navigation.NavTab
@@ -44,7 +45,7 @@ class GestureTargetPickerViewModelTest {
     @Test
     fun `lists visible apps and pinned shortcuts together, alphabetically and searchable`() = runTest(testDispatcher) {
         overrides.setHidden(secret.id, hidden = true)
-        val viewModel = GestureTargetPickerViewModel(catalog, shortcuts, NoFolders)
+        val viewModel = GestureTargetPickerViewModel(catalog, shortcuts, NoFolders, FakeScreenNames)
         backgroundScope.launch { viewModel.options.collect {} }
         advanceUntilIdle()
 

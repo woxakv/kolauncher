@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.language.ScreenNames
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,6 +43,7 @@ class GestureSettingsViewModel @Inject constructor(
     shortcuts: PinnedShortcutsRepository,
     private val launcherSettings: LauncherSettingsRepository,
     private val screenLocker: ScreenLocker,
+    private val names: ScreenNames,
 ) : ViewModel() {
 
     // Granting happens in system settings, so this is re-read on every resume.
@@ -55,8 +57,8 @@ class GestureSettingsViewModel @Inject constructor(
         lockPermissionGranted,
     ) { bound, apps, pinned, showStatusBar, granted ->
         GestureSettingsUiState(
-            swipeLeftLabel = bound.swipeLeft?.label(apps, pinned),
-            swipeRightLabel = bound.swipeRight?.label(apps, pinned),
+            swipeLeftLabel = bound.swipeLeft?.label(apps, pinned, names),
+            swipeRightLabel = bound.swipeRight?.label(apps, pinned, names),
             swipeDown = bound.swipeDown,
             doubleTapToLock = bound.doubleTapToLock,
             volumeKeys = bound.volumeKeys,
@@ -100,8 +102,8 @@ class GestureSettingsViewModel @Inject constructor(
 }
 
 /** Hidden or uninstalled apps aren't in [apps]: their package name stands in. */
-private fun GestureTarget.label(apps: List<InstalledApp>, pinned: List<PinnedShortcut>): String = when (this) {
+private fun GestureTarget.label(apps: List<InstalledApp>, pinned: List<PinnedShortcut>, names: ScreenNames): String = when (this) {
     is GestureTarget.App -> apps.labelOf(app)
     is GestureTarget.Shortcut -> pinned.firstOrNull { it.id == shortcut }?.label ?: shortcut.packageName
-    is GestureTarget.Screen -> "Open ${screen.defaultLabel}"
+    is GestureTarget.Screen -> names.openScreen(screen)
 }

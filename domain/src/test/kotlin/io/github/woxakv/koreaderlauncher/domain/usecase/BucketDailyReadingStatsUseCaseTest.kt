@@ -5,6 +5,7 @@ import io.github.woxakv.koreaderlauncher.domain.model.StatsGranularity
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -168,5 +169,20 @@ class BucketDailyReadingStatsUseCaseTest {
         assertEquals(3, buckets[1].pagesRead)
         assertEquals(0, buckets[2].minutesRead)
         assertEquals(0, buckets[2].pagesRead)
+    }
+
+    @Test
+    fun `Chinese writes dates year, month, then day`() {
+        val previous = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+        try {
+            val days = useCase(emptyList(), StatsGranularity.DAY, LocalDate.of(2026, 8, 16))
+            val months = useCase(emptyList(), StatsGranularity.MONTH, LocalDate.of(2026, 8, 16))
+
+            assertEquals("8月16日", days.last().label)
+            assertEquals("25年9月", months.first().label)
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }

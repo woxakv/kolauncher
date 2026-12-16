@@ -31,20 +31,14 @@ fun AppearanceSettings.look() = AppearanceLook(
  * A ready-made look. Applying one writes its [look] once, like the E-ink preset, and every value
  * stays editable. It never touches the theme, text, font, backgrounds, bold or animations.
  */
-enum class AppearancePreset(val label: String, val summary: String, val look: AppearanceLook) {
+enum class AppearancePreset(val look: AppearanceLook) {
     EINK(
-        "E-ink",
-        "Black on white, hairline borders, no colour",
         AppearanceLook(cornerRadiusDp = 12),
     ),
     EINK_COLOUR(
-        "E-ink colour",
-        "As E-ink, with a small blue accent",
         AppearanceLook(cornerRadiusDp = 12, accentMode = AccentMode.CUSTOM, accentColor = 0x2B5C9E),
     ),
     SOFT(
-        "Soft",
-        "Warm tinted cards, no borders, for phones",
         AppearanceLook(
             lightPaper = 0xF6EFE4, lightInk = 0x2B2622, lightCardFill = 0xEBE2D3,
             darkPaper = 0x1B1A19, darkInk = 0xECE6DC, darkCardFill = 0x2A2826,

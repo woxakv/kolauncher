@@ -106,7 +106,7 @@ class SettingsViewModel @Inject constructor(
                     _state.update { it.copy(grants = it.grants + (target to true), error = null) }
                     refreshWidgetsAfterChange(target)
                 },
-                onFailure = { error -> _state.update { it.copy(error = error.message) } },
+                onFailure = { error -> _state.update { it.copy(error = error) } },
             )
         }
     }

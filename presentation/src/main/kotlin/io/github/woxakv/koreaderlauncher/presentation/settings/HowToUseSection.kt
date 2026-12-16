@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,65 +24,50 @@ fun HowToUseSection(
     modifier: Modifier = Modifier,
 ) {
     SettingsSections(modifier) {
-        SettingsScreenTitle("How to Use the Launcher")
-        SettingsNote(
-            "KoLauncher is a minimal launcher built with e-ink screens in mind: black and white, " +
-                "no animations unless you want them, and few redraws. It works just as well on a " +
-                "normal phone, and with or without KOReader.",
-        )
-        KoSection("Get Started") {
+        SettingsScreenTitle(stringResource(R.string.how_to_title))
+        SettingsNote(stringResource(R.string.how_to_intro))
+        KoSection(stringResource(R.string.how_get_started)) {
             Step(
-                title = "Make it your Home app",
-                supporting = "In Android's Settings, choose KoLauncher as the default Home app.",
+                title = stringResource(R.string.how_home_app),
+                supporting = stringResource(R.string.how_home_app_note),            )
+            KoDivider()
+            Step(
+                title = stringResource(R.string.how_calm),
+                supporting = stringResource(R.string.how_calm_note),                onClick = { onOpenSection(SettingsSection.APPEARANCE) },
+            )
+        }
+        KoSection(stringResource(R.string.home)) {
+            Step(
+                title = stringResource(R.string.how_pages),
+                supporting = stringResource(R.string.how_pages_note),                onClick = { onOpenSection(SettingsSection.PAGES) },
             )
             KoDivider()
             Step(
-                title = "Calm the screen",
-                supporting = "Apply the E-ink preset for an e-ink screen, and pick the theme, text size and Accent.",
-                onClick = { onOpenSection(SettingsSection.APPEARANCE) },
+                title = stringResource(R.string.gestures),
+                supporting = stringResource(R.string.gestures_note),                onClick = { onOpenSection(SettingsSection.GESTURES) },
             )
         }
-        KoSection("Home") {
+        KoSection(stringResource(R.string.how_app_drawer)) {
             Step(
-                title = "Pages and widgets",
-                supporting = "Long-press Home to add a widget, then drag, resize or remove it. " +
-                    "Swipe left or right to move between Pages.",
-                onClick = { onOpenSection(SettingsSection.PAGES) },
-            )
-            KoDivider()
-            Step(
-                title = "Gestures",
-                supporting = "Choose what the swipes past the first and last Page, swipe down and double-tap do.",
-                onClick = { onOpenSection(SettingsSection.GESTURES) },
+                title = stringResource(R.string.how_find_app),
+                supporting = stringResource(R.string.how_find_app_note),                onClick = { onOpenSection(SettingsSection.APP_DRAWER) },
             )
         }
-        KoSection("App Drawer") {
+        KoSection(stringResource(R.string.how_with_koreader)) {
             Step(
-                title = "Find an app",
-                supporting = "Swipe up on Home, then type to search. Long-press an app to rename, hide or uninstall it.",
-                onClick = { onOpenSection(SettingsSection.APP_DRAWER) },
+                title = stringResource(R.string.how_show_reading),
+                supporting = stringResource(R.string.how_show_reading_note),                onClick = { onOpenSection(SettingsSection.SOURCES) },
             )
         }
-        KoSection("With KOReader") {
+        KoSection(stringResource(R.string.how_without_koreader)) {
             Step(
-                title = "Show your reading",
-                supporting = "Choose the KOReader and Books folders to use the Reading widgets, " +
-                    "Stats and Vocabulary.",
-                onClick = { onOpenSection(SettingsSection.SOURCES) },
-            )
+                title = stringResource(R.string.how_minimal),
+                supporting = stringResource(R.string.how_minimal_note),            )
         }
-        KoSection("Without KOReader") {
+        KoSection(stringResource(R.string.how_keep)) {
             Step(
-                title = "Keep it minimal",
-                supporting = "Leave the folders unchosen. Stats and Vocabulary stay hidden, and a Page " +
-                    "of only a Clock and an App List is all you need.",
-            )
-        }
-        KoSection("Keep Your Setup") {
-            Step(
-                title = "Back up",
-                supporting = "Export your settings and Pages to a file, and import them on another device.",
-                onClick = { onOpenSection(SettingsSection.BACKUP) },
+                title = stringResource(R.string.how_back_up),
+                supporting = stringResource(R.string.how_back_up_note),                onClick = { onOpenSection(SettingsSection.BACKUP) },
             )
         }
     }

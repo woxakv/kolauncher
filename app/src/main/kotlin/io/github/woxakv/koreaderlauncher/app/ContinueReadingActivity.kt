@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.app
 
+import io.github.woxakv.koreaderlauncher.R
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -23,13 +25,15 @@ class ContinueReadingActivity : ComponentActivity() {
     @Inject
     lateinit var getCurrentBook: GetCurrentBookUseCase
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
             val book = (runCatching { getCurrentBook() }.getOrNull() as? Try.Success)?.value?.toUi()
             val open = OpenBookActivity.intentFor(applicationContext, book)
             if (open == null) {
-                Toast.makeText(applicationContext, "No book to continue", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, getString(R.string.no_book_to_continue), Toast.LENGTH_SHORT).show()
             } else {
                 startActivity(open)
             }

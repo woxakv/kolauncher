@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +34,7 @@ internal fun <T> OptionsRadioGroup(
     title: String,
     options: List<T>,
     selected: T,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     enabled: (T) -> Boolean = { true },
     reason: (T) -> String? = { null },
@@ -61,13 +63,13 @@ internal val LocalItemCard = compositionLocalOf { ItemCardControl(false, null) {
 internal fun ItemCardSection() {
     val control = LocalItemCard.current
     SectionGap()
-    KoSection("Appearance") {
-        KoSwitchRow("Show as Card", control.card, control.onChange)
+    KoSection(stringResource(R.string.appearance_section)) {
+        KoSwitchRow(stringResource(R.string.show_as_card), control.card, control.onChange)
     }
     control.onCarry?.let { carry ->
         SectionGap()
-        KoSection("Page") {
-            KoRow(title = "Move to Another Page", onClick = carry, trailing = { RowAction("Pick Up") })
+        KoSection(stringResource(R.string.page)) {
+            KoRow(title = stringResource(R.string.move_to_page), onClick = carry, trailing = { RowAction(stringResource(R.string.pick_up)) })
         }
     }
 }
@@ -78,7 +80,7 @@ internal fun StackingSection(overlapsOthers: Boolean, onRestack: (StackingAction
     ItemCardSection()
     if (!overlapsOthers) return
     SectionGap()
-    KoSection("Stacking") {
+    KoSection(stringResource(R.string.stacking)) {
         StackingAction.entries.forEachIndexed { index, action ->
             if (index > 0) KoDivider()
             KoRow(title = action.label, onClick = { onRestack(action) })
@@ -94,7 +96,7 @@ internal fun OpensAppSection(title: String, appLabel: String?, defaultLabel: Str
         KoRow(
             title = appLabel ?: defaultLabel,
             onClick = onChooseApp,
-            trailing = { RowAction("Choose App") },
+            trailing = { RowAction(stringResource(R.string.choose_app)) },
         )
     }
 }
@@ -106,16 +108,16 @@ internal fun RowAction(text: String) {
 }
 
 internal val HorizontalAlignment.label: String
-    get() = when (this) {
-        HorizontalAlignment.START -> "Start"
-        HorizontalAlignment.CENTER -> "Centre"
-        HorizontalAlignment.END -> "End"
+    @Composable get() = when (this) {
+        HorizontalAlignment.START -> stringResource(R.string.start)
+        HorizontalAlignment.CENTER -> stringResource(R.string.centre)
+        HorizontalAlignment.END -> stringResource(R.string.end)
     }
 
 internal val StackingAction.label: String
-    get() = when (this) {
-        StackingAction.BRING_TO_FRONT -> "Bring to Front"
-        StackingAction.BRING_FORWARD -> "Bring Forward"
-        StackingAction.SEND_BACKWARD -> "Send Backward"
-        StackingAction.SEND_TO_BACK -> "Send to Back"
+    @Composable get() = when (this) {
+        StackingAction.BRING_TO_FRONT -> stringResource(R.string.bring_to_front)
+        StackingAction.BRING_FORWARD -> stringResource(R.string.bring_forward)
+        StackingAction.SEND_BACKWARD -> stringResource(R.string.send_backward)
+        StackingAction.SEND_TO_BACK -> stringResource(R.string.send_to_back)
     }

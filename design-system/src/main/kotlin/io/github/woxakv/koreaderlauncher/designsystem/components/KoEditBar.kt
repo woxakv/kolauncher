@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.designsystem.components
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.designsystem.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,10 +31,10 @@ fun KoEditBar(
             horizontalArrangement = Arrangement.spacedBy(KoSpacing.XS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EditBarAction("Options", KoButtonVariant.Text, onOptions, Modifier.weight(1f))
-            EditBarAction("Remove", KoButtonVariant.Text, onRemove, Modifier.weight(1f))
-            EditBarAction("Settings", KoButtonVariant.Text, onOpenSettings, Modifier.weight(1f))
-            EditBarAction("Done", KoButtonVariant.Primary, onDone, Modifier.weight(1f))
+            EditBarAction(stringResource(R.string.ko_options), KoButtonVariant.Text, onOptions, Modifier.weight(1f))
+            EditBarAction(stringResource(R.string.ko_remove), KoButtonVariant.Text, onRemove, Modifier.weight(1f))
+            EditBarAction(stringResource(R.string.ko_settings), KoButtonVariant.Text, onOpenSettings, Modifier.weight(1f))
+            EditBarAction(stringResource(R.string.ko_done), KoButtonVariant.Primary, onDone, Modifier.weight(1f))
         }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,21 +21,20 @@ fun AboutSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val version = remember(context) { installedVersion(context) }
     SettingsSections(modifier) {
-        SettingsScreenTitle("About")
-        KoSection("Version") {
-            KoRow(title = "KoLauncher $version")
+        SettingsScreenTitle(stringResource(R.string.about_title))
+        KoSection(stringResource(R.string.version)) {
+            KoRow(title = "KoLauncher " + (version ?: stringResource(R.string.version_unknown)))
         }
-        KoSection("Licence") {
+        KoSection(stringResource(R.string.licence)) {
             KoRow(
-                title = "Free software",
-                supporting = "KoLauncher is free software under the GNU General Public License v3. " +
-                    "Its launcher builds on Olauncher by tanujnotes, also GPLv3.",
+                title = stringResource(R.string.free_software),
+                supporting = stringResource(R.string.licence_note),
             )
         }
-        KoSection("Source Code") {
+        KoSection(stringResource(R.string.source_code)) {
             KoRow(
                 title = PROJECT_REPO_URL.removePrefix("https://"),
-                supporting = "Source code, releases and issue reports",
+                supporting = stringResource(R.string.source_code_note),
                 onClick = { uriHandler.openUri(PROJECT_REPO_URL) },
             )
         }
@@ -41,7 +42,6 @@ fun AboutSection(modifier: Modifier = Modifier) {
 }
 
 /** The version name this app was installed with, such as 1.1.0, or "unknown" if it can't be read. */
-private fun installedVersion(context: Context): String =
+private fun installedVersion(context: Context): String? =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
         .getOrNull()
-        ?: "unknown"

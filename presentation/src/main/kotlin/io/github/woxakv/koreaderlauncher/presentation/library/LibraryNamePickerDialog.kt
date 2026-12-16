@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +53,7 @@ fun LibraryNamePickerDialog(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
                 ) {
                     Text(title, style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
-                    KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text)
+                    KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text)
                 }
                 if (names.isEmpty()) {
                     Text(

@@ -1,8 +1,10 @@
 package io.github.woxakv.koreaderlauncher.presentation.appearance
 
+import io.github.woxakv.koreaderlauncher.presentation.FakeCustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundImageStore
-import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
 import io.github.woxakv.koreaderlauncher.presentation.FakeAppearanceSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -30,13 +32,9 @@ class LauncherAppearanceViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private val storedFont = File("/app/files/custom_font")
+    private val storedFont = File("/app/files/fonts/a")
     private val appearanceSettings = FakeAppearanceSettingsRepository()
-    private val fonts = object : CustomFontStore {
-        override suspend fun import(uri: String): String? = null
-        override suspend fun clear() {}
-        override suspend fun storedFontFile(): File = storedFont
-    }
+    private val fonts = FakeCustomFontStore()
     private val images = object : BackgroundImageStore {
         override suspend fun import(uri: String): String? = null
         override suspend fun clear() {}
@@ -60,19 +58,22 @@ class LauncherAppearanceViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ThemeMode.DARK, viewModel.appearance.value?.settings?.theme)
-        assertNull(viewModel.appearance.value?.fontFile)
+        assertEquals(emptyMap<String, File>(), viewModel.appearance.value?.fontFiles)
     }
 
     @Test
-    fun `a picked font is loaded from the stored copy`() = runTest {
-        appearanceSettings.appearance.value = AppearanceSettings(customFontName = "Literata.ttf")
+    fun `the files of the listed fonts that are on this device are handed over`() = runTest {
+        fonts.files["a"] = storedFont
+        appearanceSettings.appearance.value = AppearanceSettings(
+            fonts = FontSettings(listOf(CustomFont("a", "Literata"), CustomFont("b", "Missing"))),
+        )
         viewModel
         advanceUntilIdle()
 
-        assertEquals(storedFont, viewModel.appearance.value?.fontFile)
+        assertEquals(mapOf("a" to storedFont), viewModel.appearance.value?.fontFiles)
 
-        appearanceSettings.appearance.value = AppearanceSettings(customFontName = null)
+        appearanceSettings.appearance.value = AppearanceSettings()
         advanceUntilIdle()
-        assertNull(viewModel.appearance.value?.fontFile)
+        assertEquals(emptyMap<String, File>(), viewModel.appearance.value?.fontFiles)
     }
 }

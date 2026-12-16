@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import androidx.glance.LocalContext
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -49,8 +52,9 @@ fun CalendarGridGraphWidgetContent(
     ) {
         if (bitmap == null) {
             WidgetText(
-                text = "No reading data yet",
+                text = LocalContext.current.getString(R.string.no_reading_data),
                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
+                role = TextRole.CAPTION,
             )
             return@Box
         }
@@ -65,7 +69,7 @@ fun CalendarGridGraphWidgetContent(
         // widget) without needing to compute an exact box here.
         Image(
             provider = ImageProvider(bitmap),
-            contentDescription = "Reading activity heatmap",
+            contentDescription = LocalContext.current.getString(R.string.reading_heatmap),
             modifier = GlanceModifier.fillMaxSize(),
             contentScale = ContentScale.Fit,
         )

@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.vocabulary
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.lazy.rememberLazyListState
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyScroll
 import androidx.compose.foundation.border
@@ -78,7 +82,7 @@ fun VocabularyDeckScreen(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     dictionaries: List<VocabDictionary> = emptyList(),
-    skippedDictionariesNote: String? = null,
+    skippedDictionaries: List<SkippedDictionary> = emptyList(),
     onDictionariesOpened: () -> Unit = {},
     onDictionaryToggled: (String) -> Unit = {},
 ) {
@@ -98,17 +102,17 @@ fun VocabularyDeckScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Vocabulary",
+                    stringResource(R.string.vocabulary_title),
                     style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle),
                     modifier = Modifier.weight(1f),
                 )
-                KoButton(onClick = onRefresh, label = "Refresh", variant = KoButtonVariant.Text)
+                KoButton(onClick = onRefresh, label = stringResource(R.string.refresh), variant = KoButtonVariant.Text)
             }
             Spacer(Modifier.height(KoSpacing.M))
 
             if (isLoading) {
                 Text(
-                    text = "Loading…",
+                    text = stringResource(R.string.loading),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKoColors.current.gray700,
                 )
@@ -116,7 +120,7 @@ fun VocabularyDeckScreen(
             }
 
             Text(
-                text = "${deck?.dueCount ?: 0} due · ${deck?.newCount ?: 0} new",
+                text = stringResource(R.string.due_and_new, deck?.dueCount ?: 0, deck?.newCount ?: 0),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(KoSpacing.M))
@@ -131,7 +135,11 @@ fun VocabularyDeckScreen(
             val activeFilterCount = (if (isBooksFiltered) 1 else 0) + (if (isLanguagesFiltered) 1 else 0)
             KoButton(
                 onClick = { showFilters = true },
-                label = if (activeFilterCount > 0) "Filters ($activeFilterCount)" else "Filters",
+                label = if (activeFilterCount > 0) {
+                    stringResource(R.string.filters_counted, activeFilterCount)
+                } else {
+                    stringResource(R.string.filters)
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(KoSpacing.S))
@@ -140,7 +148,7 @@ fun VocabularyDeckScreen(
                     onDictionariesOpened()
                     showDictionaries = true
                 },
-                label = "Dictionaries",
+                label = stringResource(R.string.dictionaries),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(KoSpacing.L))
@@ -149,7 +157,7 @@ fun VocabularyDeckScreen(
             if (queueSize > 0) {
                 KoButton(
                     onClick = onStudy,
-                    label = "Study",
+                    label = stringResource(R.string.study),
                     modifier = Modifier.fillMaxWidth(),
                     variant = KoButtonVariant.Primary,
                 )
@@ -159,9 +167,9 @@ fun VocabularyDeckScreen(
                 // error convention) versus everything already scheduled ahead.
                 Text(
                     text = if (filterOptions.books.isEmpty()) {
-                        "No vocabulary logged yet"
+                        stringResource(R.string.no_vocabulary)
                     } else {
-                        "No cards due right now"
+                        stringResource(R.string.no_cards_due)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKoColors.current.gray700,
@@ -200,17 +208,17 @@ fun VocabularyDeckScreen(
                     .padding(KoSpacing.M)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text("Dictionaries", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+                Text(stringResource(R.string.dictionaries), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
                 Spacer(Modifier.height(KoSpacing.S))
                 if (dictionaries.isEmpty()) {
                     Text(
-                        text = "No usable dictionary found in KOReader's dictionary folder",
+                        text = stringResource(R.string.no_dictionary),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKoColors.current.gray700,
                     )
                 } else {
                     Text(
-                        text = "Definitions come from the selected dictionaries, best first. At least one stays selected.",
+                        text = stringResource(R.string.dictionaries_note),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKoColors.current.gray700,
                     )
@@ -222,10 +230,10 @@ fun VocabularyDeckScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (skippedDictionariesNote != null) {
+                skippedDictionariesNote(LocalContext.current.resources, skippedDictionaries)?.let { note ->
                     Spacer(Modifier.height(KoSpacing.L))
                     Text(
-                        text = skippedDictionariesNote,
+                        text = note,
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalKoColors.current.gray700,
                     )
@@ -247,7 +255,7 @@ fun VocabularyDeckScreen(
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (filterOptions.books.isNotEmpty()) {
-                    Text("Books", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+                    Text(stringResource(R.string.books), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
                     Spacer(Modifier.height(KoSpacing.S))
                     SelectAllRow(
                         onSelectAll = onSelectAllBooks,
@@ -270,7 +278,7 @@ fun VocabularyDeckScreen(
                         KoDivider()
                         Spacer(Modifier.height(KoSpacing.L))
                     }
-                    Text("Languages", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+                    Text(stringResource(R.string.languages), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
                     Spacer(Modifier.height(KoSpacing.S))
                     SelectAllRow(
                         onSelectAll = onSelectAllLanguages,
@@ -310,8 +318,8 @@ private fun SortRow(
         KoFilterChipRow(
             options = listOf(
                 VocabWordSortOrder.ALPHABETICAL to "A–Z",
-                VocabWordSortOrder.LAST_ADDED to "Recent",
-                VocabWordSortOrder.LAST_STUDIED to "Studied",
+                VocabWordSortOrder.LAST_ADDED to stringResource(R.string.sort_recent),
+                VocabWordSortOrder.LAST_STUDIED to stringResource(R.string.sort_studied),
             ),
             selected = sortOrder,
             onSelected = onSortOrderChanged,
@@ -320,7 +328,7 @@ private fun SortRow(
         KoIconButton(onClick = onSortReversed) { tint ->
             Icon(
                 imageVector = Icons.Default.SwapVert,
-                contentDescription = if (sortReversed) "Sort ascending" else "Sort descending",
+                contentDescription = stringResource(if (sortReversed) R.string.sort_ascending else R.string.sort_descending),
                 tint = tint,
             )
         }
@@ -354,7 +362,10 @@ private fun WordRow(item: VocabWordListItem, onClick: () -> Unit) {
                 }
                 append(item.word.word)
             },
-            style = MaterialTheme.typography.titleMedium,
+            // The word is in the Quote role's font, at the row's usual size.
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = MaterialTheme.typography.styleFor(KoTextRole.Quote).fontFamily,
+            ),
         )
         item.word.bookTitle?.let { bookTitle ->
             Text(
@@ -380,8 +391,8 @@ private fun SelectAllRow(
     onDeselectAll: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        KoButton(onClick = onSelectAll, label = "Select All")
+        KoButton(onClick = onSelectAll, label = stringResource(R.string.select_all))
         Spacer(Modifier.width(KoSpacing.S))
-        KoButton(onClick = onDeselectAll, label = "Deselect All")
+        KoButton(onClick = onDeselectAll, label = stringResource(R.string.deselect_all))
     }
 }

@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -14,6 +15,8 @@ import javax.inject.Inject
 /** A Next in series widget's settings screen. */
 @AndroidEntryPoint
 class NextInSeriesConfigureActivity : LibraryWidgetConfigureActivity<NextInSeriesSettings>() {
+    override val kind = ReadingWidgetKind.NEXT_IN_SERIES
+
     @Inject
     lateinit var getNextInSeries: GetNextInSeriesUseCase
 

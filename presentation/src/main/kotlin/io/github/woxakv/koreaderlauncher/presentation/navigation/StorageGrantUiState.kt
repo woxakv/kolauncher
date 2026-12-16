@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.navigation
 
+import io.github.woxakv.koreaderlauncher.core.error.AppError
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
 
 /**
@@ -9,7 +10,7 @@ import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
  */
 data class StorageGrantUiState(
     val grants: Map<StorageTarget, Boolean> = emptyMap(),
-    val error: String? = null,
+    val error: AppError? = null,
 ) {
     /** False only when the KOReader folder is known to be missing; empty grants mean not read yet. */
     fun hasKoreaderFolder(): Boolean = grants[StorageTarget.KOREADER] != false

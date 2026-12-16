@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.onboarding
 
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.language.text
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
@@ -65,13 +69,10 @@ fun OnboardingScreen(
             .verticalScroll(rememberScrollState())
             .padding(KoSpacing.M),
     ) {
-        Text("Welcome", style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
+        Text(stringResource(R.string.welcome), style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
         Spacer(Modifier.height(KoSpacing.M))
         Text(
-            "KoLauncher works as a plain launcher on its own. To show your reading, it can " +
-                "read the koreader folder for your reading stats, and your Books folder for " +
-                "cover art. Android won't let us grant both at once, so pick them separately " +
-                "below, or skip them and choose them later in Settings.",
+            stringResource(R.string.onboarding_intro),
             style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
         )
 
@@ -80,7 +81,7 @@ fun OnboardingScreen(
             index = 1,
             target = StorageTarget.KOREADER,
             name = "koreader",
-            qualifierSuffix = "(optional, for Reading widgets, Stats and Vocabulary)",
+            qualifierSuffix = stringResource(R.string.optional_koreader),
             granted = koreaderAccessGranted,
             hintUri = KOREADER_FOLDER_HINT_URI,
             onTreeSelected = onTreeSelected,
@@ -91,20 +92,20 @@ fun OnboardingScreen(
             index = 2,
             target = StorageTarget.BOOKS,
             name = "Books",
-            qualifierSuffix = "(optional, for cover art)",
+            qualifierSuffix = stringResource(R.string.optional_books),
             granted = booksAccessGranted,
             hintUri = STORAGE_ROOT_HINT_URI,
             onTreeSelected = onTreeSelected,
         )
 
         Spacer(Modifier.height(KoSpacing.L))
-        Text("3. Home App (Recommended)", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+        Text(stringResource(R.string.home_app_heading), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
         Spacer(Modifier.height(KoSpacing.S))
         if (isDefaultLauncher) {
-            Text("KoLauncher is your home app.", style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
+            Text(stringResource(R.string.is_home_app), style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
         } else {
             Text(
-                "Make KoLauncher your home app so pressing Home brings you here.",
+                stringResource(R.string.make_home_app),
                 style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
             )
             Spacer(Modifier.height(KoSpacing.S))
@@ -116,39 +117,39 @@ fun OnboardingScreen(
                         context.startActivity(Intent(Settings.ACTION_SETTINGS))
                     }
                 },
-                label = "Set as Home App",
+                label = stringResource(R.string.set_home_app),
                 variant = KoButtonVariant.Secondary,
             )
         }
 
         Spacer(Modifier.height(KoSpacing.L))
-        Text("4. E-ink Preset", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+        Text(stringResource(R.string.eink_heading), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
         Spacer(Modifier.height(KoSpacing.S))
         KoCheckRow(
-            title = "Use the E-ink Preset",
-            supporting = "Reduced animations, a solid background, the Light theme and bold text. " +
-                "You can change each of these later in Settings.",
+            title = stringResource(R.string.use_eink),
+            supporting = stringResource(R.string.use_eink_note),
             checked = einkPresetSelected,
             onCheckedChange = onEinkPresetSelectedChange,
         )
 
         state.error?.let { error ->
             Spacer(Modifier.height(KoSpacing.M))
-            Text(error, style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
+            Text(error.text(LocalContext.current.resources), style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
         }
 
         Spacer(Modifier.height(KoSpacing.L))
         KoButton(
             onClick = onContinue,
-            label = continueLabel(koreaderAccessGranted, booksAccessGranted),
+            label = stringResource(continueLabel(koreaderAccessGranted, booksAccessGranted)),
             variant = KoButtonVariant.Primary,
         )
     }
 }
 
 /** The label of the one button that leaves Onboarding. The KOReader folder is optional. */
-internal fun continueLabel(koreaderAccessGranted: Boolean, booksAccessGranted: Boolean): String = when {
-    !koreaderAccessGranted -> "Skip For Now"
-    booksAccessGranted -> "Continue"
-    else -> "Continue Without Cover Art"
+@StringRes
+internal fun continueLabel(koreaderAccessGranted: Boolean, booksAccessGranted: Boolean): Int = when {
+    !koreaderAccessGranted -> R.string.skip_for_now
+    booksAccessGranted -> R.string.continue_label
+    else -> R.string.continue_without_covers
 }

@@ -19,7 +19,6 @@ class ActivityHeatmapSettingsTest {
     fun `each range is a whole number of weeks`() {
         assertEquals(listOf(4, 13, 26, 52), ActivityRange.entries.map { it.weeks })
         assertEquals(listOf(28, 91, 182, 364), ActivityRange.entries.map { it.days })
-        assertEquals(listOf("1 month", "3 months", "6 months", "12 months"), ActivityRange.entries.map { it.label })
     }
 
     @Test
@@ -28,6 +27,5 @@ class ActivityHeatmapSettingsTest {
 
         assertEquals(12, ActivityMetric.PAGES_READ.valueOf(day))
         assertEquals(45, ActivityMetric.TIME_READ.valueOf(day))
-        assertEquals(listOf("Pages read", "Time read"), ActivityMetric.entries.map { it.label })
     }
 }

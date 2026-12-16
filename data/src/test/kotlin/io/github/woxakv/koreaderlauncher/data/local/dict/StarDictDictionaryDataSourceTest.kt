@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.data.local.dict
 
+import io.github.woxakv.koreaderlauncher.domain.model.SkipReason
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -112,8 +113,8 @@ class StarDictDictionaryDataSourceTest {
 
         assertEquals(listOf("dict-fr-fr"), scan.installed.map { it.folderName })
         assertEquals(listOf("random-folder-name-here", "dict-en-en"), scan.skipped.map { it.folderName })
-        assertEquals("the folder name is not dict-xx-xx or wikdict-xx-xx", scan.skipped[0].reason)
-        assertEquals("its sametypesequence is x, only h, m and g are supported", scan.skipped[1].reason)
+        assertEquals(SkipReason.FolderName, scan.skipped[0].reason)
+        assertEquals(SkipReason.UnsupportedType("x"), scan.skipped[1].reason)
     }
 
     @Test

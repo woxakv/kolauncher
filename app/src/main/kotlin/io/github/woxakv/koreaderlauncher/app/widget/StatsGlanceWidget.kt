@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
@@ -29,7 +30,7 @@ class StatsGlanceWidget(
             getReadingStatsSummary.summarize(stats, LocalDate.now())
         }.getOrNull()
 
-        provideReadingContent(context) { _, _ ->
+        provideReadingContent(context, ReadingWidgetKind.READING_STATS) { _, _ ->
             StatsWidgetContent(
                 summary = summary,
                 onClick = actionStartActivity(MainActivity.statsIntent(context)),

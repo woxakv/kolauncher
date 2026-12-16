@@ -1,0 +1,26 @@
+<resources>
+    <string name="settings">Paramètres</string>
+    <string name="settings_back">‹ Paramètres</string>
+    <string name="settings_koreader_missing">Le dossier KOReader n’est pas choisi. Choisissez-le dans Sources de lecture pour utiliser les widgets de lecture, les statistiques et le vocabulaire.</string>
+    <string name="settings_sources">Sources de lecture</string>
+    <string name="settings_sources_summary">Dossiers KOReader et Livres</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_appearance_summary">Thème, police, arrière-plan, thème prédéfini E-ink</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_summary">Langue du système ou une autre au choix</string>
+    <string name="settings_pages">Pages et widgets</string>
+    <string name="settings_pages_summary">Grille, marges, pages, ajouter des widgets</string>
+    <string name="settings_navigation">Barre de navigation</string>
+    <string name="settings_navigation_summary">Onglets, ordre, noms, afficher sur l’accueil</string>
+    <string name="settings_gestures">Gestes</string>
+    <string name="settings_gestures_summary">Balayages, double appui, barre d’état</string>
+    <string name="settings_app_drawer">Liste d’applications</string>
+    <string name="settings_app_drawer_summary">Arrière-plan, alignement des noms, icônes, clavier, applications masquées</string>
+    <string name="settings_backup">Sauvegarde</string>
+    <string name="settings_backup_summary">Exporter et importer vos paramètres et vos pages</string>
+    <string name="settings_how_to_use">Utiliser le lanceur</string>
+    <string name="settings_how_to_use_summary">Accueil, liste d’applications, gestes, avec ou sans KOReader</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_about_summary">Licence et code source</string>
+    <string name="language_system">Langue du système</string>
+</resources>

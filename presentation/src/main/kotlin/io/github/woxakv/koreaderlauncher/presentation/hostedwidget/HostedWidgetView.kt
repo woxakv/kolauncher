@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.hostedwidget
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
@@ -96,7 +98,7 @@ private fun UnavailableWidget(widget: HostedWidget, modifier: Modifier) {
             .padding(4.dp),
     ) {
         Text(
-            "Widget unavailable\n${widget.provider.packageName}",
+            stringResource(R.string.widget_unavailable, widget.provider.packageName),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
         )
@@ -108,7 +110,7 @@ private const val TAG = "HostedWidgetView"
 /** What a Page shows in place of a widget whose view could not be made. */
 private fun unavailableView(context: Context, widget: HostedWidget): View =
     TextView(context).apply {
-        text = "Widget unavailable\n${widget.provider.packageName}"
+        text = context.getString(R.string.widget_unavailable, widget.provider.packageName)
         gravity = Gravity.CENTER
         textSize = 12f
         setTextColor(Color.GRAY)

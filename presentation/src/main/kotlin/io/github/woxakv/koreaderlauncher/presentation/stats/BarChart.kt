@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.stats
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +47,7 @@ fun BarChart(
     buckets: List<StatsBucket>,
     valueSelector: (StatsBucket) -> Int,
     modifier: Modifier = Modifier,
-    emptyStateMessage: String = "No reading data yet",
+    emptyStateMessage: String = stringResource(R.string.no_reading_data),
     valueFormatter: (Int) -> String = { it.toString() },
 ) {
     if (buckets.isEmpty()) {

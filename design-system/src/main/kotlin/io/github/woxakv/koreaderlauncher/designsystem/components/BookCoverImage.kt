@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.designsystem.components
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.designsystem.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -40,7 +42,7 @@ fun BookCoverImage(
             )
         } else {
             Text(
-                text = "No cover",
+                text = stringResource(R.string.ko_no_cover),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,

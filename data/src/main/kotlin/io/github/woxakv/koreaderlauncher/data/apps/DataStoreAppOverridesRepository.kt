@@ -2,6 +2,7 @@
 
 package io.github.woxakv.koreaderlauncher.data.apps
 
+import io.github.woxakv.koreaderlauncher.domain.backup.AppOverridesRestore
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -64,7 +65,17 @@ fun appOverridesDataStore(scope: CoroutineScope, produceFile: () -> File): DataS
  */
 class DataStoreAppOverridesRepository @Inject constructor(
     private val dataStore: DataStore<StoredAppOverrides>,
-) : AppOverridesRepository {
+) : AppOverridesRepository, AppOverridesRestore {
+
+    override suspend fun replaceAll(overrides: AppOverrides) {
+        dataStore.updateData {
+            StoredAppOverrides(
+                (overrides.hidden + overrides.labels.keys).map { app ->
+                    StoredAppOverride(app.packageName, app.activityName, app.userSerial, app in overrides.hidden, overrides.labels[app])
+                },
+            )
+        }
+    }
 
     override val overrides: Flow<AppOverrides> = dataStore.data.map { stored ->
         AppOverrides(

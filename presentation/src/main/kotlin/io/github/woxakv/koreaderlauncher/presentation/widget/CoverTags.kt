@@ -38,9 +38,10 @@ internal fun bookshelfCoverFit(
     lineHeight: Dp,
     /** Whether a title is drawn under each cover where there is room; Stacks have their names in their pictures. */
     titles: Boolean = true,
+    headingLineHeight: Dp = lineHeight,
 ): CoverFit {
     val slotWidth = (size.width - LIBRARY_PADDING * 2) / layout.columns
-    val headingHeight = if (headingShown) lineHeight else 0.dp
+    val headingHeight = if (headingShown) headingLineHeight else 0.dp
     val slotHeight = (size.height - LIBRARY_PADDING * 2 - headingHeight - barHeight) / layout.rows
     fun fit(height: Dp) = min(slotWidth - LIBRARY_GAP, height * (2f / 3f)).coerceAtLeast(1.dp)
     val titled = titles && fit(slotHeight - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH

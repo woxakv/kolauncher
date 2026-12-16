@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
 import io.github.woxakv.koreaderlauncher.domain.page.GridPosition
 import io.github.woxakv.koreaderlauncher.domain.page.GridSpec
@@ -305,7 +306,7 @@ class PageViewModelTest {
         viewModel.onAddLauncherWidget(LauncherWidget.Clock(), GridPosition(0, 0))
         advanceUntilIdle()
         val id = viewModel.items().single().id
-        val messages = mutableListOf<String>()
+        val messages = mutableListOf<Int>()
         backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { viewModel.messages.collect { messages += it } }
 
         viewModel.onStartCarry(id)
@@ -314,7 +315,7 @@ class PageViewModelTest {
         viewModel.onPlaceCarried()
         advanceUntilIdle()
 
-        assertEquals(listOf("No room on this Page"), messages)
+        assertEquals(listOf(R.string.no_room), messages)
         assertEquals(id, viewModel.state.value.carrying?.itemId)
         assertEquals(1, layoutRepository.layout.value.pages.first { it.id == "home" }.items.size)
     }

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import android.content.res.Resources
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetPaperInk
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.Preferences
@@ -20,6 +22,8 @@ class NextInSeriesGlanceWidget(
     private val getNextInSeries: GetNextInSeriesUseCase,
 ) : LibraryGlanceWidget<NextInSeriesSettings, NextInSeriesView, NextInSeriesUi>() {
 
+    override val kind = ReadingWidgetKind.NEXT_IN_SERIES
+
     override val settingsActivity = NextInSeriesConfigureActivity::class.java
 
     override fun settingsFrom(state: Preferences) = state.toNextInSeriesSettings()
@@ -33,7 +37,7 @@ class NextInSeriesGlanceWidget(
 
     override fun coverCount(settings: NextInSeriesSettings) = 1
 
-    override fun toUi(view: NextInSeriesView, size: CoverSize, dark: Boolean, accent: Int?) = view.toUi(size, dark, accent)
+    override fun toUi(resources: Resources, view: NextInSeriesView, size: CoverSize, dark: Boolean, accent: Int?) = view.toUi(resources, size, dark, accent)
 
     override fun signature(settings: NextInSeriesSettings, dark: Boolean, accent: Int?, view: NextInSeriesView) =
         "${settings.showCover}|$dark|$accent|${WidgetPaperInk.signature}|$view"

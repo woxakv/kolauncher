@@ -10,6 +10,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.AddHostedWidgetUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.AddLauncherWidgetUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.AddPagePresetUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.AddPageUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.PageNames
 import io.github.woxakv.koreaderlauncher.domain.page.HostedWidgetIdReleaser
 import io.github.woxakv.koreaderlauncher.domain.page.ItemIdGenerator
 import io.github.woxakv.koreaderlauncher.domain.page.MoveItemToPageUseCase
@@ -79,7 +80,8 @@ object PagesModule {
     fun provideUpdateLauncherWidgetUseCase(repository: PageLayoutRepository) = UpdateLauncherWidgetUseCase(repository)
 
     @Provides
-    fun provideAddPageUseCase(repository: PageLayoutRepository, ids: ItemIdGenerator) = AddPageUseCase(repository, ids)
+    fun provideAddPageUseCase(repository: PageLayoutRepository, ids: ItemIdGenerator, names: PageNames) =
+        AddPageUseCase(repository, ids, names)
 
     @Provides
     fun provideAddPagePresetUseCase(
@@ -89,7 +91,8 @@ object PagesModule {
         widgetHost: WidgetHost,
         addHostedWidget: AddHostedWidgetUseCase,
         @ApplicationContext context: Context,
-    ) = AddPagePresetUseCase(repository, ids, addLauncherWidget, widgetHost, addHostedWidget, context.packageName)
+        names: PageNames,
+    ) = AddPagePresetUseCase(repository, ids, addLauncherWidget, widgetHost, addHostedWidget, context.packageName, names)
 
     @Provides
     fun provideRemovePageUseCase(repository: PageLayoutRepository, hostedWidgetIds: HostedWidgetIdReleaser) =

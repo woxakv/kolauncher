@@ -29,29 +29,35 @@ data class BookshelfLayout(val rows: Int, val columns: Int) {
     }
 }
 
+/** A title above the books: words as they are, or the name of an order, said by the UI layer. */
+sealed interface ShelfHeading {
+    data class Words(val text: String) : ShelfHeading
+    data class ForOrder(val order: BookshelfOrder) : ShelfHeading
+}
+
 /** Which books come first. */
-enum class BookshelfOrder(val label: String) {
+enum class BookshelfOrder {
     /** Books never opened appear only on a filtered shelf, after the opened ones, latest added first. */
-    LATEST_OPENED("Latest opened"),
+    LATEST_OPENED,
 
     /** Every book, by when its file was last modified. */
-    LATEST_ADDED("Latest added"),
+    LATEST_ADDED,
 
     /**
      * Left to right as the series reads. A shelf first shows the books from
      * [SeriesReadingOrder.current] on; sets then run from the first book, every set full (the last is moved in to keep it full, so it may
      * repeat a book). Needs a series filter.
      */
-    SERIES_NUMBER("Series number"),
+    SERIES_NUMBER,
 
     /** Every book, A to Z by title, ignoring case. */
-    TITLE("Title"),
+    TITLE,
 
     /** Every book, best rated first, then A to Z by title; books without a rating last. */
-    RATING("Rating"),
+    RATING,
 
     /** Every book, by first author A to Z, then series and number, then title; books without an author last. */
-    AUTHOR("Author"),
+    AUTHOR,
 }
 
 /** Which books by reading status a Bookshelf keeps. */
@@ -118,10 +124,15 @@ data class BookshelfSettings(
     private val effectiveOrder: BookshelfOrder get() = order.takeIf { it in orders } ?: BookshelfSettings().order
 
     /** The title shown when none was typed: the filter's name, otherwise the order, such as "Latest added". */
-    val defaultHeading: String get() = filter?.label ?: effectiveOrder.label
+    val defaultHeading: ShelfHeading get() = filter?.let { ShelfHeading.Words(it.label) } ?: ShelfHeading.ForOrder(effectiveOrder)
 
     /** The title above the books, or null when it is off. */
-    val heading: String? get() = if (showHeading) headingText.trim().ifBlank { defaultHeading } else null
+    val heading: ShelfHeading?
+        get() = when {
+            !showHeading -> null
+            headingText.isBlank() -> defaultHeading
+            else -> ShelfHeading.Words(headingText.trim())
+        }
 
     /** The orders on offer with this filter. */
     val orders: List<BookshelfOrder>
@@ -157,7 +168,7 @@ data class ShelfBook(
 
 /** A Stack of books on a Bookshelf: its name, how many books, the few covers on top and what tapping it opens. */
 data class ShelfStack(
-    val name: String,
+    val name: StackName,
     val count: Int,
     val covers: List<ShelfBook>,
     val tap: WidgetTap,
@@ -180,7 +191,7 @@ sealed interface BookshelfView {
      */
     data class Books(
         val books: List<ShelfBook>,
-        val heading: String? = null,
+        val heading: ShelfHeading? = null,
         val set: Int = 0,
         val totalSets: Int = 1,
     ) : BookshelfView {
@@ -193,7 +204,7 @@ sealed interface BookshelfView {
     /** Stacks of books, A to Z, as many as the layout has slots; the other slots stay empty. Sets work as for [Books]. */
     data class Stacks(
         val stacks: List<ShelfStack>,
-        val heading: String? = null,
+        val heading: ShelfHeading? = null,
         val set: Int = 0,
         val totalSets: Int = 1,
     ) : BookshelfView {
@@ -322,17 +333,17 @@ class GetBookshelfUseCase(private val library: LibraryRepository) {
         if (!status.scanned) return LibraryMessage.SCANNING
         val filter = settings.filter
         return when {
-            byFilter.isEmpty() && filter is BookshelfFilter.Author -> LibraryMessage("No books by ${filter.name}")
+            byFilter.isEmpty() && filter is BookshelfFilter.Author -> LibraryMessage(Notice.NoBooksByAuthor(filter.name))
             byFilter.isEmpty() && filter is BookshelfFilter.Series -> LibraryMessage.noBooksInSeries(filter.name)
             byFilter.isEmpty() && filter is BookshelfFilter.Collection ->
-                LibraryMessage("No books in the collection ${filter.name}")
-            byFilter.isEmpty() && filter is BookshelfFilter.Folder -> LibraryMessage("No books in the folder ${filter.label}")
+                LibraryMessage(Notice.NoBooksInCollection(filter.name))
+            byFilter.isEmpty() && filter is BookshelfFilter.Folder -> LibraryMessage(Notice.NoBooksInFolder(filter.label))
             matching.isEmpty() && (settings.status != StatusFilter.ALL || settings.minRating > 0) ->
-                LibraryMessage("No books match the status and rating")
+                LibraryMessage(Notice.NoBooksMatch)
             settings.hideFinished && choose(matching, settings.copy(hideFinished = false)).books.isNotEmpty() ->
-                LibraryMessage("No unfinished books to show")
+                LibraryMessage(Notice.NoUnfinishedBooks)
             // Only an unfiltered latest opened shelf leaves books out for any other reason.
-            else -> LibraryMessage("No books opened yet")
+            else -> LibraryMessage(Notice.NoBooksOpened)
         }
     }
 

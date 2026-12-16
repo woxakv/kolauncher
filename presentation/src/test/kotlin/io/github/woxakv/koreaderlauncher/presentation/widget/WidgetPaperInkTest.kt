@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoColors
@@ -10,6 +13,9 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class WidgetPaperInkTest {
+
+    private val serifFonts = FontSettings(listOf(CustomFont("a", "Serif")), default = FontRef.Added("a"))
+    private val monoFonts = FontSettings(listOf(CustomFont("b", "Mono")), default = FontRef.Added("b"))
 
     @After
     fun reset() = WidgetPaperInk.update(AppearanceSettings())
@@ -28,11 +34,11 @@ class WidgetPaperInkTest {
     @Test
     fun `the signature changes with the Custom font so widgets redraw when it is set, changed or cleared`() {
         val none = WidgetPaperInk.signatureOf(AppearanceSettings())
-        val serif = WidgetPaperInk.signatureOf(AppearanceSettings(customFontName = "Serif.ttf"))
-        val mono = WidgetPaperInk.signatureOf(AppearanceSettings(customFontName = "Mono.ttf"))
+        val serif = WidgetPaperInk.signatureOf(AppearanceSettings(fonts = serifFonts))
+        val mono = WidgetPaperInk.signatureOf(AppearanceSettings(fonts = monoFonts))
         assertNotEquals(none, serif)
         assertNotEquals(serif, mono)
-        WidgetPaperInk.update(AppearanceSettings(customFontName = "Serif.ttf"))
+        WidgetPaperInk.update(AppearanceSettings(fonts = serifFonts))
         assertEquals(serif, WidgetPaperInk.signature)
         WidgetPaperInk.update(AppearanceSettings())
         assertEquals(none, WidgetPaperInk.signature)

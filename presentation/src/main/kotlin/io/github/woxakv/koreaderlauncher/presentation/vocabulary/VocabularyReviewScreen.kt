@@ -1,5 +1,12 @@
 package io.github.woxakv.koreaderlauncher.presentation.vocabulary
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
+import io.github.woxakv.koreaderlauncher.presentation.R
+import androidx.compose.ui.text.font.FontWeight
+import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
+import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,9 +43,6 @@ import io.github.woxakv.koreaderlauncher.domain.model.VocabCardDirection
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDefinition
 import io.github.woxakv.koreaderlauncher.domain.model.VocabGrade
 
-/** Shared with [VocabularyWordDetailScreen]: one wording for "nothing found". */
-internal const val NO_DEFINITION = "No definition found"
-
 /**
  * One flashcard, front-only until revealed. A null [card] means the queue
  * has been worked through (or was empty to begin with) - the same "nothing
@@ -52,7 +56,7 @@ fun VocabularyReviewScreen(
     card: VocabCard?,
     showAnswer: Boolean,
     dictionaryOptions: List<VocabDefinition>,
-    dictionaryNote: String? = null,
+    dictionaryNote: List<SkippedDictionary> = emptyList(),
     dictionaryIndex: Int,
     onReveal: () -> Unit,
     onGrade: (VocabGrade) -> Unit,
@@ -84,7 +88,7 @@ fun VocabularyReviewScreen(
             KoIconButton(onClick = onBack) { tint ->
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back to deck",
+                    contentDescription = stringResource(R.string.back_to_deck),
                     tint = tint,
                 )
             }
@@ -93,7 +97,7 @@ fun VocabularyReviewScreen(
 
         if (card == null) {
             Text(
-                text = "No cards due right now",
+                text = stringResource(R.string.no_cards_due),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKoColors.current.gray700,
             )
@@ -106,7 +110,7 @@ fun VocabularyReviewScreen(
         // different entry rather than just move a counter. Falls back to the
         // "not found" wording both before the lookup lands and when it finds
         // nothing.
-        val definitionSide = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: noDefinitionText(dictionaryNote)
+        val definitionSide = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: noDefinitionText(LocalContext.current.resources, dictionaryNote)
         val isWordFirst = card.direction == VocabCardDirection.WORD_TO_DEFINITION
 
         Spacer(Modifier.height(KoSpacing.L))
@@ -116,7 +120,7 @@ fun VocabularyReviewScreen(
             Spacer(Modifier.height(KoSpacing.XL))
             KoButton(
                 onClick = onReveal,
-                label = "Show Answer",
+                label = stringResource(R.string.show_answer),
                 modifier = Modifier.fillMaxWidth(),
                 variant = KoButtonVariant.Primary,
             )
@@ -177,10 +181,10 @@ fun VocabularyReviewScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(KoSpacing.S),
         ) {
-            GradeButton("Again", VocabGrade.AGAIN, onGrade, Modifier.weight(1f))
-            GradeButton("Hard", VocabGrade.HARD, onGrade, Modifier.weight(1f))
-            GradeButton("Good", VocabGrade.GOOD, onGrade, Modifier.weight(1f))
-            GradeButton("Easy", VocabGrade.EASY, onGrade, Modifier.weight(1f))
+            GradeButton(stringResource(R.string.grade_again), VocabGrade.AGAIN, onGrade, Modifier.weight(1f))
+            GradeButton(stringResource(R.string.grade_hard), VocabGrade.HARD, onGrade, Modifier.weight(1f))
+            GradeButton(stringResource(R.string.grade_good), VocabGrade.GOOD, onGrade, Modifier.weight(1f))
+            GradeButton(stringResource(R.string.grade_easy), VocabGrade.EASY, onGrade, Modifier.weight(1f))
         }
     }
 }
@@ -209,7 +213,7 @@ private fun CardFace(text: String, isWord: Boolean, card: VocabCard, modifier: M
     if (isWord) {
         Text(
             text = displayText,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.styleFor(KoTextRole.Quote).copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center,
             modifier = modifier.fillMaxWidth(),
         )

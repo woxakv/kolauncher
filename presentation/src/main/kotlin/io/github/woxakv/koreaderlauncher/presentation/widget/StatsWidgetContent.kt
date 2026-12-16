@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import androidx.glance.LocalContext
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
@@ -51,6 +53,7 @@ fun StatsWidgetContent(
     modifier: GlanceModifier = GlanceModifier.fillMaxSize().background(LocalWidgetPalette.current.background),
 ) {
     val resolvedSummary = summary ?: zeroSummary
+    val resources = LocalContext.current.resources
 
     Column(
         modifier = modifier
@@ -84,12 +87,14 @@ fun StatsWidgetContent(
                 row.forEachIndexed { itemIndex, item ->
                     Row(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         WidgetText(
-                            text = "${item.label()}: ",
+                            text = "${item.label(resources)}: ",
                             style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
+                            role = TextRole.CAPTION,
                         )
                         WidgetText(
-                            text = item.value(resolvedSummary),
+                            text = item.value(resolvedSummary, resources),
                             style = TextStyle(color = LocalWidgetPalette.current.text, fontWeight = FontWeight.Bold, fontSize = widgetSp(14)),
+                            role = TextRole.SECTION_HEADER,
                         )
                     }
                     if (itemIndex != row.lastIndex) {
@@ -104,17 +109,19 @@ fun StatsWidgetContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             WidgetText(
-                                text = item.label(),
+                                text = item.label(resources),
                                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12), textAlign = TextAlign.Center),
+                                role = TextRole.CAPTION,
                             )
                             WidgetText(
-                                text = item.value(resolvedSummary),
+                                text = item.value(resolvedSummary, resources),
                                 style = TextStyle(
                                     color = LocalWidgetPalette.current.text,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = widgetSp(20),
                                     textAlign = TextAlign.Center,
                                 ),
+                                role = TextRole.SECTION_HEADER,
                             )
                         }
                     }

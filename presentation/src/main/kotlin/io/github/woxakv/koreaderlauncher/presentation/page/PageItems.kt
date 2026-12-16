@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -118,7 +120,7 @@ internal fun PageItemOptions(item: PageItem, page: Page, canMove: Boolean, actio
             is LauncherWidget.Clock -> ClockOptions(item.id, widget, overlapsOthers, actions, onRestack, onDismiss)
             is LauncherWidget.AppList -> AppListOptions(item.id, widget, overlapsOthers, actions, onRestack, onDismiss)
             is HostedWidget -> HostedWidgetOptionsDialog(
-                label = "Widget",
+                label = stringResource(R.string.widget),
                 overlapsOthers = overlapsOthers,
                 onRestack = onRestack,
                 onDismiss = onDismiss,

@@ -50,6 +50,30 @@ class VocabReviewSqliteDataSource @Inject constructor(
             }
         }
 
+    suspend fun getAllStates(): List<VocabCardStateDto> = withContext(dispatcherProvider.io) {
+        databaseHelper.readableDatabase.rawQuery(
+            "SELECT word, direction, ease_factor, interval_days, due_at, review_count, lapse_count, " +
+                "updated_at FROM ${VocabReviewDatabaseHelper.TABLE_NAME}",
+            null,
+        ).use { cursor ->
+            val rows = mutableListOf<VocabCardStateDto>()
+            while (cursor.moveToNext()) rows += cursor.toDto()
+            rows
+        }
+    }
+
+    /** Stores [states] in one transaction, each replacing its card. */
+    suspend fun save(states: List<VocabCardStateDto>) = withContext(dispatcherProvider.io) {
+        val db = databaseHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            states.forEach { db.put(it) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     suspend fun applyGrade(
         word: String,
         direction: VocabCardDirection,
@@ -60,21 +84,7 @@ class VocabReviewSqliteDataSource @Inject constructor(
         val existing = db.readState(word, direction)
         val updated = schedule(word, direction, grade, nowEpochSeconds, existing)
 
-        db.insertWithOnConflict(
-            VocabReviewDatabaseHelper.TABLE_NAME,
-            null,
-            ContentValues().apply {
-                put("word", updated.word)
-                put("direction", updated.direction.name)
-                put("ease_factor", updated.easeFactor)
-                put("interval_days", updated.intervalDays)
-                put("due_at", updated.dueAtEpochSeconds)
-                put("review_count", updated.reviewCount)
-                put("lapse_count", updated.lapseCount)
-                put("updated_at", updated.updatedAtEpochSeconds)
-            },
-            SQLiteDatabase.CONFLICT_REPLACE,
-        )
+        db.put(updated)
 
         updated
     }
@@ -131,6 +141,24 @@ class VocabReviewSqliteDataSource @Inject constructor(
             reviewCount = (existing?.reviewCount ?: 0) + 1,
             lapseCount = newLapseCount,
             updatedAtEpochSeconds = nowEpochSeconds,
+        )
+    }
+
+    private fun SQLiteDatabase.put(state: VocabCardStateDto) {
+        insertWithOnConflict(
+            VocabReviewDatabaseHelper.TABLE_NAME,
+            null,
+            ContentValues().apply {
+                put("word", state.word)
+                put("direction", state.direction.name)
+                put("ease_factor", state.easeFactor)
+                put("interval_days", state.intervalDays)
+                put("due_at", state.dueAtEpochSeconds)
+                put("review_count", state.reviewCount)
+                put("lapse_count", state.lapseCount)
+                put("updated_at", state.updatedAtEpochSeconds)
+            },
+            SQLiteDatabase.CONFLICT_REPLACE,
         )
     }
 

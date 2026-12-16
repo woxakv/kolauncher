@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
+import io.github.woxakv.koreaderlauncher.domain.page.PageNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -15,6 +16,7 @@ import javax.inject.Singleton
 @Singleton
 class PageLayoutLocalDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
+    private val names: PageNames,
 ) {
     private val layoutKey = stringPreferencesKey("page_layout")
 
@@ -30,8 +32,8 @@ class PageLayoutLocalDataSource @Inject constructor(
     }
 
     private fun decode(stored: String?): PageLayout {
-        if (stored == null) return PageLayout.firstLaunch()
+        if (stored == null) return PageLayout.firstLaunch(names.home())
         return runCatching { decodePageLayout(stored) }
-            .getOrDefault(PageLayout.initial())
+            .getOrDefault(PageLayout.initial(names.home()))
     }
 }

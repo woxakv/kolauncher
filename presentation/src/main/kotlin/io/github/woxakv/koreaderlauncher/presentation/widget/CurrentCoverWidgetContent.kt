@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -23,6 +24,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.presentation.currentlyreading.CurrentBookUi
 import kotlin.math.roundToInt
 
@@ -37,7 +39,7 @@ private val COVER_MARGIN = 8.dp
 fun CurrentCoverWidgetContent(
     book: CurrentBookUi?,
     onClick: Action,
-    emptyStateMessage: String = "Open KoLauncher to set up",
+    emptyStateMessage: String = LocalContext.current.getString(R.string.open_to_set_up),
 ) {
     val cover = book?.coverBitmap
     Box(
@@ -46,12 +48,13 @@ fun CurrentCoverWidgetContent(
     ) {
         if (book == null || cover == null) {
             WidgetText(
-                text = if (book == null) emptyStateMessage else "No cover for ${book.title}",
+                text = if (book == null) emptyStateMessage else LocalContext.current.getString(R.string.no_cover_for, book.title),
                 style = TextStyle(
                     color = LocalWidgetPalette.current.text,
                     fontSize = widgetSp(14),
                     textAlign = TextAlign.Center,
                 ),
+                role = TextRole.CAPTION,
             )
             return@Box
         }
@@ -67,14 +70,16 @@ fun CurrentCoverWidgetContent(
         val dark = LocalWidgetDark.current ?: (LocalWidgetPalette.current.text.getColor(context).luminance() > 0.5f)
         val marks = book.coverMarks()
         // No book name sits beside this cover, so its tags are held to a 16sp label like Currently Reading's.
-        val tag = (tagScaleFor(width, 16f * LocalWidgetTextScale.current * context.resources.configuration.fontScale) / 0.05f)
+        val look = LocalWidgetText.current
+        val typeface = look.typeface(TextRole.CAPTION)
+        val tag = (tagScaleFor(width, 16f * LocalWidgetTextScale.current * look.factor(TextRole.CAPTION) * context.resources.configuration.fontScale) / 0.05f)
             .roundToInt() * 0.05f
-        val marked = remember(cover, widthPx, marks, dark, tag) {
-            coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag, screen.density), marks, dark)
+        val marked = remember(cover, widthPx, marks, dark, tag, typeface) {
+            coverBitmap(cover.asAndroidBitmap(), CoverSize(widthPx, widthPx * 3 / 2, tag, screen.density, typeface), marks, dark)
         }
         Image(
             provider = ImageProvider(marked),
-            contentDescription = coverDescription(book.title, marks),
+            contentDescription = coverDescription(context.resources, book.title, marks),
             modifier = GlanceModifier.width(width).height(width * 1.5f),
             contentScale = ContentScale.Fit,
         )

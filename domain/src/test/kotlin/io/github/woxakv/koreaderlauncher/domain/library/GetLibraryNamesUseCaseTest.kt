@@ -47,7 +47,7 @@ class GetLibraryNamesUseCaseTest {
     fun `without KOReader access the collections say to choose the folder`() = runTest {
         val names = names(book(), status = LibraryStatus(booksAccess = true, koreaderAccess = false, scanned = true))
 
-        assertEquals("Choose the KOReader folder to see collections", names.noCollectionsReason)
+        assertEquals(Notice.CollectionsNeedKoreader, names.noCollectionsReason)
     }
 
     @Test
@@ -83,8 +83,8 @@ class GetLibraryNamesUseCaseTest {
     fun `says why there is no author or series to pick`() = runTest {
         val names = names(book())
 
-        assertEquals("No authors found", names.noAuthorsReason)
-        assertEquals("No series found", names.noSeriesReason)
+        assertEquals(Notice.NoAuthors, names.noAuthorsReason)
+        assertEquals(Notice.NoSeries, names.noSeriesReason)
     }
 
     @Test
@@ -95,14 +95,14 @@ class GetLibraryNamesUseCaseTest {
 
         assertEquals(listOf(LibraryName("Ann Leckie", 1)), names.authors)
         assertEquals(null, names.noAuthorsReason)
-        assertEquals("Still scanning", names.noSeriesReason)
+        assertEquals(Notice.StillScanning, names.noSeriesReason)
     }
 
     @Test
     fun `without Books access, that is the reason`() = runTest {
         val names = names(status = LibraryStatus(booksAccess = false, koreaderAccess = true, scanned = false))
 
-        assertEquals("Allow access to your Books folder", names.noAuthorsReason)
-        assertEquals("Allow access to your Books folder", names.noSeriesReason)
+        assertEquals(Notice.AllowBooksAccess, names.noAuthorsReason)
+        assertEquals(Notice.AllowBooksAccess, names.noSeriesReason)
     }
 }

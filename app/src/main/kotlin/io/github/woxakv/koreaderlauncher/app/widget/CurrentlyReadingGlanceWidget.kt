@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.language.text
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import android.content.Context
 import android.content.Intent
 import androidx.datastore.preferences.core.Preferences
@@ -45,22 +48,19 @@ class CurrentlyReadingGlanceWidget(
         // Only a genuinely never-configured error keeps the generic setup
         // prompt; every other failure surfaces its own message instead of
         // collapsing to that same misleading text (see KoreaderError.kt).
-        val emptyStateMessage = (result as? Try.Failure)?.error
-            ?.takeUnless { it.isSetupIssue() }
-            ?.message
-            ?: SETUP_MESSAGE
+        val failure = (result as? Try.Failure)?.error?.takeUnless { it.isSetupIssue() }
 
         val settings = runCatching {
             getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id).toCurrentlyReadingSettings()
         }.getOrDefault(CurrentlyReadingSettings())
 
-        provideReadingContent(context) { _, _ ->
+        provideReadingContent(context, ReadingWidgetKind.CURRENTLY_READING) { _, _ ->
             CurrentlyReadingWidgetContent(
                 book = book,
                 coverSize = settings.coverSize,
                 showCover = settings.showCover,
                 onClick = actionStartActivity(tapIntent(context, book)),
-                emptyStateMessage = emptyStateMessage,
+                emptyStateMessage = failure?.text(context.resources) ?: context.getString(R.string.open_to_set_up),
             )
         }
     }

@@ -101,6 +101,7 @@ fun KoTheme(
     drawnShadow: DrawnShadow? = null,
     textSizes: KoTextSizes = KoTextSizes(),
     cardFill: Color? = null,
+    roleFonts: Map<KoTextRole, FontFamily?> = emptyMap(),
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -119,7 +120,7 @@ fun KoTheme(
         MaterialTheme(
             colorScheme = koColorScheme(colors, darkTheme, accent, cardFill ?: colors.paper),
             shapes = koShapes(cornerRadius),
-            typography = koTypography(fontFamily, boldText, textSizes),
+            typography = koTypography(fontFamily, boldText, textSizes, roleFonts),
             content = content,
         )
     }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">Aceptar</string>
+    <string name="save">Guardar</string>
+    <string name="rename">Renombrar</string>
+    <string name="delete">Eliminar</string>
+    <string name="remove">Quitar</string>
+    <string name="choose">Elegir</string>
+    <string name="configure">Configurar</string>
+    <string name="change">Cambiar</string>
+    <string name="empty_action">Vaciar</string>
+    <string name="choose_app">Elegir aplicación</string>
+    <string name="date_day_month">d MMM</string>
+    <string name="date_clock">EEE, d MMM</string>
+</resources>

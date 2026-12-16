@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,26 +68,26 @@ fun AccentSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        KoSection("Accent") {
+        KoSection(stringResource(R.string.accent)) {
             state.modes.forEachIndexed { index, mode ->
                 if (index > 0) KoDivider()
                 KoRadioRow(
                     title = when (mode) {
-                        AccentMode.OFF -> "Off"
-                        AccentMode.SYSTEM -> "System"
-                        AccentMode.CUSTOM -> "Custom"
+                        AccentMode.OFF -> stringResource(R.string.accent_off)
+                        AccentMode.SYSTEM -> stringResource(R.string.accent_system)
+                        AccentMode.CUSTOM -> stringResource(R.string.accent_custom)
                     },
                     selected = mode == state.mode,
                     onSelect = { onModeSelected(mode) },
                     supporting = when (mode) {
-                        AccentMode.OFF -> "Black, white and grays."
-                        AccentMode.SYSTEM -> "Follows your wallpaper colour."
+                        AccentMode.OFF -> stringResource(R.string.accent_off_note)
+                        AccentMode.SYSTEM -> stringResource(R.string.accent_system_note)
                         AccentMode.CUSTOM -> null
                     },
                 )
                 if (mode == AccentMode.SYSTEM && state.systemPreview != null) {
                     KoDivider()
-                    ColourRow("System colour now", state.systemPreview)
+                    ColourRow(stringResource(R.string.accent_system_now), state.systemPreview)
                 }
             }
             if (state.mode == AccentMode.CUSTOM) {
@@ -93,10 +95,7 @@ fun AccentSection(
                 CustomColourRow(state, onColourChosen)
             }
         }
-        SettingsNote(
-            "Used only for selected states, progress and the main button, and adjusted so it stays readable. " +
-                "The E-ink preset does not change it.",
-        )
+        SettingsNote(stringResource(R.string.accent_note))
     }
 }
 
@@ -115,24 +114,24 @@ private fun CustomColourRow(state: AccentState, onColourChosen: (Int) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val chosen = state.customColour ?: state.swatches.first().color
     KoRow(
-        title = "Colour",
+        title = stringResource(R.string.colour),
         supporting = AccentResolver.formatHex(chosen),
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AccentDot(state.customPreview ?: chosen, selected = false, modifier = Modifier.padding(end = KoSpacing.S))
-                KoButton(onClick = { picking = true }, label = "Choose")
+                KoButton(onClick = { picking = true }, label = stringResource(R.string.choose))
             }
         },
     )
     state.customPreview?.let {
         KoDivider()
-        ColourRow("Colour used", it)
+        ColourRow(stringResource(R.string.colour_used), it)
     }
     if (picking) {
         KoColourPickerDialog(
-            title = "Choose Accent",
+            title = stringResource(R.string.choose_accent),
             initial = chosen,
-            swatches = state.swatches.map { KoSwatch(it.name, it.color) },
+            swatches = state.swatches.map { KoSwatch(swatchName(it.name), it.color) },
             onConfirm = {
                 picking = false
                 onColourChosen(it)
@@ -140,6 +139,19 @@ private fun CustomColourRow(state: AccentState, onColourChosen: (Int) -> Unit) {
             onDismiss = { picking = false },
         )
     }
+}
+
+@Composable
+private fun swatchName(name: String): String = when (name) {
+    "Blue" -> stringResource(R.string.swatch_blue)
+    "Teal" -> stringResource(R.string.swatch_teal)
+    "Green" -> stringResource(R.string.swatch_green)
+    "Olive" -> stringResource(R.string.swatch_olive)
+    "Orange" -> stringResource(R.string.swatch_orange)
+    "Red" -> stringResource(R.string.swatch_red)
+    "Magenta" -> stringResource(R.string.swatch_magenta)
+    "Purple" -> stringResource(R.string.swatch_purple)
+    else -> name
 }
 
 /**

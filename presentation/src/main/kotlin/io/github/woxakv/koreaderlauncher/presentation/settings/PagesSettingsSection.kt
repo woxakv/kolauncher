@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +35,7 @@ fun PagesSettingsSection(
     pages: List<PageRow>,
     onAddPage: () -> Unit,
     onAddPreset: (PagePreset) -> Unit,
-    notice: String? = null,
+    skippedWidgets: Int = 0,
     onRenamePage: (pageId: String, name: String) -> Unit,
     onMovePage: (pageId: String, by: Int) -> Unit,
     onRemovePage: (pageId: String) -> Unit,
@@ -43,7 +46,7 @@ fun PagesSettingsSection(
     var removingId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(KoSpacing.M)) {
-        KoSection("Pages") {
+        KoSection(stringResource(R.string.pages)) {
             pages.forEachIndexed { index, page ->
                 key(page.id) {
                     if (index > 0) KoDivider()
@@ -61,11 +64,16 @@ fun PagesSettingsSection(
                 }
             }
         }
-        notice?.let { Text(it, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium) }
+        if (skippedWidgets > 0) {
+            Text(
+                pluralStringResource(R.plurals.preset_widgets_skipped, skippedWidgets, skippedWidgets),
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(KoSpacing.M)) {
-            KoButton(onClick = onAddPage, label = "Add Page")
+            KoButton(onClick = onAddPage, label = stringResource(R.string.add_page))
             PagePreset.entries.forEach { preset ->
-                KoButton(onClick = { onAddPreset(preset) }, label = "Add ${preset.label} Page")
+                KoButton(onClick = { onAddPreset(preset) }, label = stringResource(if (preset == PagePreset.MINIMAL) R.string.add_minimal_page else R.string.add_dashboard_page))
             }
         }
     }
@@ -84,10 +92,9 @@ fun PagesSettingsSection(
     pages.firstOrNull { it.id == removingId }?.let { page ->
         KoDialog(
             onDismissRequest = { removingId = null },
-            title = { Text("Remove Page") },
+            title = { Text(stringResource(R.string.remove_page)) },
             text = {
-                val widgets = if (page.widgetCount == 1) "1 widget" else "${page.widgetCount} widgets"
-                Text("Remove ${page.name}? Its $widgets will be removed too.")
+                Text(pluralStringResource(R.plurals.remove_page_warning, page.widgetCount, page.name, page.widgetCount))
             },
             confirmButton = {
                 KoButton(
@@ -95,12 +102,12 @@ fun PagesSettingsSection(
                         removingId = null
                         onRemovePage(page.id)
                     },
-                    label = "Remove",
+                    label = stringResource(R.string.delete_page_button),
                     variant = KoButtonVariant.Primary,
                 )
             },
             dismissButton = {
-                KoButton(onClick = { removingId = null }, label = "Cancel", variant = KoButtonVariant.Text)
+                KoButton(onClick = { removingId = null }, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text)
             },
         )
     }
@@ -117,12 +124,12 @@ private fun PageSettingsRow(
     onRemove: () -> Unit,
 ) {
     Column {
-        KoRow(title = if (page.isCurrent) "${page.name} (shown)" else page.name)
+        KoRow(title = if (page.isCurrent) stringResource(R.string.page_shown, page.name) else page.name)
         Row(Modifier.padding(horizontal = KoSpacing.S)) {
-            KoButton(onClick = onRename, label = "Rename", variant = KoButtonVariant.Text)
-            KoButton(onClick = { onMove(-1) }, label = "Up", variant = KoButtonVariant.Text, enabled = canMoveUp)
-            KoButton(onClick = { onMove(+1) }, label = "Down", variant = KoButtonVariant.Text, enabled = canMoveDown)
-            KoButton(onClick = onRemove, label = "Remove", variant = KoButtonVariant.Text, enabled = canRemove)
+            KoButton(onClick = onRename, label = stringResource(R.string.rename), variant = KoButtonVariant.Text)
+            KoButton(onClick = { onMove(-1) }, label = stringResource(R.string.up), variant = KoButtonVariant.Text, enabled = canMoveUp)
+            KoButton(onClick = { onMove(+1) }, label = stringResource(R.string.down), variant = KoButtonVariant.Text, enabled = canMoveDown)
+            KoButton(onClick = onRemove, label = stringResource(R.string.delete_page_button), variant = KoButtonVariant.Text, enabled = canRemove)
         }
     }
 }
@@ -136,16 +143,16 @@ private fun RenamePageDialog(
     var name by remember { mutableStateOf(currentName) }
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename Page") },
+        title = { Text(stringResource(R.string.rename_page)) },
         text = { KoTextField(value = name, onValueChange = { name = it }) },
         confirmButton = {
             KoButton(
                 onClick = { onRename(name) },
-                label = "Rename",
+                label = stringResource(R.string.rename),
                 variant = KoButtonVariant.Primary,
                 enabled = name.isNotBlank(),
             )
         },
-        dismissButton = { KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text) },
+        dismissButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text) },
     )
 }

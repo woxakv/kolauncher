@@ -1,5 +1,12 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import android.content.res.Resources
+import java.util.Locale
+import io.github.woxakv.koreaderlauncher.domain.library.Notice
+import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetText
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
+import android.graphics.Typeface
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.res.Configuration
@@ -43,6 +50,9 @@ abstract class LibraryGlanceWidget<S : Any, V : Any, U : Any> : GlanceAppWidget(
 
     override val sizeMode: SizeMode = SizeMode.Exact
 
+    /** Which Reading widget this is, for the text roles it shows. */
+    protected abstract val kind: ReadingWidgetKind
+
     /** This kind of widget's configuration activity. */
     protected abstract val settingsActivity: Class<out Activity>
 
@@ -64,7 +74,7 @@ abstract class LibraryGlanceWidget<S : Any, V : Any, U : Any> : GlanceAppWidget(
     protected open fun tagScale(settings: S, size: DpSize, textScale: Float, fontScale: Float): Float = 1f
 
     /** [accent] is the resolved 0xRRGGBB accent for the current theme, or null. */
-    protected abstract fun toUi(view: V, size: CoverSize, dark: Boolean, accent: Int?): U
+    protected abstract fun toUi(resources: Resources, view: V, size: CoverSize, dark: Boolean, accent: Int?): U
 
     /** Differs whenever the picture would; see [DrawnContent]. */
     protected abstract fun signature(settings: S, dark: Boolean, accent: Int?, view: V): String
@@ -92,28 +102,34 @@ abstract class LibraryGlanceWidget<S : Any, V : Any, U : Any> : GlanceAppWidget(
     final override suspend fun provideGlance(context: Context, id: GlanceId) {
         val storedSettings = storedSettings(context, id)
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val initialTextScale = readingWidgetTextScale(context)
+        val initialText = readingWidgetText(context, id, kind)
+        val initialTextScale = readingWidgetTextScale(context) * initialText.factor(TextRole.CAPTION)
+        val initialTypeface = initialText.typeface(TextRole.CAPTION)
         val initialTag = tagScaleOf(context, storedSettings, optionsSize(context, appWidgetId), initialTextScale)
         val initial = drawings(
-            context, appWidgetId, storedSettings, readingWidgetDark(context), readingWidgetAccent(context), initialTag, null,
+            context, appWidgetId, storedSettings, readingWidgetDark(context), readingWidgetAccent(context), initialTag,
+            initialTypeface, null,
         )
             .catch {
-                val view = emptyView(LibraryMessage("Can't read your Library"))
-                emit(Drawing(view, false, null, initialTag, toUi(view, screenCoverSize(context, storedSettings), false, null)))
+                val view = emptyView(LibraryMessage(Notice.LibraryUnreadable))
+                emit(Drawing(view, false, null, initialTag, initialTypeface, toUi(context.resources, view, screenCoverSize(context, storedSettings), false, null)))
             }
             .first()
+        val initialLanguage = Locale.getDefault()
         val drawn = DrawnContent(context)
 
-        provideReadingContent(context) { dark, accent ->
+        provideReadingContent(context, kind) { dark, accent ->
             val settings = settingsFrom(currentState<Preferences>())
-            val textScale = LocalWidgetTextScale.current
+            val text = LocalWidgetText.current
+            val textScale = LocalWidgetTextScale.current * text.factor(TextRole.CAPTION)
+            val typeface = text.typeface(TextRole.CAPTION)
             val tag = tagScaleOf(context, settings, LocalSize.current, textScale)
-            val drawing by remember(settings, dark, accent, tag) {
+            val drawing by remember(settings, dark, accent, tag, typeface) {
                 val loaded = initial.takeIf {
-                    settings == storedSettings && dark == it.dark && accent == it.accent && tag == it.tag
+                    Locale.getDefault() == initialLanguage && settings == storedSettings && dark == it.dark && accent == it.accent && tag == it.tag && typeface == it.typeface
                 }
                 // A failed read keeps what is already shown.
-                drawings(context, appWidgetId, settings, dark, accent, tag, loaded).catch { }
+                drawings(context, appWidgetId, settings, dark, accent, tag, typeface, loaded).catch { }
             }.collectAsState(initial)
             val signature = signature(settings, dark, accent, drawing.view)
             LaunchedEffect(signature) { drawn.record(appWidgetId, signature) }
@@ -154,14 +170,22 @@ abstract class LibraryGlanceWidget<S : Any, V : Any, U : Any> : GlanceAppWidget(
         dark: Boolean,
         accent: Int?,
         tag: Float,
+        typeface: Typeface?,
         loaded: Drawing<V, U>?,
     ): Flow<Drawing<V, U>> {
-        val size = screenCoverSize(context, settings).copy(tagScale = tag)
+        val size = screenCoverSize(context, settings).copy(tagScale = tag, typeface = typeface)
         return views(settings, appWidgetId)
-            .map { view -> if (view == loaded?.view) loaded else Drawing(view, dark, accent, tag, toUi(view, size, dark, accent)) }
+            .map { view -> if (view == loaded?.view) loaded else Drawing(view, dark, accent, tag, typeface, toUi(context.resources, view, size, dark, accent)) }
             .flowOn(Dispatchers.IO)
     }
 
     /** A view with the bitmaps made for it. */
-    private class Drawing<V, U>(val view: V, val dark: Boolean, val accent: Int?, val tag: Float, val ui: U)
+    private class Drawing<V, U>(
+        val view: V,
+        val dark: Boolean,
+        val accent: Int?,
+        val tag: Float,
+        val typeface: Typeface?,
+        val ui: U,
+    )
 }

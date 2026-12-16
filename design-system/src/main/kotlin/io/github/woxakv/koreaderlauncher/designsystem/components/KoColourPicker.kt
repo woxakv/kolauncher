@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.designsystem.components
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.designsystem.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -123,11 +125,11 @@ fun KoColourPickerDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = "Hex colour",
+                    label = stringResource(R.string.ko_hex_colour),
                     placeholder = "#1565C0",
                     isError = hex.isNotBlank() && parseHexColour(hex) == null,
                     supportingText = if (hex.isNotBlank() && parseHexColour(hex) == null) {
-                        "Enter six digits like #1565C0. The # is optional."
+                        stringResource(R.string.ko_hex_colour_error)
                     } else {
                         null
                     },
@@ -136,14 +138,14 @@ fun KoColourPickerDialog(
                     SwatchRow(swatches, selected = settled.toRgb(), onPick = { settle(KoHsv.of(it)) })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(KoSpacing.M)) {
-                    Preview("Current", initial, Modifier.weight(1f))
-                    Preview("New", settled.toRgb(), Modifier.weight(1f))
+                    Preview(stringResource(R.string.ko_colour_current), initial, Modifier.weight(1f))
+                    Preview(stringResource(R.string.ko_colour_new), settled.toRgb(), Modifier.weight(1f))
                 }
             }
         },
-        dismissButton = { KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text) },
+        dismissButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.ko_cancel), variant = KoButtonVariant.Text) },
         confirmButton = {
-            KoButton(onClick = { onConfirm(settled.toRgb()) }, label = "Use Colour", variant = KoButtonVariant.Primary)
+            KoButton(onClick = { onConfirm(settled.toRgb()) }, label = stringResource(R.string.ko_use_colour), variant = KoButtonVariant.Primary)
         },
     )
 }
@@ -232,16 +234,22 @@ private fun ColourWheel(
         saturation = (current.saturation + saturation).coerceIn(0f, 1f),
     )
 
+    val wheelName = stringResource(R.string.ko_colour_wheel)
+    val wheelState = stringResource(R.string.ko_colour_wheel_state, current.hue.roundToInt(), (current.saturation * 100).roundToInt())
+    val nextHue = stringResource(R.string.ko_next_hue)
+    val previousHue = stringResource(R.string.ko_previous_hue)
+    val moreSaturated = stringResource(R.string.ko_more_saturated)
+    val lessSaturated = stringResource(R.string.ko_less_saturated)
     Canvas(
         modifier
             .semantics {
-                contentDescription = "Colour wheel"
-                stateDescription = "Hue ${current.hue.roundToInt()} degrees, saturation ${(current.saturation * 100).roundToInt()} percent"
+                contentDescription = wheelName
+                stateDescription = wheelState
                 customActions = listOf(
-                    CustomAccessibilityAction("Next hue") { settle(step(15f, 0f)); true },
-                    CustomAccessibilityAction("Previous hue") { settle(step(-15f, 0f)); true },
-                    CustomAccessibilityAction("More saturated") { settle(step(0f, 0.1f)); true },
-                    CustomAccessibilityAction("Less saturated") { settle(step(0f, -0.1f)); true },
+                    CustomAccessibilityAction(nextHue) { settle(step(15f, 0f)); true },
+                    CustomAccessibilityAction(previousHue) { settle(step(-15f, 0f)); true },
+                    CustomAccessibilityAction(moreSaturated) { settle(step(0f, 0.1f)); true },
+                    CustomAccessibilityAction(lessSaturated) { settle(step(0f, -0.1f)); true },
                 )
             }
             .pointerInput(Unit) {
@@ -290,11 +298,13 @@ private fun BrightnessBar(
 
     fun at(x: Float): KoHsv = current.copy(value = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f))
 
+    val brightnessName = stringResource(R.string.ko_brightness)
+    val brightnessState = stringResource(R.string.ko_percent_state, (current.value * 100).roundToInt())
     Canvas(
         modifier
             .semantics {
-                contentDescription = "Brightness"
-                stateDescription = "${(current.value * 100).roundToInt()} percent"
+                contentDescription = brightnessName
+                stateDescription = brightnessState
                 progressBarRangeInfo = ProgressBarRangeInfo(current.value, 0f..1f, steps = 19)
                 setProgress { target -> settle(current.copy(value = target.coerceIn(0f, 1f))); true }
             }

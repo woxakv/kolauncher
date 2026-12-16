@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.domain.highlights
 
+import io.github.woxakv.koreaderlauncher.domain.library.Notice
 import io.github.woxakv.koreaderlauncher.core.result.Try
 import io.github.woxakv.koreaderlauncher.core.time.TimeProvider
 import io.github.woxakv.koreaderlauncher.domain.library.BookHighlight
@@ -64,13 +65,13 @@ class GetHighlightOfTheDayUseCaseTest {
     fun `without highlights it says so`() = runTest {
         val shown = GetHighlightOfTheDayUseCase(library(listOf(book("Dune"))), Clock(day))()
 
-        assertEquals("No highlights yet", (shown as HighlightOfTheDay.Empty).message.text)
+        assertEquals(Notice.NoHighlights, (shown as HighlightOfTheDay.Empty).message.notice)
     }
 
     @Test
     fun `without KOReader access it asks for the folder`() = runTest {
         val shown = GetHighlightOfTheDayUseCase(library(emptyList(), koreader = false), Clock(day))()
 
-        assertTrue((shown as HighlightOfTheDay.Empty).message.text.contains("KOReader"))
+        assertEquals(Notice.AllowKoreaderAccess, (shown as HighlightOfTheDay.Empty).message.notice)
     }
 }

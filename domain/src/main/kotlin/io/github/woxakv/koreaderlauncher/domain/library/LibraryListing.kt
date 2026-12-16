@@ -3,12 +3,12 @@ package io.github.woxakv.koreaderlauncher.domain.library
 import io.github.woxakv.koreaderlauncher.domain.apps.searchByLabel
 
 /** How the Library tab orders its books. */
-enum class LibrarySort(val label: String) {
-    TITLE("Title"),
-    AUTHOR("Author"),
-    LATEST_OPENED("Opened"),
-    LATEST_ADDED("Added"),
-    RATING("Rating"),
+enum class LibrarySort {
+    TITLE,
+    AUTHOR,
+    LATEST_OPENED,
+    LATEST_ADDED,
+    RATING,
 }
 
 /**

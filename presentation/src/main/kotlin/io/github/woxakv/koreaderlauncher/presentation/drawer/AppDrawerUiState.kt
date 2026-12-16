@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import io.github.woxakv.koreaderlauncher.presentation.R
+import androidx.annotation.StringRes
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
 import io.github.woxakv.koreaderlauncher.domain.apps.InstalledApp
 import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
@@ -8,10 +10,17 @@ import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.domain.shortcuts.PinnedShortcut
 
 /** The app's own screens that appear in the drawer alongside installed apps. */
-enum class DrawerScreen(val label: String) {
-    STATS("Reading stats"),
-    VOCABULARY("Vocabulary"),
+enum class DrawerScreen {
+    STATS,
+    VOCABULARY,
 }
+
+@get:StringRes
+val DrawerScreen.nameRes: Int
+    get() = when (this) {
+        DrawerScreen.STATS -> R.string.reading_stats
+        DrawerScreen.VOCABULARY -> R.string.nav_vocabulary
+    }
 
 /** One row of the app drawer. */
 sealed interface DrawerEntry {
@@ -30,8 +39,7 @@ sealed interface DrawerEntry {
     }
 
     /** The app's own screens belong with the personal apps. */
-    data class Screen(val screen: DrawerScreen) : DrawerEntry {
-        override val label: String get() = screen.label
+    data class Screen(val screen: DrawerScreen, override val label: String = screen.name) : DrawerEntry {
         override val profile: ProfileType get() = ProfileType.PERSONAL
     }
 }

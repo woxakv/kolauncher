@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -14,6 +15,8 @@ import javax.inject.Inject
 /** A Currently Reading widget's settings screen. */
 @AndroidEntryPoint
 class CurrentlyReadingConfigureActivity : LibraryWidgetConfigureActivity<CurrentlyReadingSettings>() {
+    override val kind = ReadingWidgetKind.CURRENTLY_READING
+
     @Inject
     lateinit var getCurrentBook: GetCurrentBookUseCase
 

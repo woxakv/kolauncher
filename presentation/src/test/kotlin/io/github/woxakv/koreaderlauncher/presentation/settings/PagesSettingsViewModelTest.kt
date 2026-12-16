@@ -54,7 +54,7 @@ class PagesSettingsViewModelTest {
 
     private fun TestScope.viewModel() = PagesSettingsViewModel(
         layoutRepository = layoutRepository,
-        addPage = AddPageUseCase(layoutRepository) { "page-${nextId++}" },
+        addPage = AddPageUseCase(layoutRepository, { "page-${nextId++}" }),
         addPagePreset = AddPagePresetUseCase(
             layoutRepository,
             { "preset-${nextId++}" },

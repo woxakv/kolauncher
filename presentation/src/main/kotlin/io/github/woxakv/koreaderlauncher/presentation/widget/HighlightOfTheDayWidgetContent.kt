@@ -1,8 +1,11 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import io.github.woxakv.koreaderlauncher.presentation.language.text
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
@@ -29,13 +32,13 @@ fun HighlightOfTheDayWidgetContent(shown: HighlightOfTheDay, dark: Boolean, onCl
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (shown) {
-            is HighlightOfTheDay.Empty -> PlateText(shown.message.message(), dark, fontSize = 14.sp, maxLines = 4)
+            is HighlightOfTheDay.Empty -> PlateText(shown.message.notice.text(LocalContext.current.resources), dark, fontSize = 14.sp, maxLines = 4, role = TextRole.SUPPORTING)
             is HighlightOfTheDay.Highlight -> {
-                PlateText("“${shown.text}”", dark, fontSize = 14.sp, maxLines = if (large) 8 else 4)
+                PlateText("“${shown.text}”", dark, fontSize = 14.sp, maxLines = if (large) 8 else 4, role = TextRole.QUOTE)
                 if (large) {
                     shown.note?.let {
                         Spacer(GlanceModifier.height(4.dp))
-                        PlateText(it, dark, fontSize = 12.sp, maxLines = 3)
+                        PlateText(it, dark, fontSize = 12.sp, maxLines = 3, role = TextRole.SUPPORTING)
                     }
                     Spacer(GlanceModifier.height(4.dp))
                     PlateText(shown.bookTitle, dark, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -44,5 +47,3 @@ fun HighlightOfTheDayWidgetContent(shown: HighlightOfTheDay, dark: Boolean, onCl
         }
     }
 }
-
-private fun io.github.woxakv.koreaderlauncher.domain.library.LibraryMessage.message() = text

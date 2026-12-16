@@ -17,8 +17,8 @@ interface AppearanceSettingsRepository {
 
     suspend fun setDrawerBackgroundOpacity(percent: Int)
 
-    /** Null switches back to the system font. */
-    suspend fun setCustomFontName(name: String?)
+    /** The Custom fonts and their assignments, changed in one write. */
+    suspend fun updateFonts(change: (FontSettings) -> FontSettings)
 
     /** Null goes back to no picture. */
     suspend fun setBackgroundImage(name: String?)
@@ -29,6 +29,8 @@ interface AppearanceSettingsRepository {
     suspend fun setTextScale(scale: Float)
 
     suspend fun setLabelAlignment(alignment: HorizontalAlignment)
+
+    suspend fun setDrawerText(text: DrawerText)
 
     suspend fun setReduceAnimations(enabled: Boolean)
 

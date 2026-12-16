@@ -1,9 +1,13 @@
 package io.github.woxakv.koreaderlauncher.data.repository
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
@@ -31,6 +35,17 @@ class AppearanceSettingsRepositoryImplTest {
     private val repository = AppearanceSettingsRepositoryImpl(dataStore)
 
     @Test
+    fun `the app drawer's font and size are stored, and cleared again`() = runTest {
+        assertEquals(DrawerText(), repository.appearance.first().drawerText)
+
+        repository.setDrawerText(DrawerText(FontRef.System, textSize = 30))
+        assertEquals(DrawerText(FontRef.System, 30), repository.appearance.first().drawerText)
+
+        repository.setDrawerText(DrawerText())
+        assertEquals(DrawerText(), repository.appearance.first().drawerText)
+    }
+
+    @Test
     fun `the single opacity stored by an earlier version starts both new ones`() = runTest {
         dataStore.edit { it[intPreferencesKey("appearance_background_opacity")] = 40 }
 
@@ -45,13 +60,24 @@ class AppearanceSettingsRepositoryImplTest {
     }
 
     @Test
+    fun `the single font stored by an earlier version becomes the Default font`() = runTest {
+        dataStore.edit { it[stringPreferencesKey("appearance_custom_font_name")] = "Literata.ttf" }
+        val legacy = FontSettings(listOf(CustomFont("legacy", "Literata")), default = FontRef.Added("legacy"))
+
+        assertEquals(legacy, repository.appearance.first().fonts)
+
+        repository.updateFonts { it.removed("legacy") }
+        assertEquals(FontSettings(), repository.appearance.first().fonts)
+    }
+
+    @Test
     fun `appearance defaults to light, solid, system font, regular weight and normal size`() = runTest {
         val appearance = repository.appearance.first()
 
         assertEquals(ThemeMode.LIGHT, appearance.theme)
         assertEquals(100, appearance.homeBackgroundOpacity)
         assertEquals(100, appearance.drawerBackgroundOpacity)
-        assertNull(appearance.customFontName)
+        assertEquals(FontSettings(), appearance.fonts)
         assertEquals(false, appearance.boldText)
         assertEquals(1f, appearance.textScale)
         assertEquals(HorizontalAlignment.START, appearance.labelAlignment)
@@ -71,7 +97,12 @@ class AppearanceSettingsRepositoryImplTest {
         repository.setThemeMode(ThemeMode.DARK)
         repository.setHomeBackgroundOpacity(40)
         repository.setDrawerBackgroundOpacity(70)
-        repository.setCustomFontName("Literata.ttf")
+        val literata = FontSettings(
+            fonts = listOf(CustomFont("a", "Literata", revision = 2), CustomFont("b", "Script")),
+            default = FontRef.Added("a"),
+            roles = mapOf(TextRole.QUOTE to FontRef.Added("b"), TextRole.CAPTION to FontRef.System),
+        )
+        repository.updateFonts { literata }
         repository.setBoldText(true)
         repository.setTextScale(1.3f)
         repository.setLabelAlignment(HorizontalAlignment.END)
@@ -91,7 +122,7 @@ class AppearanceSettingsRepositoryImplTest {
                 theme = ThemeMode.DARK,
                 homeBackgroundOpacity = 40,
                 drawerBackgroundOpacity = 70,
-                customFontName = "Literata.ttf",
+                fonts = literata,
                 boldText = true,
                 textScale = 1.3f,
                 labelAlignment = HorizontalAlignment.END,
@@ -108,10 +139,10 @@ class AppearanceSettingsRepositoryImplTest {
             repository.appearance.first(),
         )
 
-        repository.setCustomFontName(null)
+        repository.updateFonts { FontSettings() }
         repository.setThemeMode(ThemeMode.FOLLOW_SYSTEM)
         val after = repository.appearance.first()
-        assertNull(after.customFontName)
+        assertEquals(FontSettings(), after.fonts)
         assertEquals(ThemeMode.FOLLOW_SYSTEM, after.theme)
         assertEquals(40, after.homeBackgroundOpacity)
         assertEquals(70, after.drawerBackgroundOpacity)

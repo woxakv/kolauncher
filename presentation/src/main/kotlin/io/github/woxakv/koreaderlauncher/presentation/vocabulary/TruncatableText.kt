@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.vocabulary
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -66,7 +68,7 @@ internal fun TruncatableText(
     if (hasOverflow || expanded) {
         KoButton(
             onClick = { expanded = !expanded },
-            label = if (expanded) "Show Less" else "Read More",
+            label = stringResource(if (expanded) R.string.show_less else R.string.read_more),
             variant = KoButtonVariant.Text,
         )
     }
@@ -114,7 +116,7 @@ internal fun DictionaryCycler(
         KoIconButton(onClick = onPrevious) { tint ->
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = "Previous dictionary",
+                contentDescription = stringResource(R.string.previous_dictionary),
                 tint = tint,
             )
         }
@@ -128,7 +130,7 @@ internal fun DictionaryCycler(
         KoIconButton(onClick = onNext) { tint ->
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Next dictionary",
+                contentDescription = stringResource(R.string.next_dictionary),
                 tint = tint,
             )
         }

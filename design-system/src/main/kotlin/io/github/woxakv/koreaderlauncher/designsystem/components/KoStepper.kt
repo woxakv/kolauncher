@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.designsystem.components
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.designsystem.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,7 +40,7 @@ fun KoStepper(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KoSpacing.S)) {
-        StepButton("−", "Decrease", canDecrease) { onStep(-1) }
+        StepButton("−", stringResource(R.string.ko_decrease), canDecrease) { onStep(-1) }
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge,
@@ -47,7 +49,7 @@ fun KoStepper(
             textAlign = TextAlign.Center,
             modifier = Modifier.defaultMinSize(minWidth = 56.dp),
         )
-        StepButton("+", "Increase", canIncrease) { onStep(+1) }
+        StepButton("+", stringResource(R.string.ko_increase), canIncrease) { onStep(+1) }
     }
 }
 

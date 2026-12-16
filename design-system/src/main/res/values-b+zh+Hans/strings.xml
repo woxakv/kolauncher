@@ -1,0 +1,23 @@
+<resources>
+    <string name="ko_no_cover">无封面</string>
+    <string name="ko_options">选项</string>
+    <string name="ko_remove">移除</string>
+    <string name="ko_settings">设置</string>
+    <string name="ko_done">完成</string>
+    <string name="ko_decrease">减小</string>
+    <string name="ko_increase">增大</string>
+    <string name="ko_hex_colour">十六进制颜色</string>
+    <string name="ko_hex_colour_error">请输入六位代码，如 #1565C0。# 可省略。</string>
+    <string name="ko_colour_current">当前</string>
+    <string name="ko_colour_new">新颜色</string>
+    <string name="ko_cancel">取消</string>
+    <string name="ko_use_colour">使用颜色</string>
+    <string name="ko_colour_wheel">色轮</string>
+    <string name="ko_colour_wheel_state">色相 %1$d 度，饱和度百分之 %2$d</string>
+    <string name="ko_next_hue">下一个色相</string>
+    <string name="ko_previous_hue">上一个色相</string>
+    <string name="ko_more_saturated">提高饱和度</string>
+    <string name="ko_less_saturated">降低饱和度</string>
+    <string name="ko_brightness">亮度</string>
+    <string name="ko_percent_state">百分之 %1$d</string>
+</resources>

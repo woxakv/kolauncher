@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.stats
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.language.label
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.runtime.Composable
 import io.github.woxakv.koreaderlauncher.domain.model.ActivityHeatmapSettings
 import io.github.woxakv.koreaderlauncher.domain.model.ActivityMetric
@@ -16,9 +19,9 @@ fun ActivityHeatmapSettingsScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    LibraryWidgetSettingsScreen("Reading Activity", onSave, onCancel, onRescan = null) {
+    LibraryWidgetSettingsScreen(stringResource(R.string.widget_reading_activity), onSave, onCancel, onRescan = null) {
         OptionsRadioGroup(
-            title = "Range",
+            title = stringResource(R.string.range),
             options = ActivityRange.entries,
             selected = settings.range,
             label = { it.label },
@@ -26,7 +29,7 @@ fun ActivityHeatmapSettingsScreen(
         )
         SectionGap()
         OptionsRadioGroup(
-            title = "Shade days by",
+            title = stringResource(R.string.shade_days_by),
             options = ActivityMetric.entries,
             selected = settings.metric,
             label = { it.label },

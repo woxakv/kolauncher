@@ -1,32 +1,39 @@
 package io.github.woxakv.koreaderlauncher.domain.backup
 
 /**
- * A Backup: appearance and gesture settings plus the Pages with their Launcher widgets, as one
- * readable, versioned text file. Hosted widgets, folder access, the font file and the background
- * picture are tied to one install and are not in it; importing leaves the Hosted widgets on this
- * device as they are.
+ * A Backup: the launcher's settings, hidden and renamed apps, vocabulary review progress and the
+ * Pages with all their widgets, as one readable, versioned text file. It holds no font file or
+ * background picture, and no folder access.
  */
 interface BackupManager {
     /** The Backup file's text for the current settings. */
     suspend fun export(): String
 
     /**
-     * Checks all of [text] first; only a valid Backup is applied, replacing appearance, gestures and
-     * Pages. Any other result leaves every setting as it was.
+     * Checks all of [text] first; only a valid Backup is applied. Any other result leaves everything
+     * as it was. Hosted widgets cannot be bound from here: the result lists them for
+     * [WidgetRestorer], and this device's are already gone by then.
      */
     suspend fun import(text: String): BackupImportResult
 
     /** Checks [text] without applying it: why it can't be imported, or null if it can. */
     suspend fun validate(text: String): BackupImportResult.Rejected?
+
+    /** Whether importing [text] removes this device's Hosted widgets in favour of its own. */
+    suspend fun replacesWidgets(text: String): Boolean
 }
 
 sealed interface BackupImportResult {
     /**
-     * Applied. Folder access has to be granted again, and the font chosen again
-     * ([fontToChooseAgain] names the Backup's font, if it had one); the system font is used until then.
-     * When a font file was already stored on this device it is kept ([fontKept]) and nothing needs choosing.
+     * Applied. Folder access has to be granted again. [missingFonts] names the Backup's fonts that
+     * have no file on this device; [chooseBackground] is set when it had a background picture and
+     * this device has none. [widgets] are still to be put on the Pages.
      */
-    data class Restored(val fontToChooseAgain: String?, val fontKept: Boolean = false) : BackupImportResult
+    data class Restored(
+        val missingFonts: List<String> = emptyList(),
+        val chooseBackground: Boolean = false,
+        val widgets: List<BackupWidget> = emptyList(),
+    ) : BackupImportResult
 
     /** A file that can't be imported: nothing was changed. */
     sealed interface Rejected : BackupImportResult

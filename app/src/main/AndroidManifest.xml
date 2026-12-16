@@ -40,7 +40,9 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:supportsRtl="true">
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true"
+        tools:targetApi="33">
 
         <!--
             The home activity. singleTask + an empty taskAffinity keep exactly one
@@ -73,7 +75,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:label="Save in Books"
+            android:label="@string/save_in_books"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -262,6 +264,50 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/next_in_series_widget_info" />
         </receiver>
+
+        <!-- A widget's Advanced Appearance. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.StatsConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_stats_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- A widget's Advanced Appearance. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.HighlightOfTheDayConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_highlight_of_the_day_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- A widget's Advanced Appearance. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.WordOfTheDayConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_word_of_the_day_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- A widget's Advanced Appearance. Exported so that any launcher can open it. -->
+        <activity
+            android:name=".app.widget.CurrentCoverConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_current_cover_label"
+            android:theme="@style/Theme.KoreaderLauncher.Home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <!-- A Bookshelf's settings. Exported so that any launcher can open it. -->
         <activity

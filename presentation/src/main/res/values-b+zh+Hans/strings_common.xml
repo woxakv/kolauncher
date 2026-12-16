@@ -1,0 +1,15 @@
+<resources>
+    <string name="cancel">取消</string>
+    <string name="ok">确定</string>
+    <string name="save">保存</string>
+    <string name="rename">重命名</string>
+    <string name="delete">删除</string>
+    <string name="remove">移除</string>
+    <string name="choose">选择</string>
+    <string name="configure">配置</string>
+    <string name="change">更改</string>
+    <string name="empty_action">清空</string>
+    <string name="choose_app">选择应用</string>
+    <string name="date_day_month">M月d日</string>
+    <string name="date_clock">M月d日 EEE</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="ko_no_cover">Pas de couverture</string>
+    <string name="ko_options">Options</string>
+    <string name="ko_remove">Retirer</string>
+    <string name="ko_settings">Paramètres</string>
+    <string name="ko_done">Terminé</string>
+    <string name="ko_decrease">Diminuer</string>
+    <string name="ko_increase">Augmenter</string>
+    <string name="ko_hex_colour">Couleur hexadécimale</string>
+    <string name="ko_hex_colour_error">Saisissez six caractères, comme #1565C0. Le # est facultatif.</string>
+    <string name="ko_colour_current">Actuelle</string>
+    <string name="ko_colour_new">Nouvelle</string>
+    <string name="ko_cancel">Annuler</string>
+    <string name="ko_use_colour">Utiliser la couleur</string>
+    <string name="ko_colour_wheel">Roue chromatique</string>
+    <string name="ko_colour_wheel_state">Teinte %1$d degrés, saturation %2$d pour cent</string>
+    <string name="ko_next_hue">Teinte suivante</string>
+    <string name="ko_previous_hue">Teinte précédente</string>
+    <string name="ko_more_saturated">Plus saturée</string>
+    <string name="ko_less_saturated">Moins saturée</string>
+    <string name="ko_brightness">Luminosité</string>
+    <string name="ko_percent_state">%1$d pour cent</string>
+</resources>

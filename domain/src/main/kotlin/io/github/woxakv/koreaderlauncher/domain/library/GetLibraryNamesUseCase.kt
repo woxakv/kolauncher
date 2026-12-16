@@ -15,15 +15,15 @@ data class LibraryNames(
     /** KOReader collections that hold at least one book of the Library. */
     val collections: List<LibraryName> = emptyList(),
     /** Why [authors] is empty; null when it isn't, or before anything is known. */
-    val noAuthorsReason: String? = null,
+    val noAuthorsReason: Notice? = null,
     /** The same for [series]. */
-    val noSeriesReason: String? = null,
+    val noSeriesReason: Notice? = null,
     /** The same for [collections]. */
-    val noCollectionsReason: String? = null,
+    val noCollectionsReason: Notice? = null,
     /** Every folder of the Books folder that holds books, as its path from there (`Fiction/Sci-fi`); a folder counts the books below it. */
     val folders: List<LibraryName> = emptyList(),
     /** The same for [folders]. */
-    val noFoldersReason: String? = null,
+    val noFoldersReason: Notice? = null,
 )
 
 /** Which authors and series are there to pick, as far as the Library has been indexed. */
@@ -38,11 +38,11 @@ class GetLibraryNamesUseCase(private val library: LibraryRepository) {
             authors = authors,
             series = series,
             collections = collections,
-            noAuthorsReason = if (authors.isEmpty()) reason(status, "authors") else null,
-            noSeriesReason = if (series.isEmpty()) reason(status, "series") else null,
+            noAuthorsReason = if (authors.isEmpty()) reason(status, Notice.NoAuthors) else null,
+            noSeriesReason = if (series.isEmpty()) reason(status, Notice.NoSeries) else null,
             noCollectionsReason = if (collections.isEmpty()) collectionsReason(status) else null,
             folders = folders,
-            noFoldersReason = if (folders.isEmpty()) reason(status, "folders") else null,
+            noFoldersReason = if (folders.isEmpty()) reason(status, Notice.NoFolders) else null,
         )
     }.distinctUntilChanged()
 
@@ -54,17 +54,17 @@ class GetLibraryNamesUseCase(private val library: LibraryRepository) {
     }
 
     /** Names come from the Books folder, so KOReader access isn't what is missing here. */
-    private fun reason(status: LibraryStatus, kind: String): String = when {
-        !status.booksAccess -> LibraryMessage.NO_BOOKS_ACCESS.text
-        !status.scanned -> "Still scanning"
-        else -> "No $kind found"
+    private fun reason(status: LibraryStatus, none: Notice): Notice = when {
+        !status.booksAccess -> Notice.AllowBooksAccess
+        !status.scanned -> Notice.StillScanning
+        else -> none
     }
 
-    private fun collectionsReason(status: LibraryStatus): String = when {
-        !status.booksAccess -> LibraryMessage.NO_BOOKS_ACCESS.text
-        !status.koreaderAccess -> "Choose the KOReader folder to see collections"
-        !status.scanned -> "Still scanning"
-        else -> "No collections with books found"
+    private fun collectionsReason(status: LibraryStatus): Notice = when {
+        !status.booksAccess -> Notice.AllowBooksAccess
+        !status.koreaderAccess -> Notice.CollectionsNeedKoreader
+        !status.scanned -> Notice.StillScanning
+        else -> Notice.NoCollections
     }
 
     /** [namesPerBook] holds one list for each book. */

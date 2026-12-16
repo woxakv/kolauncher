@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.appearance
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.util.Log
@@ -35,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
+import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetPaperInk
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +47,9 @@ import java.io.File
 
 /** How app labels line up in the drawer and app pickers (the Label alignment setting). */
 val LocalLabelAlignment = staticCompositionLocalOf { TextAlign.Start }
+
+/** The app drawer's own font and text size (its Advanced Appearance). */
+val LocalDrawerText = staticCompositionLocalOf { DrawerText() }
 
 /** Whether a swipe between Pages slides (the Slide between pages setting). */
 val LocalSlideBetweenPages = staticCompositionLocalOf { false }
@@ -99,7 +106,11 @@ fun LauncherTheme(content: @Composable () -> Unit) {
     val current = appearance ?: return
     val settings = current.settings
 
-    val fontFamily = rememberFontFamily(current.fontFile)
+    val families = rememberFontFamilies(current.fontFiles, settings.fonts)
+    val fontFamily = settings.fonts.resolveDefault(families.keys)?.let(families::get)
+    val roleFonts = TextRole.entries.associate { role ->
+        role.toKo() to settings.fonts.resolve(role, families.keys)?.let(families::get)
+    }
     val darkTheme = when (settings.theme) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
@@ -134,9 +145,12 @@ fun LauncherTheme(content: @Composable () -> Unit) {
             )
         },
         cardFill = settings.cardFill(darkTheme)?.let { Color(AccentResolver.opaque(it)) },
-        textSizes = settings.textSizes.let { KoTextSizes(it.screenTitle, it.sectionHeader, it.body, it.supporting, it.caption) },
+        textSizes = settings.textSizes.let { KoTextSizes(it.screenTitle, it.sectionHeader, it.body, it.supporting, it.caption, it.quote) },
+        roleFonts = roleFonts,
     ) {
         CompositionLocalProvider(
+            LocalCustomFonts provides CustomFonts(settings.fonts, families),
+            LocalDrawerText provides settings.drawerText,
             LocalLabelAlignment provides settings.labelAlignment.toTextAlign(),
             LocalSlideBetweenPages provides settings.slideBetweenPages,
             LocalBackgroundOpacities provides BackgroundOpacities(
@@ -182,24 +196,31 @@ private fun decodeSampled(file: File, longestSide: Int): ImageBitmap? {
         ?.asImageBitmap()
 }
 
+private fun TextRole.toKo(): KoTextRole = when (this) {
+    TextRole.SCREEN_TITLE -> KoTextRole.ScreenTitle
+    TextRole.SECTION_HEADER -> KoTextRole.SectionHeader
+    TextRole.BODY -> KoTextRole.Body
+    TextRole.SUPPORTING -> KoTextRole.Supporting
+    TextRole.CAPTION -> KoTextRole.Caption
+    TextRole.QUOTE -> KoTextRole.Quote
+}
+
 /**
- * Loads [fontFile] as a FontFamily, or null for the system font. Keyed on the file's
- * modification time too, so picking a new font into the same slot reloads it.
+ * Loads the font [files] that can be read, by id. Keyed on [fonts] too, so a new file given to a
+ * listed font is loaded.
  */
 @Composable
-private fun rememberFontFamily(fontFile: File?): FontFamily? {
-    val modified = fontFile?.lastModified()
-    return remember(fontFile, modified) {
-        fontFile?.let { file ->
+private fun rememberFontFamilies(files: Map<String, File>, fonts: FontSettings): Map<String, FontFamily> =
+    remember(files, fonts.fonts) {
+        files.mapNotNull { (id, file) ->
             try {
-                FontFamily(Typeface.createFromFile(file))
+                id to FontFamily(Typeface.createFromFile(file))
             } catch (e: RuntimeException) {
-                Log.e("LauncherTheme", "Couldn't load the custom font, using the system font", e)
+                Log.e("LauncherTheme", "Couldn't load a custom font, passing it over", e)
                 null
             }
-        }
+        }.toMap()
     }
-}
 
 private fun HorizontalAlignment.toTextAlign(): TextAlign = when (this) {
     HorizontalAlignment.START -> TextAlign.Start

@@ -46,30 +46,22 @@ class PagesSettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun onAddPage() {
-        _notice.value = null
+        _skippedWidgets.value = 0
         viewModelScope.launch { addPage() }
     }
 
-    private val _notice = MutableStateFlow<String?>(null)
+    private val _skippedWidgets = MutableStateFlow(0)
 
-    /** What the last preset could not do, until it is dismissed. */
-    val notice: StateFlow<String?> = _notice.asStateFlow()
+    /** How many widgets the last preset could not add, until it is dismissed. */
+    val skippedWidgets: StateFlow<Int> = _skippedWidgets.asStateFlow()
 
     fun onAddPreset(preset: PagePreset) {
-        _notice.value = null
-        viewModelScope.launch {
-            val result = addPagePreset(preset)
-            _notice.value = if (result.skipped > 0) {
-                "${result.skipped} widget${if (result.skipped > 1) "s" else ""} could not be added without asking: " +
-                    "add them from the Page menu."
-            } else {
-                null
-            }
-        }
+        _skippedWidgets.value = 0
+        viewModelScope.launch { _skippedWidgets.value = addPagePreset(preset).skipped }
     }
 
     fun onNoticeDismissed() {
-        _notice.value = null
+        _skippedWidgets.value = 0
     }
 
     /** Removes [pageId] and its widgets. The only Page is kept. */

@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.domain.wordoftheday
 
+import io.github.woxakv.koreaderlauncher.domain.library.Notice
 import io.github.woxakv.koreaderlauncher.core.result.Try
 import io.github.woxakv.koreaderlauncher.core.time.TimeProvider
 import io.github.woxakv.koreaderlauncher.domain.error.KoreaderError
@@ -222,7 +223,7 @@ class GetWordOfTheDayUseCaseTest {
         assertEquals(setOf("a", "b") - fromBookOne.last(), setOf(shownWord()))
     }
 
-    private fun emptyState(message: String, tap: WordOfTheDayTap = WordOfTheDayTap.OpenVocabulary) =
+    private fun emptyState(message: Notice, tap: WordOfTheDayTap = WordOfTheDayTap.OpenVocabulary) =
         WordOfTheDay.Empty(message, tap)
 
     @Test
@@ -231,21 +232,21 @@ class GetWordOfTheDayUseCaseTest {
         koreaderAccess = false
 
         assertEquals(
-            emptyState("Allow access to your KOReader folder", WordOfTheDayTap.OpenKoreaderAccess),
+            emptyState(Notice.AllowKoreaderAccess, WordOfTheDayTap.OpenKoreaderAccess),
             useCase(),
         )
     }
 
     @Test
     fun `an empty vocabulary says there are no words yet`() = runTest {
-        assertEquals(emptyState("No vocabulary words yet"), useCase())
+        assertEquals(emptyState(Notice.NoWords), useCase())
     }
 
     @Test
     fun `a vocabulary KOReader has not created yet says there are no words yet`() = runTest {
         words = null
 
-        assertEquals(emptyState("No vocabulary words yet"), useCase())
+        assertEquals(emptyState(Notice.NoWords), useCase())
     }
 
     @Test
@@ -253,7 +254,7 @@ class GetWordOfTheDayUseCaseTest {
         log("a", titleId = 1L)
         selection = VocabFilterSelection(selectedBookIds = setOf(9L), selectedLanguages = setOf("en"))
 
-        assertEquals(emptyState("No words match your filter"), useCase())
+        assertEquals(emptyState(Notice.NoWordsMatch), useCase())
     }
 
     @Test
@@ -261,7 +262,7 @@ class GetWordOfTheDayUseCaseTest {
         log("a")
         selection = VocabFilterSelection(selectedBookIds = setOf(1L), selectedLanguages = setOf("fr"))
 
-        assertEquals(emptyState("No words match your filter"), useCase())
+        assertEquals(emptyState(Notice.NoWordsMatch), useCase())
     }
 
     @Test
@@ -269,17 +270,17 @@ class GetWordOfTheDayUseCaseTest {
         words = listOf(vocabWord("undefined"))
         selection = VocabFilterSelection(selectedBookIds = setOf(1L), selectedLanguages = emptySet())
 
-        assertEquals(emptyState("No words match your filter"), useCase())
+        assertEquals(emptyState(Notice.NoWordsMatch), useCase())
     }
 
     @Test
     fun `words with no definition at all say no definitions found`() = runTest {
         words = listOf(vocabWord("undefined"))
 
-        assertEquals(emptyState("No definitions found"), useCase())
+        assertEquals(emptyState(Notice.NoDefinitions), useCase())
 
         selection = VocabFilterSelection(selectedBookIds = setOf(1L), selectedLanguages = setOf("en"))
-        assertEquals(emptyState("No definitions found"), useCase())
+        assertEquals(emptyState(Notice.NoDefinitions), useCase())
     }
 
     @Test
@@ -302,7 +303,7 @@ class GetWordOfTheDayUseCaseTest {
         nextDay()
         words = null
 
-        assertEquals(emptyState("No vocabulary words yet"), useCase())
+        assertEquals(emptyState(Notice.NoWords), useCase())
     }
 
     @Test

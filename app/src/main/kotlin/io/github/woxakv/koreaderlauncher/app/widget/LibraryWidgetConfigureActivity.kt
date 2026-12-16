@@ -1,5 +1,15 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
+import android.content.Context
+import io.github.woxakv.koreaderlauncher.presentation.library.LocalAdvancedAppearance
+import io.github.woxakv.koreaderlauncher.presentation.library.AdvancedAppearanceSection
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.CompositionLocalProvider
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -37,6 +47,7 @@ import javax.inject.Inject
 /** What a settings screen shows before it is saved; kept across rotation. Null until read. */
 class WidgetSettingsDraft : ViewModel() {
     var settings by mutableStateOf<Any?>(null)
+    var text by mutableStateOf<WidgetTextOverrides?>(null)
 }
 
 /**
@@ -55,6 +66,12 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
 
     @Inject
     lateinit var scheduler: WidgetUpdateScheduler
+
+    @Inject
+    lateinit var appearanceSettings: AppearanceSettingsRepository
+
+    /** Which Reading widget this configures, for its Advanced Appearance. */
+    protected abstract val kind: ReadingWidgetKind
 
     private val draft: WidgetSettingsDraft by viewModels()
 
@@ -76,6 +93,8 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
         onCancel: () -> Unit,
         onRescan: () -> Unit,
     )
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,6 +123,7 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
                     glanceId,
                 )
                 draft.settings = read(state)
+                draft.text = state.toTextOverrides()
             }
         }
         setContent {
@@ -114,15 +134,22 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
                     // Only this activity writes the draft, and only with its own settings type.
                     @Suppress("UNCHECKED_CAST")
                     val drafted = draft.settings as S?
+                    val fonts by remember { appearanceSettings.appearance.map { it.fonts } }
+                        .collectAsState(FontSettings())
                     drafted?.let { settings ->
-                        SettingsScreen(
-                            settings = settings,
-                            names = names,
-                            onChange = { draft.settings = it },
-                            onSave = { save(glanceId, settings, result) },
-                            onCancel = ::finish,
-                            onRescan = scheduler::requestLibraryRescan,
-                        )
+                        val text = draft.text ?: WidgetTextOverrides()
+                        CompositionLocalProvider(
+                            LocalAdvancedAppearance provides { AdvancedAppearanceSection(kind, text, fonts) { draft.text = it } },
+                        ) {
+                            SettingsScreen(
+                                settings = settings,
+                                names = names,
+                                onChange = { draft.settings = it },
+                                onSave = { save(glanceId, settings, result) },
+                                onCancel = ::finish,
+                                onRescan = scheduler::requestLibraryRescan,
+                            )
+                        }
                     }
                 }
             }
@@ -132,7 +159,10 @@ abstract class LibraryWidgetConfigureActivity<S : Any> : ComponentActivity() {
     /** Stores the settings and redraws the widget now, not at the next scheduled refresh. */
     private fun save(glanceId: GlanceId, settings: S, result: Intent) {
         lifecycleScope.launch {
-            updateAppWidgetState(this@LibraryWidgetConfigureActivity, glanceId) { write(it, settings) }
+            updateAppWidgetState(this@LibraryWidgetConfigureActivity, glanceId) {
+                write(it, settings)
+                draft.text?.let(it::putTextOverrides)
+            }
             // The settings are stored either way; a failed redraw is made good by the next one.
             runCatching { redraw(glanceId) }
                 .onFailure { Log.w("WidgetConfigure", "Could not redraw the widget", it) }

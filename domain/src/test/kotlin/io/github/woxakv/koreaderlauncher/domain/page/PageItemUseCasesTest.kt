@@ -42,6 +42,23 @@ class PageItemUseCasesTest {
     }
 
     @Test
+    fun `Pages the launcher creates are named in the language of that moment`() = runTest {
+        val french = object : PageNames {
+            override fun home() = "Accueil"
+            override fun page(number: Int) = "Page n° $number"
+            override fun preset(preset: PagePreset) = "Minimaliste"
+        }
+
+        val added = AddPageUseCase(repository, ids, french)()
+        val preset = AddPagePresetUseCase(repository, ids, addLauncherWidget, names = french)(PagePreset.MINIMAL).pageId
+
+        val names = repository.state.value.pages.associate { it.id to it.name }
+        assertEquals("Page n° ${repository.state.value.pages.size - 1}", names[added])
+        assertEquals("Minimaliste", names[preset])
+        assertEquals("Accueil", PageLayout.firstLaunch(french.home()).pages.single().name)
+    }
+
+    @Test
     fun `the Minimal preset adds a new Page with a Clock and an App List and leaves other Pages alone`() = runTest {
         val before = repository.state.value.pages
         val preset = AddPagePresetUseCase(repository, ids, addLauncherWidget)

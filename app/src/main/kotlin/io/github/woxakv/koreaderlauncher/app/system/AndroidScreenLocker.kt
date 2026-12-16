@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.app.system
 
+import io.github.woxakv.koreaderlauncher.R
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -39,7 +40,7 @@ class AndroidScreenLocker @Inject constructor(
         } else {
             Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                 .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
-                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Lets a double-tap on the Page lock the screen.")
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, context.getString(R.string.lock_admin_explanation))
         }
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { Log.w(TAG, "Could not open the lock permission screen", it) }

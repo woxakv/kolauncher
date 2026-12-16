@@ -5,6 +5,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 import io.github.woxakv.koreaderlauncher.domain.page.Page
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
+import io.github.woxakv.koreaderlauncher.domain.page.PageNames
 import io.github.woxakv.koreaderlauncher.domain.page.WidgetProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -27,8 +28,8 @@ class HostedWidgetPersistenceTest {
             ),
         )
 
-        PageLayoutLocalDataSource(dataStore).update { layout }
+        PageLayoutLocalDataSource(dataStore, PageNames.English).update { layout }
 
-        assertEquals(layout, PageLayoutLocalDataSource(dataStore).layout.first())
+        assertEquals(layout, PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first())
     }
 }

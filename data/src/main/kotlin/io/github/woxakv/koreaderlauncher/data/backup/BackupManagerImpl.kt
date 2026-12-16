@@ -1,5 +1,32 @@
 package io.github.woxakv.koreaderlauncher.data.backup
 
+import io.github.woxakv.koreaderlauncher.domain.backup.BackupWidget
+import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_FONT_KEY_PREFIX
+import io.github.woxakv.koreaderlauncher.domain.backup.AppOverridesRestore
+import io.github.woxakv.koreaderlauncher.domain.backup.DisabledDictionaries
+import io.github.woxakv.koreaderlauncher.domain.backup.VocabReviewBackup
+import io.github.woxakv.koreaderlauncher.domain.apps.AppOverrides
+import io.github.woxakv.koreaderlauncher.domain.apps.AppOverridesRepository
+import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
+import io.github.woxakv.koreaderlauncher.domain.apps.UserProfilesRepository
+import io.github.woxakv.koreaderlauncher.domain.navigation.NavBarSettings
+import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
+import io.github.woxakv.koreaderlauncher.domain.page.PageItem
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetProvider
+import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
+import io.github.woxakv.koreaderlauncher.domain.repository.VocabFilterRepository
+import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterSelection
+import io.github.woxakv.koreaderlauncher.domain.model.VocabCardState
+import io.github.woxakv.koreaderlauncher.domain.model.VocabCardDirection
+import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetHost
+import io.github.woxakv.koreaderlauncher.domain.language.AppLanguage
+import io.github.woxakv.koreaderlauncher.domain.language.AppLanguageRepository
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
 import io.github.woxakv.koreaderlauncher.data.local.datastore.PageLayoutDto
 import io.github.woxakv.koreaderlauncher.data.repository.SavedPresetDto
 import io.github.woxakv.koreaderlauncher.data.repository.toDomain
@@ -13,6 +40,9 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.fontNameOf
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextSizes
@@ -29,6 +59,7 @@ import io.github.woxakv.koreaderlauncher.domain.gestures.SwipeSide
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 import io.github.woxakv.koreaderlauncher.domain.page.HostedWidgetIdReleaser
+import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayoutRepository
 import io.github.woxakv.koreaderlauncher.domain.shortcuts.ShortcutId
@@ -42,15 +73,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.int
+import java.util.UUID
 
 /**
- * Reads and writes the Backup file: one JSON object, `{"app":"KoLauncher","version":1,...}` with
- * `appearance`, `gestures` and `pages` sections. Pages use the same shape as the stored layout, so
- * they are read by the same decoder and old Date & Screen Time items convert here as well.
+ * Reads and writes the Backup file: one JSON object, `{"app":"KoLauncher","version":2,...}`. Pages
+ * use the same shape as the stored layout, so they are read by the same decoder and old Date &
+ * Screen Time items convert here as well.
  *
- * Hosted widgets are not in it, and importing never touches the ones on this device: each stays on the
- * page with the same id, after the imported items. Only one whose page the file does not have is dropped,
- * and its widget id released.
+ * Hosted widgets are listed apart from the Pages, since an id means nothing on another install.
+ * Importing removes this device's and returns the Backup's for the caller to bind. A version 1 file
+ * lists none, so this device's stay: each on the page with the same id, after the imported items.
  *
  * A reader accepts every version up to [VERSION]; a newer file fails as TooNew. Changing the shape
  * later means raising [VERSION] and keeping the old one readable.
@@ -61,20 +93,42 @@ class BackupManagerImpl(
     private val pages: PageLayoutRepository,
     private val fonts: CustomFontStore,
     private val hostedWidgetIds: HostedWidgetIdReleaser,
+    private val launcher: LauncherSettingsRepository,
+    private val apps: AppOverridesRepository,
+    private val appRestore: AppOverridesRestore,
+    private val profiles: UserProfilesRepository,
+    private val vocabFilter: VocabFilterRepository,
+    private val dictionaries: DisabledDictionaries,
+    private val reviews: VocabReviewBackup,
+    private val widgetHost: WidgetHost,
+    private val widgetSettings: WidgetSettingsStore,
+    private val appLanguage: AppLanguageRepository,
 ) : BackupManager {
 
     override suspend fun export(): String {
         val settings = appearance.appearance.first()
         val bindings = gestures.bindings.first()
-        val layout = pages.layout.first().withoutHostedWidgets()
+        // Font ids mean nothing on another device, so widgets name their fonts here.
+        val stored = pages.layout.first()
+        val layout = stored.withoutHostedWidgets().withWidgetFonts { id -> settings.fonts.nameOf(FontRef.Added(id)) }
+        val userProfiles = profiles.profiles().first()
+        fun profileOf(serial: Long) = userProfiles.firstOrNull { it.serial == serial }?.type ?: ProfileType.PERSONAL
         val file = BackupDto(
             app = APP,
             version = VERSION,
+            language = appLanguage.language.first().tag,
             appearance = AppearanceDto(
+                hasBackgroundPicture = settings.backgroundImage != null,
                 theme = settings.theme.name,
                 homeBackgroundOpacity = settings.homeBackgroundOpacity,
                 drawerBackgroundOpacity = settings.drawerBackgroundOpacity,
-                customFontName = settings.customFontName,
+                // The name of the Default font, which earlier versions read.
+                customFontName = settings.fonts.nameOf(settings.fonts.default),
+                fonts = settings.fonts.toBackup(),
+                drawerFont = settings.drawerText.font?.let { font ->
+                    if (font is FontRef.Added) settings.fonts.nameOf(font) else ""
+                },
+                drawerTextSize = settings.drawerText.textSize,
                 boldText = settings.boldText,
                 textScale = settings.textScale,
                 labelAlignment = settings.labelAlignment.name,
@@ -109,9 +163,76 @@ class BackupManagerImpl(
                 volumeKeysReversed = bindings.volumeKeysReversed,
             ),
             pages = layout.toDto(),
+            launcher = launcherSettings().toDto(),
+            apps = apps.overrides.first().let { overrides ->
+                (overrides.hidden + overrides.labels.keys).map { app ->
+                    AppDto(app.packageName, app.activityName, profileOf(app.userSerial).name, app in overrides.hidden, overrides.labels[app])
+                }
+            },
+            vocabulary = VocabularyDto(
+                filter = vocabFilter.getSelection()?.let { FilterDto(it.selectedBookIds.toList(), it.selectedLanguages.toList()) },
+                disabledDictionaries = dictionaries.disabled().toList(),
+                reviews = reviews.allStates().map { it.toDto() },
+            ),
+            widgets = hostedWidgets(stored, settings.fonts) { profileOf(it) },
         )
         return backupJson.encodeToString(BackupDto.serializer(), file)
     }
+
+    private suspend fun hostedWidgets(
+        layout: PageLayout,
+        fonts: FontSettings,
+        profileOf: (Long) -> ProfileType,
+    ): List<BackupWidgetDto> {
+        val installed = widgetHost.installedProviders().associateBy { it.provider }
+        return layout.pages.flatMap { page ->
+            page.items.mapNotNull { item ->
+                val widget = item.widget as? HostedWidget ?: return@mapNotNull null
+                val info = installed[widget.provider]
+                val values = widgetSettings.read(widget).withFontValues { id -> fonts.nameOf(FontRef.Added(id)) }
+                BackupWidgetDto(
+                    label = info?.let { "${it.appLabel}: ${it.label}" } ?: widget.provider.className.substringAfterLast('.'),
+                    pageId = page.id,
+                    id = item.id,
+                    col = item.col,
+                    row = item.row,
+                    spanX = item.spanX,
+                    spanY = item.spanY,
+                    zIndex = item.zIndex,
+                    card = item.card,
+                    packageName = widget.provider.packageName,
+                    className = widget.provider.className,
+                    profile = profileOf(widget.provider.userSerial).name,
+                    settings = values.mapValues { (_, value) -> value.toJson() },
+                )
+            }
+        }
+    }
+
+    private suspend fun launcherSettings() = LauncherSnapshot(
+        launcher.autoOpenKeyboard.first(),
+        launcher.drawerIcons.first(),
+        launcher.openSingleSearchMatch.first(),
+        launcher.drawerVerticalAlignment.first(),
+        launcher.gridCellSizeDp.first(),
+        launcher.pageMarginDp.first(),
+        launcher.navBar.first(),
+        launcher.showStatusBar.first(),
+    )
+
+    private suspend fun write(settings: LauncherSnapshot, attempting: suspend (suspend () -> Unit) -> Unit) {
+        attempting { launcher.setAutoOpenKeyboard(settings.autoOpenKeyboard) }
+        attempting { launcher.setDrawerIcons(settings.drawerIcons) }
+        attempting { launcher.setOpenSingleSearchMatch(settings.openSingleSearchMatch) }
+        attempting { launcher.setDrawerVerticalAlignment(settings.drawerVerticalAlignment) }
+        attempting { launcher.setGridCellSizeDp(settings.gridCellSizeDp) }
+        attempting { launcher.setPageMarginDp(settings.pageMarginDp) }
+        attempting { launcher.setNavBar(settings.navBar) }
+        attempting { launcher.setShowStatusBar(settings.showStatusBar) }
+    }
+
+    override suspend fun replacesWidgets(text: String): Boolean =
+        (check(text) as? Checked.Valid)?.parsed?.widgets != null
 
     override suspend fun validate(text: String): BackupImportResult.Rejected? =
         (check(text) as? Checked.Rejected)?.reason
@@ -122,9 +243,14 @@ class BackupManagerImpl(
             is Checked.Valid -> checked.parsed
         }
 
-        val before = Snapshot(appearance.appearance.first(), gestures.bindings.first(), pages.layout.first())
+        val userProfiles = profiles.profiles().first()
+        val before = Snapshot(
+            appearance.appearance.first(), gestures.bindings.first(), pages.layout.first(),
+            launcherSettings(), apps.overrides.first(), vocabFilter.getSelection(), dictionaries.disabled(),
+            appLanguage.language.first(),
+        )
         try {
-            apply(parsed)
+            apply(parsed) { kind -> userProfiles.firstOrNull { it.type.name == kind }?.serial }
         } catch (e: CancellationException) {
             restore(before)
             throw e
@@ -133,20 +259,38 @@ class BackupManagerImpl(
             return BackupImportResult.WriteFailed
         }
 
-        val dropped = before.layout.hostedWidgetIds() - parsed.layout.keepingHostedWidgetsOf(before.layout).hostedWidgetIds().toSet()
+        val dropped = before.layout.hostedWidgetIds() - pages.layout.first().hostedWidgetIds().toSet()
         if (dropped.isNotEmpty()) hostedWidgetIds.release(dropped)
-        val fontKept = fonts.storedFontFile() != null
+        val restored = appearance.appearance.first()
         return BackupImportResult.Restored(
-            fontToChooseAgain = if (fontKept) null else parsed.fontName,
-            fontKept = fontKept,
+            missingFonts = missingFonts(parsed.fonts),
+            chooseBackground = parsed.hadBackgroundPicture && restored.backgroundImage == null,
+            widgets = parsed.widgets.orEmpty().map { dto ->
+                dto.toDomain(restored.fonts) { kind -> userProfiles.firstOrNull { it.type.name == kind }?.serial }
+            },
         )
     }
 
-    private class Snapshot(val appearance: AppearanceSettings, val gestures: GestureBindings, val layout: PageLayout)
+    /** The names among [wanted]'s whose font has no file on this device. */
+    private suspend fun missingFonts(wanted: BackupFontsDto?): List<String> {
+        val stored = appearance.appearance.first().fonts
+        return wanted?.names.orEmpty().filter { name -> stored.named(name)?.let { fonts.file(it.id) } == null }
+    }
 
-    private suspend fun apply(parsed: Parsed) {
+    private class Snapshot(
+        val appearance: AppearanceSettings,
+        val gestures: GestureBindings,
+        val layout: PageLayout,
+        val launcher: LauncherSnapshot,
+        val apps: AppOverrides,
+        val filter: VocabFilterSelection?,
+        val dictionaries: Set<String>,
+        val language: AppLanguage,
+    )
+
+    /** [serialOf] is this device's profile of a kind, or null when it has none. */
+    private suspend fun apply(parsed: Parsed, serialOf: (String) -> Long?) {
         val settings = parsed.appearance
-        pages.update { current -> parsed.layout.keepingHostedWidgetsOf(current) }
         appearance.setThemeMode(settings.theme)
         appearance.setHomeBackgroundOpacity(settings.homeBackgroundOpacity)
         appearance.setDrawerBackgroundOpacity(settings.drawerBackgroundOpacity)
@@ -170,8 +314,17 @@ class BackupManagerImpl(
         appearance.setSavedPresets(settings.savedPresets)
         appearance.setAccentMode(settings.accentMode)
         appearance.setAccentColor(settings.accentColor)
-        // The font file is not in a Backup: until the user chooses it again, the system font is used.
-        if (fonts.storedFontFile() == null) appearance.setCustomFontName(null)
+        // Font files are not in a Backup: a font without one here is listed to be added again.
+        parsed.fonts?.let { wanted -> appearance.updateFonts { it.restored(wanted) } }
+        val stored = appearance.appearance.first().fonts
+        val layout = parsed.layout.withWidgetFonts { name -> stored.named(name)?.id }
+        pages.update { current -> if (parsed.widgets == null) layout.keepingHostedWidgetsOf(current) else layout }
+
+        // After the fonts, so the drawer's font is found by its name.
+        val drawerFont = parsed.drawerFont?.let { name ->
+            if (name.isEmpty()) FontRef.System else stored.named(name)?.let { FontRef.Added(it.id) }
+        }
+        appearance.setDrawerText(DrawerText(drawerFont, settings.drawerText.textSize))
 
         val swipes = parsed.gestures
         gestures.setSwipeTarget(SwipeSide.LEFT, swipes.swipeLeft)
@@ -180,6 +333,23 @@ class BackupManagerImpl(
         gestures.setDoubleTapToLock(swipes.doubleTapToLock)
         gestures.setVolumeKeys(swipes.volumeKeys)
         gestures.setVolumeKeysReversed(swipes.volumeKeysReversed)
+
+        parsed.launcher?.let { write(it) { step -> step() } }
+        parsed.apps?.let { wanted -> appRestore.replaceAll(wanted.toOverrides(serialOf)) }
+        parsed.vocabulary?.let { vocabulary ->
+            vocabulary.filter?.let {
+                vocabFilter.setSelection(VocabFilterSelection(it.bookIds.toSet(), it.languages.toSet()))
+            }
+            dictionaries.setDisabled(vocabulary.disabledDictionaries.toSet())
+            // Last, since a merge can't be undone: the newer review of each card stays.
+            val current = reviews.allStates().associate { (it.word to it.direction) to it.updatedAtEpochSeconds }
+            val newer = vocabulary.reviews.map { it.toDomain() }.filter { review ->
+                current[review.word to review.direction]?.let { review.updatedAtEpochSeconds > it } ?: true
+            }
+            if (newer.isNotEmpty()) reviews.save(newer)
+        }
+        // Last: changing the language redraws every screen.
+        parsed.language?.let { appLanguage.set(it) }
     }
 
     /** Puts the settings back as they were before a failed [apply]; each write is tried on its own. */
@@ -211,13 +381,19 @@ class BackupManagerImpl(
             attempt { appearance.setSavedPresets(settings.savedPresets) }
             attempt { appearance.setAccentMode(settings.accentMode) }
             attempt { appearance.setAccentColor(settings.accentColor) }
-            attempt { appearance.setCustomFontName(settings.customFontName) }
+            attempt { appearance.updateFonts { settings.fonts } }
+            attempt { appearance.setDrawerText(settings.drawerText) }
             attempt { gestures.setSwipeTarget(SwipeSide.LEFT, bindings.swipeLeft) }
             attempt { gestures.setSwipeTarget(SwipeSide.RIGHT, bindings.swipeRight) }
             attempt { gestures.setSwipeDown(bindings.swipeDown) }
             attempt { gestures.setDoubleTapToLock(bindings.doubleTapToLock) }
             attempt { gestures.setVolumeKeys(bindings.volumeKeys) }
             attempt { gestures.setVolumeKeysReversed(bindings.volumeKeysReversed) }
+            write(before.launcher) { step -> attempt(step) }
+            attempt { appRestore.replaceAll(before.apps) }
+            before.filter?.let { attempt { vocabFilter.setSelection(it) } }
+            attempt { dictionaries.setDisabled(before.dictionaries) }
+            attempt { appLanguage.set(before.language) }
         }
     }
 
@@ -246,9 +422,20 @@ class BackupManagerImpl(
 
     private class Parsed(
         val appearance: AppearanceSettings,
-        val fontName: String?,
+        /** Null for a file that names no font: this device's are then left alone. */
+        val fonts: BackupFontsDto?,
+        /** A font name, empty for the system font; null follows the global look. */
+        val drawerFont: String?,
         val gestures: GestureBindings,
         val layout: PageLayout,
+        val hadBackgroundPicture: Boolean,
+        /** Each null when the file doesn't have it: this device's is then left alone. */
+        val launcher: LauncherSnapshot?,
+        val apps: List<AppDto>?,
+        val vocabulary: VocabularyDto?,
+        val widgets: List<BackupWidgetDto>?,
+        /** Null for a file from before there was a choice: this device's is then left alone. */
+        val language: AppLanguage?,
     )
 
     /** Throws on anything missing or unrecognised. */
@@ -264,6 +451,9 @@ class BackupManagerImpl(
             ),
             drawerBackgroundOpacity = AppearanceSettings.coerceOpacity(
                 stored.drawerBackgroundOpacity ?: stored.backgroundOpacity ?: defaults.drawerBackgroundOpacity,
+            ),
+            drawerText = DrawerText(
+                textSize = stored.drawerTextSize?.coerceIn(WidgetTextOverrides.MIN_SP, WidgetTextOverrides.MAX_SP),
             ),
             boldText = stored.boldText ?: defaults.boldText,
             textScale = AppearanceSettings.coerceTextScale(stored.textScale ?: defaults.textScale),
@@ -306,12 +496,25 @@ class BackupManagerImpl(
             volumeKeysReversed = dto.gestures.volumeKeysReversed ?: false,
         )
         require(dto.pages.pages.any { it.id.isNotBlank() })
-        return Parsed(appearance, stored.customFontName, bindings, decodePageLayout(dto.pages).withoutHostedWidgets())
+        val wanted = stored.fonts
+            ?: stored.customFontName?.let { fontNameOf(it) }?.let { BackupFontsDto(listOf(it), default = it) }
+        // Read now, so that an unreadable value makes the file Damaged before anything is written.
+        dto.vocabulary?.reviews?.forEach { it.toDomain() }
+        return Parsed(
+            appearance, wanted, stored.drawerFont, bindings,
+            decodePageLayout(dto.pages).withoutHostedWidgets(),
+            hadBackgroundPicture = stored.hasBackgroundPicture ?: false,
+            launcher = dto.launcher?.toSnapshot(),
+            apps = dto.apps,
+            vocabulary = dto.vocabulary,
+            widgets = if (dto.version >= 2) dto.widgets.orEmpty() else null,
+            language = dto.language?.let(AppLanguage::ofTag),
+        )
     }
 
     private companion object {
         const val APP = "KoLauncher"
-        const val VERSION = 1
+        const val VERSION = 2
 
         val backupJson = Json(from = pageLayoutJson) {
             prettyPrint = true
@@ -323,6 +526,26 @@ class BackupManagerImpl(
 /** An enum stored by name; null when absent, an error when the name is unknown. */
 private inline fun <reified E : Enum<E>> enumOf(name: String?): E? =
     name?.let { stored -> enumValues<E>().first { it.name == stored } }
+
+/** This layout with each added font a Launcher widget picks renamed by [change]; null drops the pick. */
+private fun PageLayout.withWidgetFonts(change: (String) -> String?): PageLayout {
+    fun FontRef?.changed(): FontRef? = if (this is FontRef.Added) change(id)?.let { FontRef.Added(it) } else this
+    return copy(
+        pages = pages.map { page ->
+            page.copy(
+                items = page.items.map { item ->
+                    item.copy(
+                        widget = when (val widget = item.widget) {
+                            is LauncherWidget.Clock -> widget.copy(timeFont = widget.timeFont.changed(), dateFont = widget.dateFont.changed())
+                            is LauncherWidget.AppList -> widget.copy(font = widget.font.changed())
+                            is HostedWidget -> widget
+                        },
+                    )
+                },
+            )
+        },
+    )
+}
 
 private fun PageLayout.withoutHostedWidgets() =
     copy(pages = pages.map { page -> page.copy(items = page.items.filter { it.widget !is HostedWidget }) })
@@ -343,17 +566,31 @@ private data class BackupDto(
     val appearance: AppearanceDto,
     val gestures: GesturesDto,
     val pages: PageLayoutDto,
+    /** This and the rest are absent from version 1 files. */
+    val launcher: LauncherDto? = null,
+    val apps: List<AppDto>? = null,
+    val vocabulary: VocabularyDto? = null,
+    val widgets: List<BackupWidgetDto>? = null,
+    /** A language tag, empty to follow the system. */
+    val language: String? = null,
 )
 
-/** Settings missing from the file read as their defaults; [customFontName] only names the font to choose again. */
+/** Settings missing from the file read as their defaults; fonts are only named, their files are not included. */
 @Serializable
 private data class AppearanceDto(
     val theme: String? = null,
+    /** Set when there was a picture: it isn't in the file, so the user is told to choose it again. */
+    val hasBackgroundPicture: Boolean? = null,
     /** Written by versions before Home and App drawer had their own; read as both when those are absent. */
     val backgroundOpacity: Int? = null,
     val homeBackgroundOpacity: Int? = null,
     val drawerBackgroundOpacity: Int? = null,
     val customFontName: String? = null,
+    /** Absent in files from before there could be several fonts. */
+    val fonts: BackupFontsDto? = null,
+    /** The app drawer's Advanced Appearance; the font by name, empty for the system font. */
+    val drawerFont: String? = null,
+    val drawerTextSize: Int? = null,
     val boldText: Boolean? = null,
     val textScale: Float? = null,
     val labelAlignment: String? = null,
@@ -391,6 +628,37 @@ private data class AppearanceDto(
     val accentColor: String? = null,
 )
 
+/** Fonts by name. A role's empty name means the system font; so does no [default]. */
+@Serializable
+private data class BackupFontsDto(
+    val names: List<String> = emptyList(),
+    val default: String? = null,
+    val roles: Map<String, String> = emptyMap(),
+)
+
+private fun FontSettings.nameOf(font: FontRef): String? =
+    (font as? FontRef.Added)?.let { added -> fonts.firstOrNull { it.id == added.id }?.name }
+
+private fun FontSettings.toBackup() = BackupFontsDto(
+    names = fonts.map { it.name },
+    default = nameOf(default),
+    roles = roles.map { (role, font) -> role.name to nameOf(font).orEmpty() }.toMap(),
+)
+
+/** These fonts with the Backup's added where the name is new, and its Default and roles. */
+private fun FontSettings.restored(wanted: BackupFontsDto): FontSettings {
+    val listed = wanted.names.fold(this) { settings, name ->
+        if (settings.named(name) != null) settings else settings.added(UUID.randomUUID().toString(), name)
+    }
+    fun ref(name: String?): FontRef = name?.let(listed::named)?.let { FontRef.Added(it.id) } ?: FontRef.System
+    return listed.copy(
+        default = ref(wanted.default),
+        roles = wanted.roles.mapNotNull { (role, name) ->
+            TextRole.entries.firstOrNull { it.name == role }?.let { it to ref(name) }
+        }.toMap(),
+    )
+}
+
 @Serializable
 private data class GesturesDto(
     val swipeLeft: TargetDto? = null,
@@ -423,3 +691,156 @@ private fun TargetDto.toDomain(): GestureTarget = when {
     shortcutId != null -> GestureTarget.Shortcut(ShortcutId(packageName, shortcutId, userSerial))
     else -> error("A swipe target needs an activity or a shortcut")
 }
+
+private class LauncherSnapshot(
+    val autoOpenKeyboard: Boolean,
+    val drawerIcons: IconPosition,
+    val openSingleSearchMatch: Boolean,
+    val drawerVerticalAlignment: VerticalAlignment,
+    val gridCellSizeDp: Int,
+    val pageMarginDp: Int,
+    val navBar: NavBarSettings,
+    val showStatusBar: Boolean,
+) {
+    fun toDto() = LauncherDto(
+        autoOpenKeyboard, drawerIcons.name, openSingleSearchMatch, drawerVerticalAlignment.name, gridCellSizeDp, pageMarginDp,
+        navBar.showOnHome, navBar.order.map { it.name }, navBar.names.mapKeys { it.key.name }, navBar.hidden.map { it.name },
+        showStatusBar,
+    )
+}
+
+@Serializable
+private data class LauncherDto(
+    val autoOpenKeyboard: Boolean,
+    val drawerIcons: String,
+    val openSingleSearchMatch: Boolean,
+    val drawerVerticalAlignment: String,
+    val gridCellSizeDp: Int,
+    val pageMarginDp: Int,
+    val navShowOnHome: Boolean,
+    val navOrder: List<String>,
+    val navNames: Map<String, String>,
+    val navHidden: List<String>,
+    val showStatusBar: Boolean,
+) {
+    fun toSnapshot(): LauncherSnapshot {
+        fun tab(name: String) = requireNotNull(enumOf<NavTab>(name))
+        return LauncherSnapshot(
+            autoOpenKeyboard,
+            requireNotNull(enumOf<IconPosition>(drawerIcons)),
+            openSingleSearchMatch,
+            requireNotNull(enumOf<VerticalAlignment>(drawerVerticalAlignment)),
+            gridCellSizeDp,
+            pageMarginDp,
+            NavBarSettings(
+                showOnHome = navShowOnHome,
+                order = NavBarSettings.normalisedOrder(navOrder.map(::tab)),
+                names = navNames.mapKeys { tab(it.key) },
+                hidden = navHidden.map(::tab).filter { it.hideable }.toSet(),
+            ),
+            showStatusBar,
+        )
+    }
+}
+
+/** An app by the kind of profile it is in, since serial numbers differ between devices. */
+@Serializable
+private data class AppDto(
+    val packageName: String,
+    val activityName: String,
+    val profile: String,
+    val hidden: Boolean = false,
+    val label: String? = null,
+)
+
+/** The apps of a profile this device doesn't have are passed over. */
+private fun List<AppDto>.toOverrides(serialOf: (String) -> Long?): AppOverrides {
+    val found = mapNotNull { dto -> serialOf(dto.profile)?.let { AppId(dto.packageName, dto.activityName, it) to dto } }
+    return AppOverrides(
+        hidden = found.filter { it.second.hidden }.map { it.first }.toSet(),
+        labels = found.mapNotNull { (app, dto) -> dto.label?.let { app to it } }.toMap(),
+    )
+}
+
+@Serializable
+private data class VocabularyDto(
+    val filter: FilterDto? = null,
+    val disabledDictionaries: List<String> = emptyList(),
+    val reviews: List<ReviewDto> = emptyList(),
+)
+
+@Serializable
+private data class FilterDto(val bookIds: List<Long>, val languages: List<String>)
+
+@Serializable
+private data class ReviewDto(
+    val word: String,
+    val direction: String,
+    val easeFactor: Double,
+    val intervalDays: Double,
+    val dueAt: Long,
+    val reviewCount: Int,
+    val lapseCount: Int,
+    val updatedAt: Long,
+) {
+    fun toDomain() = VocabCardState(
+        word, requireNotNull(enumOf<VocabCardDirection>(direction)), easeFactor, intervalDays, dueAt, reviewCount,
+        lapseCount, isNew = false, updatedAtEpochSeconds = updatedAt,
+    )
+}
+
+private fun VocabCardState.toDto() = ReviewDto(
+    word, direction.name, easeFactor, intervalDays, dueAtEpochSeconds, reviewCount, lapseCount, updatedAtEpochSeconds,
+)
+
+@Serializable
+private data class BackupWidgetDto(
+    val label: String,
+    val pageId: String,
+    val id: String,
+    val col: Int,
+    val row: Int,
+    val spanX: Int,
+    val spanY: Int,
+    val zIndex: Int = 0,
+    val card: Boolean = false,
+    val packageName: String,
+    val className: String,
+    val profile: String,
+    /** A Reading widget's settings; fonts by name. */
+    val settings: Map<String, JsonPrimitive> = emptyMap(),
+) {
+    /** With no such profile here the serial matches none, so the widget is reported missing. */
+    fun toDomain(fonts: FontSettings, serialOf: (String) -> Long?) = BackupWidget(
+        label = label,
+        pageId = pageId,
+        item = PageItem(
+            id, col, row, spanX, spanY, zIndex,
+            HostedWidget(NO_ID, WidgetProvider(packageName, className, serialOf(profile) ?: NO_PROFILE)),
+            card,
+        ),
+        settings = settings.mapNotNull { (key, value) -> value.toValue()?.let { key to it } }.toMap()
+            .withFontValues { name -> fonts.named(name)?.id },
+    )
+
+    private companion object {
+        const val NO_ID = 0
+        const val NO_PROFILE = -1L
+    }
+}
+
+private fun Any.toJson(): JsonPrimitive = when (this) {
+    is Boolean -> JsonPrimitive(this)
+    is Number -> JsonPrimitive(this)
+    else -> JsonPrimitive(toString())
+}
+
+private fun JsonPrimitive.toValue(): Any? = if (isString) content else booleanOrNull ?: intOrNull
+
+/** These widget settings with each picked font renamed by [change]; one it doesn't know is dropped. */
+private fun Map<String, Any>.withFontValues(change: (String) -> String?): Map<String, Any> =
+    mapNotNull { (key, value) ->
+        // An empty value is the system font, which is the same everywhere.
+        if (!key.startsWith(WIDGET_FONT_KEY_PREFIX) || value !is String || value.isEmpty()) key to value
+        else change(value)?.let { key to it }
+    }.toMap()

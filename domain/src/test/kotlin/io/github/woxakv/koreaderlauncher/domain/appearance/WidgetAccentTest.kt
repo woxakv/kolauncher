@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.domain.appearance
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,10 +59,11 @@ class WidgetAccentTest {
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
         override suspend fun setHomeBackgroundOpacity(percent: Int) = Unit
         override suspend fun setDrawerBackgroundOpacity(percent: Int) = Unit
-        override suspend fun setCustomFontName(name: String?) = Unit
+        override suspend fun updateFonts(change: (FontSettings) -> FontSettings) = TODO()
         override suspend fun setBackgroundImage(name: String?) = Unit
         override suspend fun setBoldText(enabled: Boolean) = Unit
         override suspend fun setTextScale(scale: Float) = Unit
+        override suspend fun setDrawerText(text: DrawerText) = Unit
         override suspend fun setLabelAlignment(alignment: HorizontalAlignment) = Unit
         override suspend fun setReduceAnimations(enabled: Boolean) = Unit
         override suspend fun setCardFill(dark: Boolean, color: Int?) = Unit

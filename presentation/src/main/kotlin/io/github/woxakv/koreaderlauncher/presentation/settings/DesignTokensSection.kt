@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.language.label
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,29 +66,29 @@ fun DesignTokensSection(
         appearance.shadowStyle.isDefault &&
         appearance.textSizes.isDefault
     Column(modifier) {
-        KoSection("Design Tokens") {
+        KoSection(stringResource(R.string.design_tokens)) {
             StepperRow(
-                title = "Corner radius",
-                value = "${appearance.cornerRadiusDp} dp",
-                description = if (appearance.cornerRadiusDp == 0) "Square corners." else null,
+                title = stringResource(R.string.corner_radius),
+                value = stringResource(R.string.size_dp, appearance.cornerRadiusDp),
+                description = if (appearance.cornerRadiusDp == 0) stringResource(R.string.square_corners) else null,
                 canDecrease = appearance.cornerRadiusDp > AppearanceSettings.MIN_CORNER_RADIUS,
                 canIncrease = appearance.cornerRadiusDp < AppearanceSettings.MAX_CORNER_RADIUS,
                 onStep = onCornerRadiusStep,
             )
             KoDivider()
             StepperRow(
-                title = "Border width",
-                value = "${appearance.borderWidthDp} dp",
-                description = if (appearance.borderWidthDp == 0) "No outlines around cards, buttons and dialogs." else null,
+                title = stringResource(R.string.border_width),
+                value = stringResource(R.string.size_dp, appearance.borderWidthDp),
+                description = if (appearance.borderWidthDp == 0) stringResource(R.string.no_outlines) else null,
                 canDecrease = appearance.borderWidthDp > AppearanceSettings.MIN_BORDER_WIDTH,
                 canIncrease = appearance.borderWidthDp < AppearanceSettings.MAX_BORDER_WIDTH,
                 onStep = onBorderWidthStep,
             )
             KoDivider()
             StepperRow(
-                title = "Drop shadow",
-                value = "${appearance.shadowDp} dp",
-                description = if (appearance.shadowDp == 0) "No shadow under cards." else null,
+                title = stringResource(R.string.drop_shadow),
+                value = stringResource(R.string.size_dp, appearance.shadowDp),
+                description = if (appearance.shadowDp == 0) stringResource(R.string.no_shadow) else null,
                 canDecrease = appearance.shadowDp > AppearanceSettings.MIN_SHADOW,
                 canIncrease = appearance.shadowDp < AppearanceSettings.MAX_SHADOW,
                 onStep = onShadowStep,
@@ -94,8 +97,8 @@ fun DesignTokensSection(
             TextRole.entries.forEach { role ->
                 KoDivider()
                 StepperRow(
-                    title = "${role.label} size",
-                    value = "${appearance.textSizes[role]} sp",
+                    title = stringResource(R.string.role_size, role.label),
+                    value = stringResource(R.string.size_sp, appearance.textSizes[role]),
                     description = null,
                     canDecrease = appearance.textSizes[role] > TextSizes.MIN_SP,
                     canIncrease = appearance.textSizes[role] < TextSizes.MAX_SP,
@@ -105,14 +108,17 @@ fun DesignTokensSection(
             if (!isDefault) {
                 KoDivider()
                 KoRow(
-                    title = "Back to the default look",
-                    supporting = "${AppearanceSettings.DEFAULT_CORNER_RADIUS} dp corners, a " +
-                        "${AppearanceSettings.DEFAULT_BORDER_WIDTH} dp border and the default text sizes.",
-                    trailing = { KoButton(onClick = onReset, label = "Reset", variant = KoButtonVariant.Text) },
+                    title = stringResource(R.string.default_look),
+                    supporting = stringResource(
+                        R.string.default_look_note,
+                        AppearanceSettings.DEFAULT_CORNER_RADIUS,
+                        AppearanceSettings.DEFAULT_BORDER_WIDTH,
+                    ),
+                    trailing = { KoButton(onClick = onReset, label = stringResource(R.string.reset), variant = KoButtonVariant.Text) },
                 )
             }
         }
-        SettingsNote("Text sizes stack on the Text size above. The E-ink preset does not change these. They are kept in a Backup.")
+        SettingsNote(stringResource(R.string.tokens_note))
     }
 }
 
@@ -122,8 +128,8 @@ private fun ShadowStyleRows(appearance: AppearanceSettings, actions: ShadowStyle
     val style = appearance.shadowStyle
     KoDivider()
     StepperRow(
-        title = "Shadow right",
-        value = "${style.offsetXDp} dp",
+        title = stringResource(R.string.shadow_right),
+        value = stringResource(R.string.size_dp, style.offsetXDp),
         description = null,
         canDecrease = style.offsetXDp > 0,
         canIncrease = style.offsetXDp < ShadowStyle.MAX_OFFSET,
@@ -131,8 +137,8 @@ private fun ShadowStyleRows(appearance: AppearanceSettings, actions: ShadowStyle
     )
     KoDivider()
     StepperRow(
-        title = "Shadow down",
-        value = "${style.offsetYDp} dp",
+        title = stringResource(R.string.shadow_down),
+        value = stringResource(R.string.size_dp, style.offsetYDp),
         description = null,
         canDecrease = style.offsetYDp > 0,
         canIncrease = style.offsetYDp < ShadowStyle.MAX_OFFSET,
@@ -141,9 +147,9 @@ private fun ShadowStyleRows(appearance: AppearanceSettings, actions: ShadowStyle
     KoDivider()
     val blur = style.blurFor(appearance.shadowDp)
     StepperRow(
-        title = "Shadow blur",
-        value = if (style.blurDp == null) "Auto ($blur dp)" else "$blur dp",
-        description = if (blur == 0 && !style.isDefault) "A hard edge." else null,
+        title = stringResource(R.string.shadow_blur),
+        value = stringResource(if (style.blurDp == null) R.string.blur_auto else R.string.size_dp, blur),
+        description = if (blur == 0 && !style.isDefault) stringResource(R.string.hard_edge) else null,
         canDecrease = blur > 0,
         canIncrease = blur < ShadowStyle.MAX_BLUR,
         onStep = actions.onBlurStep,
@@ -151,8 +157,8 @@ private fun ShadowStyleRows(appearance: AppearanceSettings, actions: ShadowStyle
     if (style.blurDp != null) {
         KoDivider()
         KoRow(
-            title = "Blur follows the shadow size",
-            trailing = { KoButton(onClick = actions.onBlurAuto, label = "Auto", variant = KoButtonVariant.Text) },
+            title = stringResource(R.string.blur_follows),
+            trailing = { KoButton(onClick = actions.onBlurAuto, label = stringResource(R.string.auto), variant = KoButtonVariant.Text) },
         )
     }
     KoDivider()
@@ -165,8 +171,8 @@ private fun ShadowColourRow(colour: Int?, onColour: (Int?) -> Unit) {
     val colors = LocalKoColors.current
     val shown = colour ?: (colors.ink.toArgb() and 0xFFFFFF)
     KoRow(
-        title = "Shadow colour",
-        supporting = if (colour == null) "Ink" else AccentResolver.formatHex(colour),
+        title = stringResource(R.string.shadow_colour),
+        supporting = if (colour == null) stringResource(R.string.ink) else AccentResolver.formatHex(colour),
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
@@ -176,20 +182,20 @@ private fun ShadowColourRow(colour: Int?, onColour: (Int?) -> Unit) {
                         .background(Color(AccentResolver.opaque(shown)), CircleShape)
                         .border(BorderStroke(1.dp, colors.gray500), CircleShape),
                 ) {}
-                KoButton(onClick = { picking = true }, label = "Choose")
-                if (colour != null) KoButton(onClick = { onColour(null) }, label = "Reset", variant = KoButtonVariant.Text)
+                KoButton(onClick = { picking = true }, label = stringResource(R.string.choose))
+                if (colour != null) KoButton(onClick = { onColour(null) }, label = stringResource(R.string.reset), variant = KoButtonVariant.Text)
             }
         },
     )
     if (picking) {
         KoColourPickerDialog(
-            title = "Shadow colour",
+            title = stringResource(R.string.shadow_colour),
             initial = shown,
             swatches = listOf(
-                KoSwatch("Black", 0x000000),
-                KoSwatch("Dark gray", 0x333333),
-                KoSwatch("Gray", 0x808080),
-                KoSwatch("Light gray", 0xBFBFBF),
+                KoSwatch(stringResource(R.string.colour_black), 0x000000),
+                KoSwatch(stringResource(R.string.colour_dark_gray), 0x333333),
+                KoSwatch(stringResource(R.string.colour_gray), 0x808080),
+                KoSwatch(stringResource(R.string.colour_light_gray), 0xBFBFBF),
             ),
             onConfirm = {
                 picking = false

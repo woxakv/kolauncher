@@ -6,7 +6,7 @@ import io.github.woxakv.koreaderlauncher.core.time.today
 import io.github.woxakv.koreaderlauncher.domain.model.VocabDefinition
 import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterSelection
 import io.github.woxakv.koreaderlauncher.domain.model.VocabWord
-import io.github.woxakv.koreaderlauncher.domain.repository.ALLOW_KOREADER_ACCESS
+import io.github.woxakv.koreaderlauncher.domain.library.Notice
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageAccessRepository
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
 import io.github.woxakv.koreaderlauncher.domain.repository.VocabDefinitionRepository
@@ -20,9 +20,6 @@ import kotlin.random.Random
 
 private val WHITESPACE = Regex("\\s+")
 
-private const val NO_WORDS = "No vocabulary words yet"
-private const val NO_MATCH = "No words match your filter"
-private const val NO_DEFINITIONS = "No definitions found"
 
 /** What a Word of the day widget shows right now. */
 class GetWordOfTheDayUseCase(
@@ -39,7 +36,7 @@ class GetWordOfTheDayUseCase(
 
     suspend operator fun invoke(): WordOfTheDay = picking.withLock {
         if (!storageAccess.hasAccess(StorageTarget.KOREADER)) {
-            return@withLock WordOfTheDay.Empty(ALLOW_KOREADER_ACCESS, WordOfTheDayTap.OpenKoreaderAccess)
+            return@withLock WordOfTheDay.Empty(Notice.AllowKoreaderAccess, WordOfTheDayTap.OpenKoreaderAccess)
         }
         val today = time.today()
         val state = store.load()
@@ -47,15 +44,15 @@ class GetWordOfTheDayUseCase(
         val todays = state.content?.takeIf { state.date == today }
         // With nothing shown today, a failed read counts as no words: KOReader only creates the
         // database on the first lookup.
-        val words = vocabulary.getAllWords().getOrNull() ?: return@withLock todays ?: empty(NO_WORDS)
-        if (words.isEmpty()) return@withLock empty(NO_WORDS)
+        val words = vocabulary.getAllWords().getOrNull() ?: return@withLock todays ?: empty(Notice.NoWords)
+        if (words.isEmpty()) return@withLock empty(Notice.NoWords)
 
         val selection = filter.getSelection()
         val candidates = words
             .filter { selection == null || it.titleId in selection.selectedBookIds }
             .distinctBy { it.word }
         if (candidates.isEmpty() || selection?.selectedLanguages?.isEmpty() == true) {
-            return@withLock empty(NO_MATCH)
+            return@withLock empty(Notice.NoWordsMatch)
         }
 
         val current = candidates.firstOrNull { it.word == todays?.word }
@@ -71,14 +68,14 @@ class GetWordOfTheDayUseCase(
             // Nothing eligible: either the language filter hid every definition, or there is none.
             ?: empty(
                 if (selection != null && candidates.any { eligible(it, selection = null) != null }) {
-                    NO_MATCH
+                    Notice.NoWordsMatch
                 } else {
-                    NO_DEFINITIONS
+                    Notice.NoDefinitions
                 },
             )
     }
 
-    private fun empty(message: String) = WordOfTheDay.Empty(message, WordOfTheDayTap.OpenVocabulary)
+    private fun empty(message: Notice) = WordOfTheDay.Empty(message, WordOfTheDayTap.OpenVocabulary)
 
     /** A random word not yet shown this round; when none is left, a new round starts. */
     private suspend fun pick(

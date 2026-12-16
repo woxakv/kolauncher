@@ -129,10 +129,10 @@ class VocabularyViewModel @Inject constructor(
     /** The installed dictionaries with whether each is selected, for the Dictionaries sheet. */
     val dictionaries: StateFlow<List<VocabDictionary>> = _dictionaries.asStateFlow()
 
-    private val _skippedNote = MutableStateFlow<String?>(null)
+    private val _skippedNote = MutableStateFlow<List<SkippedDictionary>>(emptyList())
 
     /** The dictionary folders that were left out and why, for the Dictionaries sheet; null when none. */
-    val skippedNote: StateFlow<String?> = _skippedNote.asStateFlow()
+    val skippedNote: StateFlow<List<SkippedDictionary>> = _skippedNote.asStateFlow()
 
     /** Reads the installed dictionaries, when the Dictionaries sheet opens. */
     fun onDictionariesOpened() {
@@ -157,13 +157,13 @@ class VocabularyViewModel @Inject constructor(
 
     private suspend fun loadDictionaries() {
         _dictionaries.value = vocabDefinitionRepository.listDictionaries()
-        _skippedNote.value = skippedDictionariesNote(vocabDefinitionRepository.skippedDictionaries())
+        _skippedNote.value = vocabDefinitionRepository.skippedDictionaries()
     }
 
-    private val _dictionaryNote = MutableStateFlow<String?>(null)
+    private val _dictionaryNote = MutableStateFlow<List<SkippedDictionary>>(emptyList())
 
     /** Why dictionary folders were left out, shown where no definition was found; null when none were. */
-    val dictionaryNote: StateFlow<String?> = _dictionaryNote.asStateFlow()
+    val dictionaryNote: StateFlow<List<SkippedDictionary>> = _dictionaryNote.asStateFlow()
 
     init {
         refresh()
@@ -204,10 +204,17 @@ class VocabularyViewModel @Inject constructor(
         // explicit "everything selected" default so it is the real,
         // permanent starting state - and so GetVocabDeckUseCase's own
         // independent read below sees exactly the same selection.
-        val selection = getVocabFilterSelection() ?: VocabFilterSelection(
-            selectedBookIds = options.books.map { it.titleId }.toSet(),
-            selectedLanguages = options.languages.toSet(),
-        ).also { setVocabFilterSelection(it) }
+        val stored = getVocabFilterSelection()
+        val books = options.books.map { it.titleId }.toSet()
+        // A restored Backup can name books by another device's ids; none matching would hide every word.
+        val fromElsewhere = stored != null && books.isNotEmpty() && stored.selectedBookIds.isNotEmpty() &&
+            stored.selectedBookIds.none { it in books }
+        val selection = when {
+            stored == null -> VocabFilterSelection(books, options.languages.toSet())
+            fromElsewhere -> stored.copy(selectedBookIds = books)
+            else -> stored
+        }
+        if (selection != stored) setVocabFilterSelection(selection)
         _filterSelection.value = selection
         // A failed deck build degrades to null (the empty state) rather
         // than surfacing an error screen - same convention as Stats.
@@ -344,9 +351,9 @@ class VocabularyViewModel @Inject constructor(
             _dictionaryIndex.value = 0
             _dictionaryOptions.value = vocabDefinitionRepository.lookupAllDefinitions(word).getOrNull().orEmpty()
             _dictionaryNote.value = if (_dictionaryOptions.value.isEmpty()) {
-                skippedDictionariesNote(vocabDefinitionRepository.skippedDictionaries())
+                vocabDefinitionRepository.skippedDictionaries()
             } else {
-                null
+                emptyList()
             }
         }
     }
@@ -423,11 +430,6 @@ private fun sortWordList(
     return if (reversed) sorted.reversed() else sorted
 }
 
-/** One line per folder left out, or null when there are none. */
-internal fun skippedDictionariesNote(skipped: List<SkippedDictionary>): String? =
-    skipped.takeIf { it.isNotEmpty() }
-        ?.joinToString("\n", prefix = "Not used:\n") { "${it.folderName}: ${it.reason}" }
-
-/** The text shown where there is no definition: the plain wording, and what was left out if anything. */
-internal fun noDefinitionText(note: String?): String =
-    if (note.isNullOrBlank()) NO_DEFINITION else "$NO_DEFINITION\n\n$note"
+/** The text shown where there is no definition: the [plain] wording, and what was left out if anything. */
+internal fun noDefinitionText(plain: String, note: String?): String =
+    if (note.isNullOrBlank()) plain else "$plain\n\n$note"

@@ -1,5 +1,12 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.presentation.appearance.LocalCustomFonts
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -54,7 +61,12 @@ fun AppListWidget(
     onEntryTap: ((index: Int, entry: AppListEntry) -> Unit)?,
     modifier: Modifier = Modifier,
     icons: IconPosition = IconPosition.OFF,
+    font: FontRef? = null,
+    textSize: Int? = null,
 ) {
+    var textStyle = MaterialTheme.typography.titleLarge
+    LocalCustomFonts.current.override(TextRole.SECTION_HEADER, font)?.let { textStyle = textStyle.copy(fontFamily = it) }
+    textSize?.let { textStyle = textStyle.copy(fontSize = it.sp, lineHeight = (it + 6).sp) }
     val horizontal = direction == ListDirection.HORIZONTAL
     val slotAlignment = when (alignment) {
         HorizontalAlignment.START -> if (horizontal) Alignment.TopStart else Alignment.CenterStart
@@ -62,7 +74,7 @@ fun AppListWidget(
         HorizontalAlignment.END -> if (horizontal) Alignment.BottomStart else Alignment.CenterEnd
     }
     val slot: @Composable (Modifier, Int, AppListEntry) -> Unit = { slotModifier, index, entry ->
-        AppListSlot(entry, slotAlignment, icons, onEntryTap?.let { tap -> { tap(index, entry) } }, slotModifier)
+        AppListSlot(entry, slotAlignment, icons, textStyle, onEntryTap?.let { tap -> { tap(index, entry) } }, slotModifier)
     }
 
     if (horizontal) {
@@ -81,10 +93,11 @@ private fun AppListSlot(
     entry: AppListEntry,
     contentAlignment: Alignment,
     icons: IconPosition,
+    textStyle: TextStyle,
     onTap: (() -> Unit)?,
     modifier: Modifier,
 ) {
-    val label = entry.label ?: EMPTY_SLOT_LABEL
+    val label = entry.label ?: stringResource(R.string.empty_slot)
     Box(
         contentAlignment = contentAlignment,
         modifier = modifier
@@ -101,7 +114,7 @@ private fun AppListSlot(
             if (icons == IconPosition.LEFT) icon(Modifier.padding(end = KoSpacing.S))
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleLarge,
+                style = textStyle,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -152,5 +165,4 @@ private fun Modifier.slotTap(label: String, onTap: () -> Unit): Modifier {
         }
 }
 
-private const val EMPTY_SLOT_LABEL = "App"
 private const val DIMMED_ALPHA = 0.4f

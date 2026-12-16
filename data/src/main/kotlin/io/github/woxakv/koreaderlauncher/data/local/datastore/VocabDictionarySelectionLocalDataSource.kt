@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.data.local.datastore
 
+import io.github.woxakv.koreaderlauncher.domain.backup.DisabledDictionaries
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -15,12 +16,12 @@ import javax.inject.Singleton
 @Singleton
 class VocabDictionarySelectionLocalDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
-) {
+) : DisabledDictionaries {
     private val disabledKey = stringSetPreferencesKey("vocab_disabled_dictionaries")
 
-    suspend fun disabled(): Set<String> = dataStore.data.first()[disabledKey].orEmpty()
+    override suspend fun disabled(): Set<String> = dataStore.data.first()[disabledKey].orEmpty()
 
-    suspend fun setDisabled(folders: Set<String>) {
+    override suspend fun setDisabled(folders: Set<String>) {
         dataStore.edit { it[disabledKey] = folders }
     }
 }

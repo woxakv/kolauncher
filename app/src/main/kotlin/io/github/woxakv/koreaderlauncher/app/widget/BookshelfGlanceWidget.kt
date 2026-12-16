@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import android.content.res.Resources
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetPaperInk
 import androidx.compose.runtime.Composable
 import androidx.datastore.preferences.core.Preferences
@@ -26,6 +28,8 @@ class BookshelfGlanceWidget(
     private val getBookshelf: GetBookshelfUseCase,
 ) : LibraryGlanceWidget<BookshelfSettings, BookshelfView, BookshelfUi>() {
 
+    override val kind = ReadingWidgetKind.BOOKSHELF
+
     override val settingsActivity = BookshelfConfigureActivity::class.java
 
     override fun settingsFrom(state: Preferences) = state.toBookshelfSettings()
@@ -47,7 +51,7 @@ class BookshelfGlanceWidget(
 
     override fun coverCount(settings: BookshelfSettings) = settings.shownLayout.slots
 
-    override fun toUi(view: BookshelfView, size: CoverSize, dark: Boolean, accent: Int?) = view.toUi(size, dark, accent)
+    override fun toUi(resources: Resources, view: BookshelfView, size: CoverSize, dark: Boolean, accent: Int?) = view.toUi(resources, size, dark, accent)
 
     override fun signature(settings: BookshelfSettings, dark: Boolean, accent: Int?, view: BookshelfView) =
         "${settings.layout}|${settings.coverSize}|${settings.showSetBar}|${settings.setBarSize}|$dark|$accent|${WidgetPaperInk.signature}|$view"

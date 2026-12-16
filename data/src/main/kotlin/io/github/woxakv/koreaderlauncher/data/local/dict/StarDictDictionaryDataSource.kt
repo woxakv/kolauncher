@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.data.local.dict
 
+import io.github.woxakv.koreaderlauncher.domain.model.SkipReason
 import android.content.Context
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
@@ -72,14 +73,14 @@ class StarDictDictionaryDataSource @Inject constructor(
 
     private fun readDictionary(folder: DocumentFile, onSkipped: (SkippedDictionary) -> Unit): InstalledDictionary? {
         val folderName = folder.name ?: return null
-        fun skip(reason: String): InstalledDictionary? {
+        fun skip(reason: SkipReason): InstalledDictionary? {
             onSkipped(SkippedDictionary(folderName, reason))
             return null
         }
         val match = DICTIONARY_FOLDER_PATTERN.matchEntire(folderName.lowercase())
         if (match == null) {
             Log.i(TAG, "Skipping dictionary folder with unrecognized name: $folderName")
-            return skip("the folder name is not dict-xx-xx or wikdict-xx-xx")
+            return skip(SkipReason.FolderName)
         }
 
         val ifoFile = folder.listFiles().firstOrNull {
@@ -87,12 +88,12 @@ class StarDictDictionaryDataSource @Inject constructor(
         }
         if (ifoFile == null) {
             Log.w(TAG, "Skipping $folderName: no .ifo file")
-            return skip("it has no .ifo file")
+            return skip(SkipReason.NoIfoFile)
         }
 
         val ifo = runCatching { readIfo(ifoFile) }.getOrElse { error ->
             Log.w(TAG, "Skipping $folderName: could not read ${ifoFile.name}", error)
-            return skip("its .ifo file could not be read")
+            return skip(SkipReason.UnreadableIfoFile)
         }
 
         // Only a single type for every entry (h HTML, m plain text, g Pango markup) is supported: with one
@@ -101,7 +102,7 @@ class StarDictDictionaryDataSource @Inject constructor(
         val sameTypeSequence = ifo["sametypesequence"]
         if (sameTypeSequence !in SUPPORTED_TYPE_SEQUENCES) {
             Log.w(TAG, "Skipping $folderName: unsupported sametypesequence=$sameTypeSequence")
-            return skip("its sametypesequence is ${sameTypeSequence ?: "missing"}, only h, m and g are supported")
+            return skip(SkipReason.UnsupportedType(sameTypeSequence))
         }
 
         // Absence means 32-bit (the spec's default), so only an explicit 64
@@ -110,13 +111,13 @@ class StarDictDictionaryDataSource @Inject constructor(
         // return nonsense definitions.
         if (ifo["idxoffsetbits"] == "64") {
             Log.w(TAG, "Skipping $folderName: 64-bit index offsets are not supported")
-            return skip("it uses 64-bit index offsets, which are not supported")
+            return skip(SkipReason.LargeIndexOffsets)
         }
 
         // The definition reader needs both: an uncompressed .dict is not read.
         val names = folder.listFiles().mapNotNull { it.name?.lowercase() }
-        if (names.none { it.endsWith(".idx") }) return skip("it has no .idx file")
-        if (names.none { it.endsWith(".dict.dz") }) return skip("it has no .dict.dz file (an uncompressed .dict is not read)")
+        if (names.none { it.endsWith(".idx") }) return skip(SkipReason.NoIdxFile)
+        if (names.none { it.endsWith(".dict.dz") }) return skip(SkipReason.NoDictFile)
 
         return InstalledDictionary(
             folderName = folderName,

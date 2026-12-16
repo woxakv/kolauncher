@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.app.pin
 
+import io.github.woxakv.koreaderlauncher.R
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
+import android.content.Context
 import android.appwidget.AppWidgetManager
 import android.content.pm.LauncherApps
 import android.os.Bundle
@@ -26,30 +29,32 @@ class PinItemActivity : ComponentActivity() {
     @Inject
     lateinit var pinWidget: PinWidgetUseCase
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val request = getSystemService(LauncherApps::class.java).getPinItemRequest(intent)
         if (request == null || !request.isValid) {
-            finishWith("This pin request is no longer valid.")
+            finishWith(getString(R.string.pin_request_invalid))
             return
         }
         when (request.requestType) {
             LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> finishWith(
                 if (runCatching { request.accept() }.getOrDefault(false)) {
-                    "Shortcut added to the app drawer."
+                    getString(R.string.shortcut_added)
                 } else {
-                    "Could not add the shortcut."
+                    getString(R.string.shortcut_not_added)
                 },
             )
             LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET -> pinWidget(request)
-            else -> finishWith("This can't be pinned here.")
+            else -> finishWith(getString(R.string.cant_pin_here))
         }
     }
 
     private fun pinWidget(request: LauncherApps.PinItemRequest) {
         val info = request.getAppWidgetProviderInfo(this)
         if (info == null) {
-            finishWith("Could not add the widget.")
+            finishWith(getString(R.string.widget_not_added))
             return
         }
         val density = resources.displayMetrics.density
@@ -67,7 +72,7 @@ class PinItemActivity : ComponentActivity() {
                 runCatching { request.accept(bundleOf(AppWidgetManager.EXTRA_APPWIDGET_ID to appWidgetId)) }
                     .getOrDefault(false)
             }
-            finishWith(if (pinned) "Widget added to the Page." else "Could not add the widget: the Page may be full.")
+            finishWith(getString(if (pinned) R.string.widget_added else R.string.widget_not_added_full))
         }
     }
 

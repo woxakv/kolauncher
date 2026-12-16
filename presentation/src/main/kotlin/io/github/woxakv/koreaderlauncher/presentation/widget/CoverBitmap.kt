@@ -1,6 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.CornerPathEffect
 import android.text.StaticLayout
@@ -17,6 +18,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import io.github.woxakv.koreaderlauncher.domain.library.CoverMarks
+import io.github.woxakv.koreaderlauncher.presentation.R
 import java.math.BigDecimal
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -55,15 +57,15 @@ private const val BAR_STEP = 2
 internal fun seriesTag(number: Double): String = "#" + BigDecimal.valueOf(number).stripTrailingZeros().toPlainString()
 
 /** The title and everything marked on the cover, for a screen reader. */
-internal fun coverDescription(title: String, marks: CoverMarks): String = listOfNotNull(
+internal fun coverDescription(resources: Resources, title: String, marks: CoverMarks): String = listOfNotNull(
     title,
     when {
-        marks.finished -> "finished"
-        marks.progress > 0f -> "${(marks.progress * 100).roundToInt()}% read"
-        else -> "unread"
+        marks.finished -> resources.getString(R.string.cover_finished)
+        marks.progress > 0f -> resources.getString(R.string.cover_percent_read, (marks.progress * 100).roundToInt())
+        else -> resources.getString(R.string.cover_unread)
     },
-    marks.pageCount?.let { "$it pages" },
-    marks.seriesNumber?.let { "series ${seriesTag(it)}" },
+    marks.pageCount?.let { resources.getQuantityString(R.plurals.page_count, it, it) },
+    marks.seriesNumber?.let { resources.getString(R.string.cover_series, seriesTag(it)) },
 ).joinToString()
 
 /**
@@ -109,14 +111,14 @@ internal fun coverBitmap(
     if (bare) return output
 
     val pages = marks.pageCount?.let { count ->
-        drawBadge(canvas, "${count}p", mark, tag, foreground, paper) { width ->
+        drawBadge(canvas, "${count}p", mark, tag, foreground, paper, face = size.typeface) { width ->
             val right = art.right + mark * PAGES_OVERHANG
             val bottom = art.bottom - mark * INSET
             RectF(right - width, bottom - mark * BADGE_HEIGHT * tag, right, bottom)
         }
     }
     marks.seriesNumber?.let { number ->
-        drawBadge(canvas, seriesTag(number), mark, tag, foreground, paper, accent) { width ->
+        drawBadge(canvas, seriesTag(number), mark, tag, foreground, paper, accent, size.typeface) { width ->
             val right = art.right + mark * SERIES_OVERHANG
             val top = art.top - mark * SERIES_OVERHANG
             RectF(right - width, top, right, top + mark * BADGE_HEIGHT * tag)
@@ -180,11 +182,12 @@ private fun drawBadge(
     foreground: Int,
     paper: Int,
     accent: Int? = null,
+    face: Typeface? = null,
     place: (width: Float) -> RectF,
 ): RectF {
     val textPaint = fill(foreground).apply {
         textSize = unit * COVER_TEXT_SIZE * tag
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = boldFace(face)
         textAlign = Paint.Align.CENTER
     }
     val box = place(textPaint.measureText(text) + unit * BADGE_PADDING * tag * 2)
@@ -223,6 +226,8 @@ private fun drawCheck(canvas: Canvas, art: RectF, unit: Float, tag: Float, foreg
     canvas.drawPath(tick, stroke(paper, radius * 0.25f))
 }
 
+private fun boldFace(face: Typeface?): Typeface = face?.let { Typeface.create(it, Typeface.BOLD) } ?: Typeface.DEFAULT_BOLD
+
 private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = color }
 
 private fun stroke(color: Int, width: Float) = fill(color).apply {
@@ -258,7 +263,7 @@ internal fun stackTileBitmap(coverPath: String?, name: String, count: Int, size:
     val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = foreground
         textSize = mark * STACK_NAME_SIZE
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = boldFace(size.typeface)
     }
     // The plate runs to the edges of the cover, so its outline is the cover's own.
     val inset = 0f

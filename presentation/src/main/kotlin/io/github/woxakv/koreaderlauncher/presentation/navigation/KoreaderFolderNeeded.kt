@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.navigation
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,7 +20,7 @@ import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
 fun KoreaderFolderNeeded(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().padding(KoSpacing.L), contentAlignment = Alignment.Center) {
         Text(
-            "Choose the KOReader folder in Settings to use this.",
+            stringResource(R.string.koreader_folder_needed),
             style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
             textAlign = TextAlign.Center,
         )

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A tall, narrow default for one big cover. No maxResize: the cover grows with the widget. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="io.github.woxakv.koreaderlauncher.app.widget.CurrentCoverConfigureActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    tools:targetApi="28"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:previewImage="@drawable/preview_current_cover"
     android:minWidth="110dp"

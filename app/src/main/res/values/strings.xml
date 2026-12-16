@@ -26,4 +26,35 @@
     <string name="widget_highlight_of_the_day_preview_text">It is a truth universally acknowledged.</string>
     <string name="widget_word_of_the_day_preview_word">serendipity</string>
     <string name="widget_word_of_the_day_preview_definition">The luck of finding something good without looking for it.</string>
+    <string name="save_in_books">Save in Books</string>
+    <string name="font_place_clock">Clock on %1$s</string>
+    <string name="font_place_app_list">App List on %1$s</string>
+    <string name="font_place_widget">%1$s widget</string>
+    <string name="config_title_stats">Reading Stats</string>
+    <string name="config_title_highlight">Highlight of the Day</string>
+    <string name="config_title_word">Word of the Day</string>
+    <string name="config_title_cover">Current Cover</string>
+    <string name="receive_nothing">Nothing to save</string>
+    <string name="receive_saved_one">Saved %1$s in your Books folder</string>
+    <string name="receive_no_folder">Choose your Books folder in KoLauncher first</string>
+    <string name="receive_read_only">Choose your Books folder again in KoLauncher to allow saving books</string>
+    <string name="receive_not_a_book">Not a book KoLauncher knows</string>
+    <string name="receive_failed">Couldn\'t save the book</string>
+    <string name="book_no_longer_there">This book is no longer in your Books folder</string>
+    <plurals name="receive_saved_some">
+        <item quantity="one">Saved %1$d of %2$d book in your Books folder</item>
+        <item quantity="other">Saved %1$d of %2$d books in your Books folder</item>
+    </plurals>
+    <string name="cant_open_book">Can\'t open this book</string>
+    <string name="koreader_not_installed">KOReader is not installed</string>
+    <string name="koreader_couldnt_open">KOReader couldn\'t open this book</string>
+    <string name="no_book_to_continue">No book to continue</string>
+    <string name="pin_request_invalid">This pin request is no longer valid.</string>
+    <string name="shortcut_added">Shortcut added to the app drawer.</string>
+    <string name="shortcut_not_added">Could not add the shortcut.</string>
+    <string name="cant_pin_here">This can\'t be pinned here.</string>
+    <string name="widget_not_added">Could not add the widget.</string>
+    <string name="widget_added">Widget added to the Page.</string>
+    <string name="widget_not_added_full">Could not add the widget: the Page may be full.</string>
+    <string name="lock_admin_explanation">Lets a double-tap on the Page lock the screen.</string>
 </resources>

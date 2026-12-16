@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoMenu
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -30,13 +32,13 @@ fun HiddenAppsScreen(
 
     Column(modifier = modifier) {
         Text(
-            "Hidden Apps",
+            stringResource(R.string.hidden_apps),
             style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle),
             modifier = Modifier.padding(start = KoSpacing.M, top = KoSpacing.M, end = KoSpacing.M),
         )
         if (state.apps.isEmpty() && query.isBlank()) {
             Text(
-                "No hidden apps. Long-press an app in the drawer to hide it.",
+                stringResource(R.string.no_hidden_apps),
                 style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
                 modifier = Modifier.padding(KoSpacing.M),
             )
@@ -54,7 +56,7 @@ fun HiddenAppsScreen(
             rowMenu = { app ->
                 KoMenu(expanded = app == menuFor, onDismissRequest = { menuFor = null }) {
                     KoMenuItem(
-                        text = { Text("Unhide") },
+                        text = { Text(stringResource(R.string.unhide)) },
                         onClick = {
                             menuFor = null
                             onUnhide(app)

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.onboarding
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,27 +48,24 @@ fun StorageGrantSection(
     onRevoke: ((StorageTarget) -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
-        val heading = if (qualifierSuffix != null) {
-            "$index. $name Folder $qualifierSuffix"
-        } else {
-            "$index. $name Folder"
-        }
+        val folderHeading = stringResource(R.string.folder_heading, index, name)
+        val heading = if (qualifierSuffix != null) "$folderHeading $qualifierSuffix" else folderHeading
         Text(heading, style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
         Spacer(Modifier.height(KoSpacing.S))
         if (granted) {
-            Text("Granted", style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
+            Text(stringResource(R.string.granted), style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
             Spacer(Modifier.height(KoSpacing.S))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             FolderPickerButton(
-                label = if (granted) "Change $name Folder" else "Choose $name Folder",
+                label = stringResource(if (granted) R.string.change_folder else R.string.choose_folder, name),
                 onTreeSelected = { treeUriString -> onTreeSelected(target, treeUriString) },
                 initialUri = hintUri,
             )
             if (granted && onRevoke != null) {
                 KoButton(
                     onClick = { onRevoke(target) },
-                    label = "Remove",
+                    label = stringResource(R.string.remove),
                     variant = KoButtonVariant.Text,
                     modifier = Modifier.padding(start = KoSpacing.S),
                 )

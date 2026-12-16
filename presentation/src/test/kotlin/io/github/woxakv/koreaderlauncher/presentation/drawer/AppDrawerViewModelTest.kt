@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import io.github.woxakv.koreaderlauncher.presentation.language.FakeScreenNames
 import io.github.woxakv.koreaderlauncher.domain.apps.AppCatalog
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
 import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
@@ -71,6 +72,7 @@ class AppDrawerViewModelTest {
             settings,
             shortcuts,
             HasKoreaderAccessUseCase(storage),
+            names = FakeScreenNames,
         )
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()

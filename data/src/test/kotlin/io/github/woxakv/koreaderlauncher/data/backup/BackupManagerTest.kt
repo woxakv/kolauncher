@@ -1,5 +1,34 @@
 package io.github.woxakv.koreaderlauncher.data.backup
 
+import io.github.woxakv.koreaderlauncher.domain.backup.BackupWidget
+import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
+import io.github.woxakv.koreaderlauncher.domain.backup.AppOverridesRestore
+import io.github.woxakv.koreaderlauncher.domain.backup.DisabledDictionaries
+import io.github.woxakv.koreaderlauncher.domain.backup.VocabReviewBackup
+import io.github.woxakv.koreaderlauncher.domain.apps.AppOverrides
+import io.github.woxakv.koreaderlauncher.domain.apps.AppOverridesRepository
+import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
+import io.github.woxakv.koreaderlauncher.domain.apps.UserProfile
+import io.github.woxakv.koreaderlauncher.domain.apps.UserProfilesRepository
+import io.github.woxakv.koreaderlauncher.domain.navigation.NavBarSettings
+import io.github.woxakv.koreaderlauncher.domain.navigation.NavTab
+import io.github.woxakv.koreaderlauncher.domain.onboarding.HomeGesture
+import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
+import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
+import io.github.woxakv.koreaderlauncher.domain.repository.VocabFilterRepository
+import io.github.woxakv.koreaderlauncher.domain.model.VocabFilterSelection
+import io.github.woxakv.koreaderlauncher.domain.model.VocabCardState
+import io.github.woxakv.koreaderlauncher.domain.model.VocabCardDirection
+import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetHost
+import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetProviderInfo
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
@@ -25,6 +54,8 @@ import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayoutRepository
 import io.github.woxakv.koreaderlauncher.domain.page.WidgetProvider
 import io.github.woxakv.koreaderlauncher.domain.shortcuts.ShortcutId
+import io.github.woxakv.koreaderlauncher.domain.language.AppLanguage
+import io.github.woxakv.koreaderlauncher.domain.language.AppLanguageRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -41,7 +72,28 @@ class BackupManagerTest {
     private val pages = FakePages()
     private val fonts = FakeFonts()
     private val released = mutableListOf<Int>()
-    private val backup = BackupManagerImpl(appearance, gestures, pages, fonts) { released += it }
+    private val launcher = FakeLauncher()
+    private val apps = FakeApps()
+    private val profiles = FakeProfiles()
+    private val filter = FakeFilter()
+    private val dictionaries = FakeDictionaries()
+    private val reviews = FakeReviews()
+    private val host = FakeHost()
+    private val widgetSettings = FakeWidgetSettings()
+    private val language = FakeLanguage()
+    private val backup = BackupManagerImpl(
+        appearance, gestures, pages, fonts, { released += it },
+        launcher, apps, apps, profiles, filter, dictionaries, reviews, host, widgetSettings, language,
+    )
+
+    /** [exported] as an app from before widgets and the rest were in a Backup wrote it. */
+    private fun asVersion1(exported: String): String {
+        val root = Json.parseToJsonElement(exported) as JsonObject
+        val new = setOf("widgets", "launcher", "apps", "vocabulary", "language")
+        return JsonObject(root.filterKeys { it !in new } + ("version" to JsonPrimitive(1))).toString()
+    }
+
+    private val hostedWidget = HostedWidget(77, WidgetProvider("org.example.w", "org.example.w.Provider", 0L))
 
     private val calendar = AppId("org.example.calendar", "org.example.calendar.Main", 0L)
 
@@ -50,7 +102,11 @@ class BackupManagerTest {
             theme = ThemeMode.DARK,
             homeBackgroundOpacity = 40,
             drawerBackgroundOpacity = 70,
-            customFontName = "Literata.ttf",
+            fonts = FontSettings(
+                fonts = listOf(CustomFont("a", "Literata"), CustomFont("b", "Script")),
+                default = FontRef.Added("a"),
+                roles = mapOf(TextRole.QUOTE to FontRef.Added("b"), TextRole.CAPTION to FontRef.System),
+            ),
             boldText = true,
             textScale = 1.3f,
             labelAlignment = HorizontalAlignment.CENTER,
@@ -63,7 +119,7 @@ class BackupManagerTest {
             darkInk = 0xE8E8E8,
             lightCardFill = 0xEFE8D2,
             darkCardFill = 0x1B2530,
-            textSizes = TextSizes(screenTitle = 32, caption = 15),
+            textSizes = TextSizes(screenTitle = 32, caption = 15, quote = 24),
             cornerRadiusDp = 16,
             borderWidthDp = 2,
             shadowDp = 3,
@@ -111,8 +167,16 @@ class BackupManagerTest {
         pages.state.value = PageLayout.firstLaunch()
         val result = backup.import(exported)
 
-        assertEquals(BackupImportResult.Restored(fontToChooseAgain = "Literata.ttf"), result)
-        assertEquals(before.first.copy(backgroundImage = null, customFontName = null), appearance.state.value)
+        assertTrue(result is BackupImportResult.Restored)
+        assertEquals(listOf("Literata", "Script"), (result as BackupImportResult.Restored).missingFonts)
+        assertTrue(result.chooseBackground)
+        val restored = appearance.state.value
+        // The fonts come back as names without files, with new ids.
+        assertEquals(listOf("Literata", "Script"), restored.fonts.fonts.map { it.name })
+        val (literata, script) = restored.fonts.fonts.map { FontRef.Added(it.id) }
+        assertEquals(literata, restored.fonts.default)
+        assertEquals(mapOf(TextRole.QUOTE to script, TextRole.CAPTION to FontRef.System), restored.fonts.roles)
+        assertEquals(before.first.copy(backgroundImage = null, fonts = restored.fonts), restored)
         assertEquals(before.second, gestures.state.value)
         assertEquals(withoutHosted(before.third), pages.state.value)
     }
@@ -120,14 +184,137 @@ class BackupManagerTest {
     private suspend fun setUpAndExport() = backup.export()
 
     @Test
-    fun `the Backup file holds no Hosted widgets`() = runTest {
+    fun `a Backup lists the Hosted widgets and importing hands them back to be placed`() = runTest {
         setUpSettings()
-
+        widgetSettings.values[77] = mapOf("rows" to 2, "heading" to "Up next", "cover" to false)
         val exported = backup.export()
 
-        assertFalse(exported.contains("hosted"))
-        assertFalse(exported.contains("org.example.w.Provider"))
+        val result = backup.import(exported) as BackupImportResult.Restored
+
+        assertEquals(
+            listOf(
+                BackupWidget(
+                    "Example: Widget", "home", PageItem("h", 0, 9, 4, 4, 0, HostedWidget(0, hostedWidget.provider)),
+                    mapOf("rows" to 2, "heading" to "Up next", "cover" to false),
+                ),
+            ),
+            result.widgets,
+        )
+        // This device's widgets are gone, to make way.
+        assertTrue(pages.state.value.pages.none { page -> page.items.any { it.widget is HostedWidget } })
+        assertEquals(listOf(77), released)
+        assertTrue(backup.replacesWidgets(exported))
+        assertFalse(backup.replacesWidgets(asVersion1(exported)))
     }
+
+    @Test
+    fun `a widget's font travels by name, and a work widget finds this device's work profile`() = runTest {
+        appearance.state.value = AppearanceSettings(fonts = FontSettings(listOf(CustomFont("a", "Literata"))))
+        profiles.list.value = listOf(UserProfile(0, ProfileType.PERSONAL, false), UserProfile(10, ProfileType.WORK, false))
+        val work = HostedWidget(5, WidgetProvider("org.example.w", "org.example.w.Provider", 10L))
+        pages.state.value = PageLayout(listOf(Page("home", "Home", listOf(PageItem("h", 0, 0, 2, 2, 0, work)))))
+        widgetSettings.values[5] = mapOf("look_font_caption" to "a", "look_font_quote" to "")
+        val exported = backup.export()
+        appearance.state.value = AppearanceSettings()
+        profiles.list.value = listOf(UserProfile(0, ProfileType.PERSONAL, false), UserProfile(14, ProfileType.WORK, false))
+
+        val widget = (backup.import(exported) as BackupImportResult.Restored).widgets.single()
+
+        val id = appearance.state.value.fonts.fonts.single().id
+        assertEquals(mapOf("look_font_caption" to id, "look_font_quote" to ""), widget.settings)
+        assertEquals(14L, (widget.item.widget as HostedWidget).provider.userSerial)
+    }
+
+    @Test
+    fun `the drawer, grid, navigation bar and status bar settings are restored`() = runTest {
+        launcher.autoOpenKeyboard.value = false
+        launcher.drawerIcons.value = IconPosition.RIGHT
+        launcher.openSingleSearchMatch.value = true
+        launcher.drawerVerticalAlignment.value = VerticalAlignment.BOTTOM
+        launcher.gridCellSizeDp.value = 64
+        launcher.pageMarginDp.value = 24
+        launcher.showStatusBar.value = true
+        val nav = NavBarSettings(showOnHome = true, names = mapOf(NavTab.STATS to "Numbers"), hidden = setOf(NavTab.VOCABULARY))
+        launcher.navBar.value = nav
+        val exported = backup.export()
+        val after = FakeLauncher()
+        launcher.copyFrom(after)
+
+        backup.import(exported)
+
+        assertEquals(false, launcher.autoOpenKeyboard.value)
+        assertEquals(IconPosition.RIGHT, launcher.drawerIcons.value)
+        assertEquals(true, launcher.openSingleSearchMatch.value)
+        assertEquals(VerticalAlignment.BOTTOM, launcher.drawerVerticalAlignment.value)
+        assertEquals(64, launcher.gridCellSizeDp.value)
+        assertEquals(24, launcher.pageMarginDp.value)
+        assertEquals(true, launcher.showStatusBar.value)
+        assertEquals(nav, launcher.navBar.value)
+    }
+
+    @Test
+    fun `the App language is restored, and a Backup from before it leaves this one`() = runTest {
+        language.state.value = AppLanguage.FRENCH
+        val exported = backup.export()
+        language.state.value = AppLanguage.ENGLISH
+
+        backup.import(asVersion1(exported))
+        assertEquals(AppLanguage.ENGLISH, language.state.value)
+
+        backup.import(exported)
+        assertEquals(AppLanguage.FRENCH, language.state.value)
+    }
+
+    @Test
+    fun `hidden and renamed apps replace this device's`() = runTest {
+        val mail = AppId("org.mail", "org.mail.Main", 0L)
+        apps.state.value = AppOverrides(hidden = setOf(calendar), labels = mapOf(mail to "Post"))
+        val exported = backup.export()
+        apps.state.value = AppOverrides(hidden = setOf(mail))
+
+        backup.import(exported)
+
+        assertEquals(AppOverrides(hidden = setOf(calendar), labels = mapOf(mail to "Post")), apps.state.value)
+    }
+
+    @Test
+    fun `the vocabulary filter and dictionary choices are replaced and reviews merged`() = runTest {
+        filter.selection = VocabFilterSelection(setOf(3L), setOf("en"))
+        dictionaries.folders = setOf("webster")
+        reviews.states = listOf(review("older-there", updated = 100), review("newer-there", updated = 100), review("only-there", updated = 100))
+        val exported = backup.export()
+        filter.selection = null
+        dictionaries.folders = emptySet()
+        reviews.states = listOf(review("older-there", updated = 200), review("newer-there", updated = 50), review("only-here", updated = 10))
+
+        backup.import(exported)
+
+        assertEquals(VocabFilterSelection(setOf(3L), setOf("en")), filter.selection)
+        assertEquals(setOf("webster"), dictionaries.folders)
+        assertEquals(
+            mapOf("older-there" to 200L, "newer-there" to 100L, "only-there" to 100L, "only-here" to 10L),
+            reviews.states.associate { it.word to it.updatedAtEpochSeconds },
+        )
+    }
+
+    @Test
+    fun `a failed import keeps this device's widgets and reviews`() = runTest {
+        setUpSettings()
+        reviews.states = listOf(review("word", updated = 100))
+        val exported = backup.export()
+        reviews.states = listOf(review("word", updated = 1))
+        launcher.failWrites = true
+        val before = pages.state.value
+
+        assertEquals(BackupImportResult.WriteFailed, backup.import(exported))
+
+        assertEquals(before, pages.state.value)
+        assertTrue(released.isEmpty())
+        assertEquals(1L, reviews.states.single().updatedAtEpochSeconds)
+    }
+
+    private fun review(word: String, updated: Long) =
+        VocabCardState(word, VocabCardDirection.WORD_TO_DEFINITION, 2.5, 1.0, 0, 1, 0, false, updated)
 
     @Test
     fun `the Backup file leaves out the background picture`() = runTest {
@@ -139,7 +326,7 @@ class BackupManagerTest {
     @Test
     fun `importing leaves the Hosted widgets on this device's Pages as they are`() = runTest {
         setUpSettings()
-        val exported = backup.export()
+        val exported = asVersion1(backup.export())
         val hosted = pages.state.value.pages.first().items.single { it.widget is HostedWidget }
 
         backup.import(exported)
@@ -153,7 +340,7 @@ class BackupManagerTest {
     @Test
     fun `a Hosted widget stays on its page even when the Backup changed that page`() = runTest {
         setUpSettings()
-        val exported = backup.export()
+        val exported = asVersion1(backup.export())
         pages.state.value = pages.state.value.copy(
             pages = pages.state.value.pages.map { page ->
                 if (page.id == "home") page.copy(items = page.items.filter { it.widget is HostedWidget }) else page
@@ -170,7 +357,7 @@ class BackupManagerTest {
     @Test
     fun `a Hosted widget on a page the Backup does not have is dropped and freed`() = runTest {
         setUpSettings()
-        val exported = backup.export()
+        val exported = asVersion1(backup.export())
         val extra = PageItem("x", 0, 0, 2, 2, 0, HostedWidget(88, WidgetProvider("org.example.x", "org.example.x.Provider", 0L)))
         pages.state.value = pages.state.value.copy(
             pages = pages.state.value.pages + Page("gone", "Gone", listOf(extra)),
@@ -180,16 +367,6 @@ class BackupManagerTest {
 
         assertFalse(pages.state.value.pages.any { it.id == "gone" })
         assertEquals(listOf(88), released)
-    }
-
-    @Test
-    fun `an imported font name is dropped when there is no font file, so the system font is used`() = runTest {
-        setUpSettings()
-        val exported = backup.export()
-
-        backup.import(exported)
-
-        assertEquals(null, appearance.state.value.customFontName)
     }
 
     @Test
@@ -301,14 +478,92 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `a font already stored on this device keeps its name`() = runTest {
+    fun `fonts on this device are matched by name and keep their files`() = runTest {
         setUpSettings()
         val exported = backup.export()
-        fonts.file = File("font.ttf")
+        appearance.state.value = AppearanceSettings(
+            fonts = FontSettings(listOf(CustomFont("mine", "literata"), CustomFont("other", "Other"))),
+        )
+        fonts.files += "mine" to File("font.ttf")
+
+        val result = backup.import(exported)
+
+        assertEquals(listOf("Script"), (result as BackupImportResult.Restored).missingFonts)
+        val restored = appearance.state.value.fonts
+        assertEquals(FontRef.Added("mine"), restored.default)
+        assertEquals(listOf("literata", "Other", "Script"), restored.fonts.map { it.name })
+    }
+
+    @Test
+    fun `the fonts and sizes of Clock and App List follow their fonts to another device`() = runTest {
+        appearance.state.value = AppearanceSettings(
+            fonts = FontSettings(listOf(CustomFont("a", "Literata"), CustomFont("b", "Script"))),
+        )
+        val clock = LauncherWidget.Clock(
+            timeFont = FontRef.Added("a"), dateFont = FontRef.System, timeScale = 70, dateScale = 80,
+        )
+        val appList = LauncherWidget.AppList(font = FontRef.Added("b"), textSize = 30)
+        pages.state.value = PageLayout(
+            listOf(Page("home", "Home", listOf(PageItem("c", 0, 0, 4, 2, 0, clock), PageItem("l", 0, 2, 4, 4, 0, appList)))),
+        )
+        val exported = backup.export()
+        appearance.state.value = AppearanceSettings()
+        pages.state.value = PageLayout.firstLaunch()
 
         backup.import(exported)
 
-        assertEquals("Literata.ttf", appearance.state.value.customFontName)
+        val (literata, script) = appearance.state.value.fonts.fonts.map { FontRef.Added(it.id) }
+        assertEquals(
+            listOf(clock.copy(timeFont = literata), appList.copy(font = script)),
+            pages.state.value.pages.single().items.map { it.widget },
+        )
+    }
+
+    @Test
+    fun `a widget pointing at a deleted font is exported without it`() = runTest {
+        pages.state.value = PageLayout(
+            listOf(Page("home", "Home", listOf(PageItem("l", 0, 0, 4, 4, 0, LauncherWidget.AppList(font = FontRef.Added("gone")))))),
+        )
+        val exported = backup.export()
+
+        backup.import(exported)
+
+        assertEquals(LauncherWidget.AppList(), pages.state.value.pages.single().items.single().widget)
+    }
+
+    @Test
+    fun `the app drawer's font and size follow the font to another device`() = runTest {
+        appearance.state.value = AppearanceSettings(
+            fonts = FontSettings(listOf(CustomFont("a", "Literata"))),
+            drawerText = DrawerText(FontRef.Added("a"), textSize = 30),
+        )
+        val exported = backup.export()
+        appearance.state.value = AppearanceSettings()
+
+        backup.import(exported)
+
+        val restored = appearance.state.value
+        assertEquals(DrawerText(FontRef.Added(restored.fonts.fonts.single().id), 30), restored.drawerText)
+    }
+
+    @Test
+    fun `an old Backup naming one font restores it as the Default font`() = runTest {
+        val result = backup.import(withAppearance("""{"customFontName":"Literata.ttf"}"""))
+
+        assertEquals(BackupImportResult.Restored(missingFonts = listOf("Literata")), result)
+        val restored = appearance.state.value.fonts
+        assertEquals(listOf("Literata"), restored.fonts.map { it.name })
+        assertEquals(FontRef.Added(restored.fonts.single().id), restored.default)
+    }
+
+    @Test
+    fun `an old Backup naming no font leaves this device's fonts as they are`() = runTest {
+        val mine = FontSettings(listOf(CustomFont("mine", "Mine")), default = FontRef.Added("mine"))
+        appearance.state.value = AppearanceSettings(fonts = mine)
+
+        backup.import(withAppearance("""{"theme":"LIGHT"}"""))
+
+        assertEquals(mine, appearance.state.value.fonts)
     }
 
     private fun withAppearance(json: String) =
@@ -336,12 +591,12 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `a Backup stores the custom colour as hex and the Backup version stays 1`() = runTest {
+    fun `a Backup stores the custom colour as hex in version 2`() = runTest {
         appearance.state.value = AppearanceSettings(accentMode = AccentMode.CUSTOM, accentColor = 0x1A73E8)
 
         val exported = backup.export()
 
-        assertTrue(exported.contains("\"version\": 1"))
+        assertTrue(exported.contains("\"version\": 2"))
         assertTrue(exported.contains("\"accentMode\": \"CUSTOM\""))
         assertTrue(exported.contains("\"accentColor\": \"#1A73E8\""))
     }
@@ -407,25 +662,17 @@ class BackupManagerTest {
         assertTrue(released.isEmpty())
     }
 
-    @Test
-    fun `a stored font is reported as kept, not as one to choose again`() = runTest {
-        setUpSettings()
-        val exported = backup.export()
-        fonts.file = File("font.ttf")
-
-        assertEquals(BackupImportResult.Restored(fontToChooseAgain = null, fontKept = true), backup.import(exported))
-    }
-
     private class FakeAppearance : AppearanceSettingsRepository {
         val state = MutableStateFlow(AppearanceSettings())
         override val appearance = state
         override suspend fun setThemeMode(mode: ThemeMode) { state.value = state.value.copy(theme = mode) }
         override suspend fun setHomeBackgroundOpacity(percent: Int) { state.value = state.value.copy(homeBackgroundOpacity = AppearanceSettings.coerceOpacity(percent)) }
         override suspend fun setDrawerBackgroundOpacity(percent: Int) { state.value = state.value.copy(drawerBackgroundOpacity = AppearanceSettings.coerceOpacity(percent)) }
-        override suspend fun setCustomFontName(name: String?) { state.value = state.value.copy(customFontName = name) }
+        override suspend fun updateFonts(change: (FontSettings) -> FontSettings) { state.value = state.value.copy(fonts = change(state.value.fonts)) }
         override suspend fun setBackgroundImage(name: String?) { state.value = state.value.copy(backgroundImage = name) }
         override suspend fun setBoldText(enabled: Boolean) { state.value = state.value.copy(boldText = enabled) }
         override suspend fun setTextScale(scale: Float) { state.value = state.value.copy(textScale = AppearanceSettings.coerceTextScale(scale)) }
+        override suspend fun setDrawerText(text: DrawerText) { state.value = state.value.copy(drawerText = text) }
         override suspend fun setLabelAlignment(alignment: HorizontalAlignment) { state.value = state.value.copy(labelAlignment = alignment) }
         override suspend fun setReduceAnimations(enabled: Boolean) { state.value = state.value.copy(reduceAnimations = enabled) }
         override suspend fun setCardFill(dark: Boolean, color: Int?) {
@@ -475,9 +722,99 @@ class BackupManagerTest {
     }
 
     private class FakeFonts : CustomFontStore {
-        var file: File? = null
-        override suspend fun import(uri: String): String? = null
-        override suspend fun clear() { file = null }
-        override suspend fun storedFontFile(): File? = file
+        val files = mutableMapOf<String, File>()
+        override suspend fun import(uri: String, id: String): String? = null
+        override suspend fun delete(id: String) { files -= id }
+        override suspend fun file(id: String): File? = files[id]
+    }
+
+    private class FakeLauncher : LauncherSettingsRepository {
+        var failWrites = false
+        override val autoOpenKeyboard = MutableStateFlow(true)
+        override val drawerIcons = MutableStateFlow(IconPosition.OFF)
+        override val openSingleSearchMatch = MutableStateFlow(false)
+        override val drawerVerticalAlignment = MutableStateFlow(VerticalAlignment.TOP)
+        override val gridCellSizeDp = MutableStateFlow(48)
+        override val pageMarginDp = MutableStateFlow(8)
+        override val navBar = MutableStateFlow(NavBarSettings())
+        override val learnedHomeGestures = MutableStateFlow(emptySet<HomeGesture>())
+        override val showStatusBar = MutableStateFlow(false)
+        override val onboardingCompleted = MutableStateFlow(true)
+        override suspend fun setAutoOpenKeyboard(enabled: Boolean) { if (failWrites) error("disk"); autoOpenKeyboard.value = enabled }
+        override suspend fun setDrawerIcons(position: IconPosition) { drawerIcons.value = position }
+        override suspend fun setOpenSingleSearchMatch(enabled: Boolean) { openSingleSearchMatch.value = enabled }
+        override suspend fun setDrawerVerticalAlignment(alignment: VerticalAlignment) { drawerVerticalAlignment.value = alignment }
+        override suspend fun setGridCellSizeDp(cellSizeDp: Int) { gridCellSizeDp.value = cellSizeDp }
+        override suspend fun setPageMarginDp(marginDp: Int) { pageMarginDp.value = marginDp }
+        override suspend fun setNavBar(settings: NavBarSettings) { navBar.value = settings }
+        override suspend fun setHomeGestureLearned(gesture: HomeGesture) = Unit
+        override suspend fun setShowStatusBar(show: Boolean) { showStatusBar.value = show }
+        override suspend fun setOnboardingCompleted() = Unit
+
+        fun copyFrom(other: FakeLauncher) {
+            autoOpenKeyboard.value = other.autoOpenKeyboard.value
+            drawerIcons.value = other.drawerIcons.value
+            openSingleSearchMatch.value = other.openSingleSearchMatch.value
+            drawerVerticalAlignment.value = other.drawerVerticalAlignment.value
+            gridCellSizeDp.value = other.gridCellSizeDp.value
+            pageMarginDp.value = other.pageMarginDp.value
+            navBar.value = other.navBar.value
+            showStatusBar.value = other.showStatusBar.value
+        }
+    }
+
+    private class FakeApps : AppOverridesRepository, AppOverridesRestore {
+        val state = MutableStateFlow(AppOverrides())
+        override val overrides = state
+        override suspend fun setHidden(app: AppId, hidden: Boolean) = Unit
+        override suspend fun setLabel(app: AppId, label: String?) = Unit
+        override suspend fun replaceAll(overrides: AppOverrides) { state.value = overrides }
+    }
+
+    private class FakeProfiles : UserProfilesRepository {
+        val list = MutableStateFlow(listOf(UserProfile(0, ProfileType.PERSONAL, false)))
+        override fun profiles() = list
+        override fun setPaused(profile: UserProfile, paused: Boolean) = Unit
+    }
+
+    private class FakeFilter : VocabFilterRepository {
+        var selection: VocabFilterSelection? = null
+        override suspend fun getSelection() = selection
+        override suspend fun setSelection(selection: VocabFilterSelection) { this.selection = selection }
+    }
+
+    private class FakeDictionaries : DisabledDictionaries {
+        var folders = emptySet<String>()
+        override suspend fun disabled() = folders
+        override suspend fun setDisabled(folders: Set<String>) { this.folders = folders }
+    }
+
+    private class FakeReviews : VocabReviewBackup {
+        var states = emptyList<VocabCardState>()
+        override suspend fun allStates() = states
+        override suspend fun save(states: List<VocabCardState>) {
+            val words = states.map { it.word to it.direction }.toSet()
+            this.states = this.states.filterNot { (it.word to it.direction) in words } + states
+        }
+    }
+
+    private class FakeHost : WidgetHost by WidgetHost.None {
+        override fun installedProviders() = listOf(
+            WidgetProviderInfo(WidgetProvider("org.example.w", "org.example.w.Provider", 0L), "Widget", "Example", 40, 40),
+        )
+    }
+
+    private class FakeWidgetSettings : WidgetSettingsStore {
+        val values = mutableMapOf<Int, Map<String, Any>>()
+        override suspend fun read(widget: HostedWidget) = values[widget.appWidgetId].orEmpty()
+        override suspend fun write(widget: HostedWidget, settings: Map<String, Any>) = Unit
+    }
+}
+
+private class FakeLanguage : AppLanguageRepository {
+    val state = MutableStateFlow(AppLanguage.SYSTEM)
+    override val language = state
+    override suspend fun set(language: AppLanguage) {
+        state.value = language
     }
 }

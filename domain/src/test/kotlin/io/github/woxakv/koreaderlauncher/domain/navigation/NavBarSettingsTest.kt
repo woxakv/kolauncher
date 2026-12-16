@@ -1,6 +1,7 @@
 package io.github.woxakv.koreaderlauncher.domain.navigation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NavBarSettingsTest {
@@ -8,8 +9,8 @@ class NavBarSettingsTest {
     @Test
     fun `the default order is Home, Library, Stats, Vocabulary, Settings`() {
         assertEquals(
-            listOf("Home", "Library", "Stats", "Vocabulary", "Settings"),
-            NavBarSettings().order.map { NavBarSettings().label(it) },
+            listOf(NavTab.HOME, NavTab.LIBRARY, NavTab.STATS, NavTab.VOCABULARY, NavTab.SETTINGS),
+            NavBarSettings().order,
         )
     }
 
@@ -22,10 +23,10 @@ class NavBarSettingsTest {
     }
 
     @Test
-    fun `a name replaces the label and a blank one restores the default`() {
+    fun `a typed name replaces the tab name and a blank one restores it`() {
         val named = NavBarSettings().renamed(NavTab.STATS, "  Numbers ")
-        assertEquals("Numbers", named.label(NavTab.STATS))
-        assertEquals("Stats", named.renamed(NavTab.STATS, "  ").label(NavTab.STATS))
+        assertEquals("Numbers", named.customName(NavTab.STATS))
+        assertNull(named.renamed(NavTab.STATS, "  ").customName(NavTab.STATS))
     }
 
     @Test

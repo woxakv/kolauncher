@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -168,6 +170,7 @@ private fun GridItemBox(
     onResize: (spanX: Int, spanY: Int) -> Unit,
     content: @Composable (item: PageItem, heightPx: Int) -> Unit,
 ) {
+    val resizeDescription = stringResource(R.string.resize)
     val density = LocalDensity.current
     val current by rememberUpdatedState(item)
     val move by rememberUpdatedState(onMove)
@@ -230,7 +233,7 @@ private fun GridItemBox(
                     .align(Alignment.BottomEnd)
                     .size(RESIZE_HANDLE_SIZE)
                     .background(outline)
-                    .semantics { contentDescription = "Resize" }
+                    .semantics { contentDescription = resizeDescription }
                     .pointerInput(item.id, cellPx, columns, rows) {
                         detectDragGestures(
                             onDragEnd = {

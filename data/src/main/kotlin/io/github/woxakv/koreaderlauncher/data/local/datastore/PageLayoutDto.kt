@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.data.local.datastore
 
+import io.github.woxakv.koreaderlauncher.data.repository.decodeFontRef
+import io.github.woxakv.koreaderlauncher.data.repository.encodeFontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
 import io.github.woxakv.koreaderlauncher.domain.page.AppSlot
@@ -74,6 +77,11 @@ internal data class ClockDto(
     val alignment: String = HorizontalAlignment.START.name,
     val app: AppIdDto? = null,
     val showDate: Boolean = false,
+    /** A font id, empty for the system font; absent follows the global look. */
+    val timeFont: String? = null,
+    val dateFont: String? = null,
+    val timeScale: Int = LauncherWidget.Clock.MAX_SCALE,
+    val dateScale: Int = LauncherWidget.Clock.MAX_SCALE,
 ) : WidgetDto
 
 @Serializable
@@ -83,6 +91,8 @@ internal data class AppListDto(
     val direction: String = ListDirection.VERTICAL.name,
     val alignment: String = HorizontalAlignment.START.name,
     val icons: String = IconPosition.OFF.name,
+    val font: String? = null,
+    val textSize: Int? = null,
 ) : WidgetDto
 
 @Serializable
@@ -170,6 +180,10 @@ private fun WidgetDto.toDomain(): PageWidget = when (this) {
         alignment = enumOrDefault(alignment, HorizontalAlignment.START),
         app = app?.let { AppId(it.packageName, it.activityName, it.userSerial) },
         showDate = showDate,
+        timeFont = timeFont?.let(::decodeFontRef),
+        dateFont = dateFont?.let(::decodeFontRef),
+        timeScale = LauncherWidget.Clock.coerceScale(timeScale),
+        dateScale = LauncherWidget.Clock.coerceScale(dateScale),
     )
     is HostedWidgetDto -> toDomain()
     is AppListDto -> LauncherWidget.AppList(
@@ -177,6 +191,8 @@ private fun WidgetDto.toDomain(): PageWidget = when (this) {
         direction = enumOrDefault(direction, ListDirection.VERTICAL),
         alignment = enumOrDefault(alignment, HorizontalAlignment.START),
         icons = enumOrDefault(icons, IconPosition.OFF),
+        font = font?.let(::decodeFontRef),
+        textSize = textSize?.coerceIn(WidgetTextOverrides.MIN_SP, WidgetTextOverrides.MAX_SP),
     ).resizeAppSlots(slots.size)
     is DateScreenTimeDto -> LauncherWidget.Clock(
         alignment = enumOrDefault(alignment, HorizontalAlignment.START),
@@ -190,6 +206,10 @@ private fun PageWidget.toDto(): WidgetDto = when (this) {
         alignment = alignment.name,
         app = app?.let { AppIdDto(it.packageName, it.activityName, it.userSerial) },
         showDate = showDate,
+        timeFont = timeFont?.let(::encodeFontRef),
+        dateFont = dateFont?.let(::encodeFontRef),
+        timeScale = timeScale,
+        dateScale = dateScale,
     )
     is HostedWidget -> toDto()
     is LauncherWidget.AppList -> AppListDto(
@@ -197,6 +217,8 @@ private fun PageWidget.toDto(): WidgetDto = when (this) {
         direction = direction.name,
         alignment = alignment.name,
         icons = icons.name,
+        font = font?.let(::encodeFontRef),
+        textSize = textSize,
     )
 }
 

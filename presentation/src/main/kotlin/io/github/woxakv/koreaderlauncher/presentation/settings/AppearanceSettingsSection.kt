@@ -1,5 +1,13 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.language.label
+import io.github.woxakv.koreaderlauncher.presentation.language.summary
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
+import io.github.woxakv.koreaderlauncher.presentation.library.AdvancedAppearanceCard
+import io.github.woxakv.koreaderlauncher.presentation.library.WidgetFontRow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -26,7 +34,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
+import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoDialog
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoTextField
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
@@ -38,26 +50,14 @@ import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import kotlin.math.roundToInt
 
 /**
- * Font MIME types are registered inconsistently across file managers, so octet-stream is
- * accepted too; the store checks the extension and that the file parses.
+ * The Appearance settings: presets, theme, text and background, then colours, design tokens, fonts,
+ * Reading widget text size and animations under Advanced settings, closed until asked for.
  */
-private val FONT_MIME_TYPES = arrayOf(
-    "font/ttf",
-    "font/otf",
-    "application/x-font-ttf",
-    "application/x-font-opentype",
-    "application/octet-stream",
-)
-
-/** The Appearance settings: the E-ink preset, theme, accent, transparency, font, bold, text size, animations. */
 @Composable
 fun AppearanceSettingsSection(
     appearance: AppearanceSettings,
-    fontRejected: Boolean,
     onThemeSelected: (ThemeMode) -> Unit,
     onHomeBackgroundOpacityStep: (steps: Int) -> Unit,
-    onFontPicked: (uri: String) -> Unit,
-    onResetFont: () -> Unit,
     onBoldTextChange: (Boolean) -> Unit,
     onTextScaleStep: (steps: Int) -> Unit,
     onReduceAnimationsChange: (Boolean) -> Unit,
@@ -78,6 +78,7 @@ fun AppearanceSettingsSection(
     onBackgroundImagePicked: (uri: String) -> Unit = {},
     onRemoveBackgroundImage: () -> Unit = {},
     accentSection: @Composable () -> Unit = {},
+    fontsSection: @Composable () -> Unit = {},
     canUndoPreset: Boolean = false,
     onApplyPreset: (AppearancePreset) -> Unit = {},
     onUndoPreset: () -> Unit = {},
@@ -88,11 +89,9 @@ fun AppearanceSettingsSection(
     shadowActions: ShadowStyleActions = ShadowStyleActions(),
 ) {
     var savingLook by remember { mutableStateOf(false) }
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onBackgroundImagePicked(uri.toString())
-    }
-    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onFontPicked(uri.toString())
     }
 
     if (savingLook) {
@@ -103,17 +102,21 @@ fun AppearanceSettingsSection(
     }
 
     SettingsSections(modifier) {
-        SettingsScreenTitle("Appearance")
+        SettingsScreenTitle(stringResource(R.string.appearance_title))
 
-        KoSection("Presets") {
+        KoSection(stringResource(R.string.presets)) {
             val current = AppearancePreset.matching(appearance)
             AppearancePreset.entries.forEachIndexed { index, preset ->
                 if (index > 0) KoDivider()
                 KoRow(
                     title = preset.label,
-                    supporting = preset.summary + if (preset == current) " (current)" else "",
+                    supporting = if (preset == current) {
+                        stringResource(R.string.preset_current, preset.summary)
+                    } else {
+                        preset.summary
+                    },
                     trailing = {
-                        if (preset != current) KoButton(onClick = { onApplyPreset(preset) }, label = "Apply")
+                        if (preset != current) KoButton(onClick = { onApplyPreset(preset) }, label = stringResource(R.string.apply))
                     },
                 )
             }
@@ -121,148 +124,142 @@ fun AppearanceSettingsSection(
                 KoDivider()
                 KoRow(
                     title = saved.name,
-                    supporting = if (saved == appearance.matchingSaved()) "Saved (current)" else "Saved",
+                    supporting = stringResource(
+                        if (saved == appearance.matchingSaved()) R.string.preset_saved_current else R.string.preset_saved,
+                    ),
                     trailing = {
                         Row {
                             if (saved != appearance.matchingSaved()) {
-                                KoButton(onClick = { onApplySavedPreset(saved) }, label = "Apply")
+                                KoButton(onClick = { onApplySavedPreset(saved) }, label = stringResource(R.string.apply))
                                 Spacer(Modifier.width(KoSpacing.S))
                             }
-                            KoButton(onClick = { onDeleteSavedPreset(saved.id) }, label = "Delete", variant = KoButtonVariant.Text)
+                            KoButton(onClick = { onDeleteSavedPreset(saved.id) }, label = stringResource(R.string.delete), variant = KoButtonVariant.Text)
                         }
                     },
                 )
             }
             KoDivider()
             KoRow(
-                title = "Save current look",
-                supporting = "Keep the Paper, Ink, Card fill, corners, borders, shadow and Accent you have now under a name.",
-                trailing = { KoButton(onClick = { savingLook = true }, label = "Save") },
+                title = stringResource(R.string.save_current_look),
+                supporting = stringResource(R.string.save_current_look_note),
+                trailing = { KoButton(onClick = { savingLook = true }, label = stringResource(R.string.save)) },
             )
             KoDivider()
             KoRow(
-                title = current?.label ?: appearance.matchingSaved()?.name ?: "Custom",
-                supporting = "Presets set Paper, Ink, Card fill, corners, borders and Accent. Each stays editable below.",
+                title = current?.label ?: appearance.matchingSaved()?.name ?: stringResource(R.string.custom_look),
+                supporting = stringResource(R.string.presets_note),
                 trailing = {
-                    if (canUndoPreset) KoButton(onClick = onUndoPreset, label = "Undo", variant = KoButtonVariant.Text)
+                    if (canUndoPreset) KoButton(onClick = onUndoPreset, label = stringResource(R.string.undo), variant = KoButtonVariant.Text)
                 },
             )
         }
 
-        KoSection("E-ink Preset") {
+        KoSection(stringResource(R.string.eink_preset_section)) {
             KoRow(
-                title = "E-ink preset",
-                supporting = "Reduced animations, a solid background, the Light theme and bold text. " +
-                    "Each stays editable below.",
-                trailing = { KoButton(onClick = onApplyEinkPreset, label = "Apply") },
+                title = stringResource(R.string.eink_preset),
+                supporting = stringResource(R.string.eink_preset_note),
+                trailing = { KoButton(onClick = onApplyEinkPreset, label = stringResource(R.string.apply)) },
             )
         }
 
-        KoSection("Theme") {
+        KoSection(stringResource(R.string.theme)) {
             ChoiceRows(
                 options = ThemeMode.entries,
                 selected = appearance.theme,
                 label = {
                     when (it) {
-                        ThemeMode.LIGHT -> "Light"
-                        ThemeMode.DARK -> "Dark"
-                        ThemeMode.FOLLOW_SYSTEM -> "Follow system"
+                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                        ThemeMode.FOLLOW_SYSTEM -> stringResource(R.string.theme_system)
                     }
                 },
                 onSelect = onThemeSelected,
             )
         }
 
-        PaperInkSection(appearance, onPaperChange, onInkChange, onFixContrast, onCardFillChange, onFixCardContrast)
-
-        accentSection()
-
-        DesignTokensSection(appearance, onCornerRadiusStep, onBorderWidthStep, onShadowStep, onTextSizeStep, onResetDesignTokens, shadowActions = shadowActions)
-
-        KoSection("Background") {
-            KoRow(
-                title = "Background image",
-                supporting = if (appearance.backgroundImage != null) "Set" else "None",
-                trailing = {
-                    Row {
-                        KoButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, label = "Choose")
-                        if (appearance.backgroundImage != null) {
-                            Spacer(Modifier.width(KoSpacing.S))
-                            KoButton(onClick = onRemoveBackgroundImage, label = "Remove", variant = KoButtonVariant.Text)
-                        }
-                    }
-                },
-            )
-            if (imageRejected) {
-                KoDivider()
-                KoRow(title = "That file isn't a picture that can be read.")
-            }
+        KoSection(stringResource(R.string.text)) {
+            KoSwitchRow(title = stringResource(R.string.bold_text), checked = appearance.boldText, onCheckedChange = onBoldTextChange)
             KoDivider()
             StepperRow(
-                title = "Home background",
-                value = "${appearance.homeBackgroundOpacity}%",
-                description = opacityDescription(appearance.homeBackgroundOpacity),
-                canDecrease = appearance.homeBackgroundOpacity > AppearanceSettings.MIN_OPACITY,
-                canIncrease = appearance.homeBackgroundOpacity < AppearanceSettings.MAX_OPACITY,
-                onStep = onHomeBackgroundOpacityStep,
-            )
-        }
-        SettingsNote("Settings, Stats and Vocabulary always have a solid background.")
-
-        KoSection("Font and Text") {
-            KoRow(
-                title = "Font",
-                supporting = appearance.customFontName ?: "System font",
-                trailing = {
-                    Row {
-                        KoButton(onClick = { fontPicker.launch(FONT_MIME_TYPES) }, label = "Choose")
-                        if (appearance.customFontName != null) {
-                            Spacer(Modifier.width(KoSpacing.S))
-                            KoButton(onClick = onResetFont, label = "Reset", variant = KoButtonVariant.Text)
-                        }
-                    }
-                },
-            )
-            if (fontRejected) {
-                KoDivider()
-                KoRow(title = "That file isn't a .ttf or .otf font that can be read.")
-            }
-            KoDivider()
-            KoSwitchRow(title = "Bold text", checked = appearance.boldText, onCheckedChange = onBoldTextChange)
-            KoDivider()
-            StepperRow(
-                title = "Text size",
-                value = "${(appearance.textScale * 100).roundToInt()}%",
+                title = stringResource(R.string.text_size),
+                value = stringResource(R.string.percent, (appearance.textScale * 100).roundToInt()),
                 description = null,
                 canDecrease = appearance.textScale > AppearanceSettings.MIN_TEXT_SCALE,
                 canIncrease = appearance.textScale < AppearanceSettings.MAX_TEXT_SCALE,
                 onStep = onTextScaleStep,
             )
         }
-        SettingsNote("Reading widgets keep the system font.")
 
-        KoSection("Reading Widget Text Size") {
-            ChoiceRows(
-                options = ReadingTextSize.entries,
-                selected = appearance.readingTextSize,
-                label = { it.label },
-                onSelect = onReadingTextSizeSelected,
+        KoSection(stringResource(R.string.background)) {
+            KoRow(
+                title = stringResource(R.string.background_image),
+                supporting = stringResource(if (appearance.backgroundImage != null) R.string.image_set else R.string.image_none),
+                trailing = {
+                    Row {
+                        KoButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, label = stringResource(R.string.choose))
+                        if (appearance.backgroundImage != null) {
+                            Spacer(Modifier.width(KoSpacing.S))
+                            KoButton(onClick = onRemoveBackgroundImage, label = stringResource(R.string.remove), variant = KoButtonVariant.Text)
+                        }
+                    }
+                },
+            )
+            if (imageRejected) {
+                KoDivider()
+                KoRow(title = stringResource(R.string.not_a_picture))
+            }
+            KoDivider()
+            StepperRow(
+                title = stringResource(R.string.home_background),
+                value = stringResource(R.string.percent, appearance.homeBackgroundOpacity),
+                description = opacityDescription(appearance.homeBackgroundOpacity),
+                canDecrease = appearance.homeBackgroundOpacity > AppearanceSettings.MIN_OPACITY,
+                canIncrease = appearance.homeBackgroundOpacity < AppearanceSettings.MAX_OPACITY,
+                onStep = onHomeBackgroundOpacityStep,
             )
         }
-        SettingsNote("Sizes the text of the Reading widgets, for larger screens. Medium is the default.")
+        SettingsNote(stringResource(R.string.solid_note))
 
-        KoSection("Animations") {
-            KoSwitchRow(
-                title = "Reduce animations",
-                checked = appearance.reduceAnimations,
-                onCheckedChange = onReduceAnimationsChange,
+        KoSection(stringResource(R.string.advanced_settings)) {
+            KoRow(
+                title = stringResource(R.string.more_appearance),
+                supporting = stringResource(R.string.more_appearance_note),
+                onClick = { advancedOpen = !advancedOpen },
+                trailing = { Text(if (advancedOpen) "▾" else "▸", style = MaterialTheme.typography.styleFor(KoTextRole.Body)) },
             )
-            KoDivider()
-            KoSwitchRow(
-                title = "Slide between pages",
-                checked = appearance.slideBetweenPages,
-                onCheckedChange = onSlideBetweenPagesChange,
-            )
+        }
+        if (advancedOpen) {
+            PaperInkSection(appearance, onPaperChange, onInkChange, onFixContrast, onCardFillChange, onFixCardContrast)
+
+            accentSection()
+
+            DesignTokensSection(appearance, onCornerRadiusStep, onBorderWidthStep, onShadowStep, onTextSizeStep, onResetDesignTokens, shadowActions = shadowActions)
+
+            fontsSection()
+
+            KoSection(stringResource(R.string.widget_text_size)) {
+                ChoiceRows(
+                    options = ReadingTextSize.entries,
+                    selected = appearance.readingTextSize,
+                    label = { it.label },
+                    onSelect = onReadingTextSizeSelected,
+                )
+            }
+            SettingsNote(stringResource(R.string.widget_text_size_note))
+
+            KoSection(stringResource(R.string.animations)) {
+                KoSwitchRow(
+                    title = stringResource(R.string.reduce_animations),
+                    checked = appearance.reduceAnimations,
+                    onCheckedChange = onReduceAnimationsChange,
+                )
+                KoDivider()
+                KoSwitchRow(
+                    title = stringResource(R.string.slide_between_pages),
+                    checked = appearance.slideBetweenPages,
+                    onCheckedChange = onSlideBetweenPagesChange,
+                )
+            }
         }
     }
 }
@@ -286,10 +283,11 @@ internal fun StepperRow(
     )
 }
 
+@Composable
 internal fun opacityDescription(percent: Int): String = when (percent) {
-    AppearanceSettings.MAX_OPACITY -> "Solid: the wallpaper or image is hidden."
-    AppearanceSettings.MIN_OPACITY -> "See-through: the wallpaper or image shows fully."
-    else -> "$percent% solid."
+    AppearanceSettings.MAX_OPACITY -> stringResource(R.string.opacity_solid)
+    AppearanceSettings.MIN_OPACITY -> stringResource(R.string.opacity_clear)
+    else -> stringResource(R.string.opacity_partial, percent)
 }
 
 /** [AppearanceSettingsSection] wired to its ViewModel, for Settings' appearance slot. */
@@ -297,17 +295,13 @@ internal fun opacityDescription(percent: Int): String = when (percent) {
 fun AppearanceSettingsRoute(modifier: Modifier = Modifier) {
     val viewModel: AppearanceSettingsViewModel = hiltViewModel()
     val appearance by viewModel.appearance.collectAsState()
-    val fontRejected by viewModel.fontRejected.collectAsState()
     val imageRejected by viewModel.imageRejected.collectAsState()
     val undoLook by viewModel.undoLook.collectAsState()
 
     AppearanceSettingsSection(
         appearance = appearance,
-        fontRejected = fontRejected,
         onThemeSelected = viewModel::onThemeSelected,
         onHomeBackgroundOpacityStep = viewModel::onHomeBackgroundOpacityStep,
-        onFontPicked = viewModel::onFontPicked,
-        onResetFont = viewModel::onResetFont,
         onBoldTextChange = viewModel::onBoldTextChange,
         onTextScaleStep = viewModel::onTextScaleStep,
         onReduceAnimationsChange = viewModel::onReduceAnimationsChange,
@@ -328,6 +322,7 @@ fun AppearanceSettingsRoute(modifier: Modifier = Modifier) {
         onBackgroundImagePicked = viewModel::onBackgroundImagePicked,
         onRemoveBackgroundImage = viewModel::onRemoveBackgroundImage,
         accentSection = { AccentSettingsRoute() },
+        fontsSection = { FontsSection() },
         canUndoPreset = undoLook != null,
         onApplyPreset = viewModel::onApplyPreset,
         onUndoPreset = viewModel::onUndoPreset,
@@ -360,10 +355,10 @@ fun AppDrawerAppearanceRoute(
     val appearance by viewModel.appearance.collectAsState()
 
     SettingsSections(modifier) {
-        KoSection("Background") {
+        KoSection(stringResource(R.string.background)) {
             StepperRow(
-                title = "App drawer background",
-                value = "${appearance.drawerBackgroundOpacity}%",
+                title = stringResource(R.string.app_drawer_background),
+                value = stringResource(R.string.percent, appearance.drawerBackgroundOpacity),
                 description = opacityDescription(appearance.drawerBackgroundOpacity),
                 canDecrease = appearance.drawerBackgroundOpacity > AppearanceSettings.MIN_OPACITY,
                 canIncrease = appearance.drawerBackgroundOpacity < AppearanceSettings.MAX_OPACITY,
@@ -371,35 +366,59 @@ fun AppDrawerAppearanceRoute(
             )
         }
         Column {
-            KoSection("App Horizontal Alignment") {
+            KoSection(stringResource(R.string.horizontal_alignment)) {
                 ChoiceRows(
                     options = HorizontalAlignment.entries,
                     selected = appearance.labelAlignment,
                     label = {
                         when (it) {
-                            HorizontalAlignment.START -> "Left"
-                            HorizontalAlignment.CENTER -> "Centre"
-                            HorizontalAlignment.END -> "Right"
+                            HorizontalAlignment.START -> stringResource(R.string.align_left)
+                            HorizontalAlignment.CENTER -> stringResource(R.string.align_centre)
+                            HorizontalAlignment.END -> stringResource(R.string.align_right)
                         }
                     },
                     onSelect = viewModel::onLabelAlignmentSelected,
                 )
             }
-            SettingsNote("Also used by the app pickers in Settings and on Pages.")
+            SettingsNote(stringResource(R.string.alignment_note))
         }
-        KoSection("App Vertical Alignment") {
+        KoSection(stringResource(R.string.vertical_alignment)) {
             ChoiceRows(
                 options = VerticalAlignment.entries,
                 selected = verticalAlignment,
                 label = {
                     when (it) {
-                        VerticalAlignment.TOP -> "Top"
-                        VerticalAlignment.MIDDLE -> "Middle"
-                        VerticalAlignment.BOTTOM -> "Bottom"
+                        VerticalAlignment.TOP -> stringResource(R.string.align_top)
+                        VerticalAlignment.MIDDLE -> stringResource(R.string.align_middle)
+                        VerticalAlignment.BOTTOM -> stringResource(R.string.align_bottom)
                     }
                 },
                 onSelect = onVerticalAlignmentSelected,
             )
+        }
+        DrawerAdvancedAppearance(appearance.drawerText, appearance.textSizes.sectionHeader, viewModel::onDrawerTextChanged)
+    }
+}
+
+/** The app drawer's font and text size for the app names; [usualSize] is what an unset size draws at. */
+@Composable
+private fun DrawerAdvancedAppearance(text: DrawerText, usualSize: Int, onChange: (DrawerText) -> Unit) {
+    val size = text.textSize ?: usualSize
+    AdvancedAppearanceCard(scope = stringResource(R.string.for_app_drawer)) {
+        KoDivider()
+        WidgetFontRow(stringResource(R.string.app_name_font), text.font) { onChange(text.copy(font = it)) }
+        KoDivider()
+        StepperRow(
+            title = stringResource(R.string.app_name_size),
+            value = stringResource(R.string.size_sp, size),
+            description = if (text.textSize == null) stringResource(R.string.follows_section_header) else null,
+            canDecrease = size > WidgetTextOverrides.MIN_SP,
+            canIncrease = size < WidgetTextOverrides.MAX_SP,
+            onStep = { onChange(text.copy(textSize = (size + it).coerceIn(WidgetTextOverrides.MIN_SP, WidgetTextOverrides.MAX_SP))) },
+        )
+        if (text != DrawerText()) {
+            KoDivider()
+            KoRow(title = stringResource(R.string.follow_global_again), onClick = { onChange(DrawerText()) })
         }
     }
 }
@@ -409,11 +428,11 @@ private fun SaveLookDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Save current look") },
-        text = { KoTextField(value = name, onValueChange = { name = it.take(24) }, placeholder = "Name") },
+        title = { Text(stringResource(R.string.save_current_look)) },
+        text = { KoTextField(value = name, onValueChange = { name = it.take(24) }, placeholder = stringResource(R.string.look_name)) },
         confirmButton = {
-            KoButton(onClick = { onSave(name) }, label = "Save", variant = KoButtonVariant.Primary, enabled = name.isNotBlank())
+            KoButton(onClick = { onSave(name) }, label = stringResource(R.string.save), variant = KoButtonVariant.Primary, enabled = name.isNotBlank())
         },
-        dismissButton = { KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text) },
+        dismissButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text) },
     )
 }

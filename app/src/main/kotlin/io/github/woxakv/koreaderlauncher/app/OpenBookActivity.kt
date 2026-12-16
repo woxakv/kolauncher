@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.app
 
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
+import io.github.woxakv.koreaderlauncher.R
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -29,6 +31,8 @@ import java.io.FileNotFoundException
  */
 class OpenBookActivity : Activity() {
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val path = intent.getStringExtra(EXTRA_PATH)
@@ -45,14 +49,14 @@ class OpenBookActivity : Activity() {
     /** Library widgets are KOReader only, so there is no other app to fall back to. */
     private fun openLibraryBook(path: String?, contentUri: String?) {
         when {
-            path == null || contentUri == null -> say("Can't open this book")
+            path == null || contentUri == null -> say(getString(R.string.cant_open_book))
             isGone(Uri.parse(contentUri)) -> {
-                say("This book is no longer in your Books folder")
+                say(getString(R.string.book_no_longer_there))
                 // So that its cover drops out.
                 WidgetUpdateScheduler(applicationContext).requestLibraryRecheck()
             }
-            koreaderPackage() == null -> say("KOReader is not installed")
-            !openFile(path) -> say("KOReader couldn't open this book")
+            koreaderPackage() == null -> say(getString(R.string.koreader_not_installed))
+            !openFile(path) -> say(getString(R.string.koreader_couldnt_open))
         }
     }
 

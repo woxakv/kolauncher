@@ -1,12 +1,12 @@
 package io.github.woxakv.koreaderlauncher.domain.navigation
 
 /** The screens the bottom navigation bar switches between. [HOME] is the Page. */
-enum class NavTab(val defaultLabel: String, val hideable: Boolean = false) {
-    HOME("Home"),
-    LIBRARY("Library", hideable = true),
-    STATS("Stats", hideable = true),
-    VOCABULARY("Vocabulary", hideable = true),
-    SETTINGS("Settings"),
+enum class NavTab(val hideable: Boolean = false) {
+    HOME,
+    LIBRARY(hideable = true),
+    STATS(hideable = true),
+    VOCABULARY(hideable = true),
+    SETTINGS,
 }
 
 /**
@@ -17,7 +17,7 @@ enum class NavTab(val defaultLabel: String, val hideable: Boolean = false) {
 data class NavBarSettings(
     val showOnHome: Boolean = false,
     val order: List<NavTab> = NavTab.entries,
-    /** Names the user typed; a tab without one uses [NavTab.defaultLabel]. */
+    /** Names the user typed; a tab without one has its own name. */
     val names: Map<NavTab, String> = emptyMap(),
     /** Tabs left out of the bar; their screens stay reachable by gesture. Only [NavTab.hideable] ones count. */
     val hidden: Set<NavTab> = emptySet(),
@@ -27,7 +27,7 @@ data class NavBarSettings(
     fun withShown(tab: NavTab, shown: Boolean): NavBarSettings =
         if (!tab.hideable) this else copy(hidden = if (shown) hidden - tab else hidden + tab)
 
-    fun label(tab: NavTab): String = names[tab]?.takeIf { it.isNotBlank() } ?: tab.defaultLabel
+    fun customName(tab: NavTab): String? = names[tab]?.takeIf { it.isNotBlank() }
 
     /** [tab] moved [by] places (negative is earlier), staying within the bar. */
     fun moved(tab: NavTab, by: Int): NavBarSettings {

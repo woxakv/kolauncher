@@ -53,7 +53,7 @@ Reading widgets have a transparent background; Show as Card gives one with the c
 
 ## Reading text size
 
-Settings > Appearance > Reading Widget Text Size (Small, Medium, Large, Extra large) scales the text of
+Settings > Appearance > Advanced settings > Reading Widget Text Size (Small, Medium, Large, Extra large) scales the text of
 every Reading widget. Medium is the design sizes. Widgets read it with the theme, so a change redraws
 the live ones. It is separate from the launcher's Text size and is included in a Backup.
 
@@ -104,3 +104,14 @@ beside a Next in series cover, each times Reading text size and the system font 
 
 Currently Reading and Next in series have **Show cover** in their configure screens; off draws only
 the text, across the whole widget.
+
+## Advanced Appearance
+
+Every Reading widget's settings screen ends with a closed **Advanced Appearance** section: a font and a
+size for each Type role the widget shows (`ReadingWidgetKind`). Unset values follow the global fonts and
+the widget's built-in sizes; a size set there is still scaled by the Reading text size.
+
+The **Clock** and **App List** Launcher widgets have the same section in their options. The Clock takes a
+font and a size percentage (50 to 100% of what fits the widget) for the time and for the date; the App
+List takes a font and a size in sp for the app names. These are saved with the Page, so a Backup keeps
+them, naming fonts rather than holding their files.

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,69 +56,69 @@ fun GestureSettingsSection(
     }
 
     SettingsSections(modifier) {
-        SettingsScreenTitle("Gestures")
-        KoSection("Swipes") {
+        SettingsScreenTitle(stringResource(R.string.gestures))
+        KoSection(stringResource(R.string.swipes)) {
             SwipeTargetRow(
-                title = "Swipe left on the last Page",
+                title = stringResource(R.string.swipe_left_last),
                 label = state.swipeLeftLabel,
                 onChoose = { picking = SwipeSide.LEFT },
                 onTurnOff = { viewModel.onSwipeTargetChosen(SwipeSide.LEFT, null) },
             )
             KoDivider()
             SwipeTargetRow(
-                title = "Swipe right on the first Page",
+                title = stringResource(R.string.swipe_right_first),
                 label = state.swipeRightLabel,
                 onChoose = { picking = SwipeSide.RIGHT },
                 onTurnOff = { viewModel.onSwipeTargetChosen(SwipeSide.RIGHT, null) },
             )
         }
 
-        KoSection("Swipe Down") {
+        KoSection(stringResource(R.string.swipe_down)) {
             ChoiceRows(
                 options = SwipeDownAction.entries,
                 selected = state.swipeDown,
-                label = { it.label },
+                label = { stringResource(it.labelRes) },
                 onSelect = viewModel::onSwipeDownChange,
             )
         }
 
-        KoSection("Volume keys") {
+        KoSection(stringResource(R.string.volume_keys)) {
             KoSwitchRow(
-                title = "Turn pages with the volume keys",
-                supporting = "Volume down goes forward, volume up goes back. While KoLauncher is in front the keys no longer change the volume.",
+                title = stringResource(R.string.volume_turn_pages),
+                supporting = stringResource(R.string.volume_turn_pages_note),
                 checked = state.volumeKeys,
                 onCheckedChange = viewModel::onVolumeKeysChange,
             )
             if (state.volumeKeys) {
                 KoDivider()
                 KoSwitchRow(
-                    title = "Reverse the volume keys",
-                    supporting = "Volume up goes forward instead.",
+                    title = stringResource(R.string.volume_reverse),
+                    supporting = stringResource(R.string.volume_reverse_note),
                     checked = state.volumeKeysReversed,
                     onCheckedChange = viewModel::onVolumeKeysReversedChange,
                 )
             }
         }
 
-        KoSection("Screen") {
+        KoSection(stringResource(R.string.screen)) {
             KoSwitchRow(
-                title = "Double-tap to lock the screen",
+                title = stringResource(R.string.double_tap_lock),
                 checked = state.doubleTapToLock,
                 onCheckedChange = viewModel::onDoubleTapToLockChange,
             )
             if (state.doubleTapToLock && !state.lockPermissionGranted) {
                 KoDivider()
                 KoRow(
-                    title = "Permission needed",
-                    supporting = lockPermissionHint,
+                    title = stringResource(R.string.permission_needed),
+                    supporting = stringResource(lockPermissionHint),
                     trailing = {
-                        KoButton(onClick = viewModel::onRequestLockPermission, label = "Grant Permission")
+                        KoButton(onClick = viewModel::onRequestLockPermission, label = stringResource(R.string.grant_permission))
                     },
                 )
             }
             KoDivider()
             KoSwitchRow(
-                title = "Show the status bar",
+                title = stringResource(R.string.show_status_bar),
                 checked = state.showStatusBar,
                 onCheckedChange = viewModel::onShowStatusBarChange,
             )
@@ -134,22 +136,18 @@ fun GestureSettingsSection(
     }
 }
 
-private val lockPermissionHint: String =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        "Turn on KoLauncher in Accessibility settings. It is used only to lock the screen."
-    } else {
-        "Allow KoLauncher as a device admin. It is used only to lock the screen."
-    }
+private val lockPermissionHint: Int =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) R.string.lock_hint_accessibility else R.string.lock_hint_admin
 
 @Composable
 private fun SwipeTargetRow(title: String, label: String?, onChoose: () -> Unit, onTurnOff: () -> Unit) {
     KoRow(
         title = title,
-        supporting = label ?: "Off",
+        supporting = label ?: stringResource(R.string.off),
         trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(KoSpacing.XS)) {
-                if (label != null) KoButton(onClick = onTurnOff, label = "Turn Off", variant = KoButtonVariant.Text)
-                KoButton(onClick = onChoose, label = "Choose")
+                if (label != null) KoButton(onClick = onTurnOff, label = stringResource(R.string.turn_off), variant = KoButtonVariant.Text)
+                KoButton(onClick = onChoose, label = stringResource(R.string.choose))
             }
         },
     )
@@ -174,8 +172,8 @@ private fun GestureTargetPickerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
                 ) {
-                    Text("Swipe Opens", style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
-                    KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text)
+                    Text(stringResource(R.string.swipe_opens), style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
+                    KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text)
                 }
                 SearchableAppList(
                     query = query,
@@ -191,9 +189,9 @@ private fun GestureTargetPickerDialog(
     }
 }
 
-private val SwipeDownAction.label: String
+private val SwipeDownAction.labelRes: Int
     get() = when (this) {
-        SwipeDownAction.NOTIFICATIONS -> "Open notifications"
-        SwipeDownAction.SEARCH -> "Open search"
-        SwipeDownAction.NOTHING -> "Nothing"
+        SwipeDownAction.NOTIFICATIONS -> R.string.swipe_notifications
+        SwipeDownAction.SEARCH -> R.string.swipe_search
+        SwipeDownAction.NOTHING -> R.string.swipe_nothing
     }

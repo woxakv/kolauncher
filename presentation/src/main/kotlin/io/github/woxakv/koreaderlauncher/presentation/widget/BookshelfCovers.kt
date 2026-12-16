@@ -1,6 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import android.content.res.Resources
 import android.graphics.Bitmap
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.language.text
 import io.github.woxakv.koreaderlauncher.domain.library.BookshelfView
 import io.github.woxakv.koreaderlauncher.domain.library.COVER_MAX_WIDTH
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryMessage
@@ -49,6 +52,8 @@ data class CoverSize(
      * 0 sizes them from each cover's own width.
      */
     val density: Float = 0f,
+    /** The Custom font of the tags and Stack names, or null for the system font. */
+    val typeface: android.graphics.Typeface? = null,
 )
 
 /**
@@ -66,40 +71,43 @@ fun coverSize(screenWidth: Int, screenHeight: Int, covers: Int, density: Float =
  * Makes the cover bitmaps. Call it off the main thread and outside the composition, so that every
  * size variant of the widget shares the same bitmap objects, which then count once.
  */
-fun BookshelfView.toUi(size: CoverSize, dark: Boolean, accent: Int? = null): BookshelfUi = when (this) {
+fun BookshelfView.toUi(resources: Resources, size: CoverSize, dark: Boolean, accent: Int? = null): BookshelfUi = when (this) {
     is BookshelfView.Books -> BookshelfUi.Books(
-        heading = heading,
+        heading = heading?.text(resources),
         set = set,
         totalSets = totalSets,
         previousSet = previousSet,
         nextSet = nextSet,
-        books = books.map { it.toUi(size, dark, accent) },
+        books = books.map { it.toUi(resources, size, dark, accent) },
     )
     // A Stack is drawn where a book would be: its first cover on a tab holding its name, with its count.
     is BookshelfView.Stacks -> BookshelfUi.Books(
-        heading = heading,
+        heading = heading?.text(resources),
         set = set,
         totalSets = totalSets,
         previousSet = previousSet,
         nextSet = nextSet,
-        books = stacks.map { it.toUi(size, dark) },
+        books = stacks.map { it.toUi(resources, size, dark) },
         titlesShown = false,
     )
     is BookshelfView.Empty -> BookshelfUi.Empty(message)
 }
 
-internal fun ShelfStack.toUi(size: CoverSize, dark: Boolean) = ShelfBookUi(
-    title = name,
-    cover = stackTileBitmap(covers.firstOrNull()?.coverPath, name, count, size, dark),
-    description = "$name, ${if (count == 1) "1 book" else "$count books"}",
-    tap = tap,
-    titleShown = false,
-)
+internal fun ShelfStack.toUi(resources: Resources, size: CoverSize, dark: Boolean): ShelfBookUi {
+    val name = name.text(resources)
+    return ShelfBookUi(
+        title = name,
+        cover = stackTileBitmap(covers.firstOrNull()?.coverPath, name, count, size, dark),
+        description = "$name, ${resources.getQuantityString(R.plurals.book_count, count, count)}",
+        tap = tap,
+        titleShown = false,
+    )
+}
 
 /** Makes the cover bitmap; [accent] is ARGB or null. [details] are said after what the cover itself shows. */
-internal fun ShelfBook.toUi(size: CoverSize, dark: Boolean, accent: Int?, vararg details: String?) = ShelfBookUi(
+internal fun ShelfBook.toUi(resources: Resources, size: CoverSize, dark: Boolean, accent: Int?, vararg details: String?) = ShelfBookUi(
     title = title,
     cover = coverBitmap(coverPath, size, marks, dark, accent),
-    description = listOfNotNull(coverDescription(title, marks), *details).joinToString(),
+    description = listOfNotNull(coverDescription(resources, title, marks), *details).joinToString(),
     tap = tap,
 )

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -47,8 +49,8 @@ fun LibraryWidgetSettingsScreen(
         ) {
             Text(title, style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
             Row {
-                KoButton(onClick = onCancel, label = "Cancel", variant = KoButtonVariant.Text)
-                KoButton(onClick = onSave, label = "Save", variant = KoButtonVariant.Primary)
+                KoButton(onClick = onCancel, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text)
+                KoButton(onClick = onSave, label = stringResource(R.string.save), variant = KoButtonVariant.Primary)
             }
         }
         Column(
@@ -58,6 +60,10 @@ fun LibraryWidgetSettingsScreen(
                 .padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
         ) {
             settings()
+            LocalAdvancedAppearance.current?.let { advanced ->
+                Spacer(Modifier.height(KoSpacing.M))
+                advanced()
+            }
             if (onRescan != null) {
                 Spacer(Modifier.height(KoSpacing.M))
                 RescanLibrary(onRescan)
@@ -75,11 +81,11 @@ private fun RescanLibrary(onRescan: () -> Unit) {
             asked = true
             onRescan()
         },
-        label = "Rescan Library",
+        label = stringResource(R.string.rescan_library),
         enabled = !asked,
         variant = KoButtonVariant.Secondary,
     )
     if (asked) {
-        Text("Checking your Books folder in the background.", style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
+        Text(stringResource(R.string.rescanning), style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
     }
 }

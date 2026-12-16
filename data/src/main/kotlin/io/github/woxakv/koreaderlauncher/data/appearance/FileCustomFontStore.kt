@@ -11,11 +11,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * One custom font slot in app-private storage, ported from an earlier launcher's font manager. The picked
- * file is copied once, so the font survives restarts without keeping a grant on the original.
+ * The Custom fonts in app-private storage, one file per font id. A picked file is copied once, so the
+ * font survives restarts without keeping a grant on the original.
  *
- * Unlike FontManager, the copy goes to a temporary file first and is checked with
- * [isLoadableFont] before it replaces the stored font, so a bad pick never loses the current one.
+ * The copy goes to a temporary file first and is checked with [isLoadableFont] before it replaces the
+ * font's file, so a bad pick never loses the current one.
  */
 class FileCustomFontStore(
     private val contentResolver: ContentResolver,
@@ -24,12 +24,16 @@ class FileCustomFontStore(
     private val ioDispatcher: CoroutineDispatcher,
 ) : CustomFontStore {
 
-    private val fontFile get() = File(directory, FONT_FILENAME)
+    private val fontsDirectory get() = File(directory, FONTS_DIRECTORY)
 
-    override suspend fun import(uri: String): String? = withContext(ioDispatcher) {
+    /** The one font of earlier versions, still read where it was. */
+    private val legacyFile get() = File(directory, LEGACY_FILENAME)
+
+    override suspend fun import(uri: String, id: String): String? = withContext(ioDispatcher) {
         val source = Uri.parse(uri)
         val name = displayName(source)?.takeIf(::hasFontExtension) ?: return@withContext null
-        val pending = File(directory, "$FONT_FILENAME.pending")
+        val target = File(fontsDirectory, id)
+        val pending = File(directory, "$id.pending")
         try {
             val copied = contentResolver.openInputStream(source)?.use { input ->
                 pending.outputStream().use { output -> input.copyTo(output) }
@@ -38,10 +42,12 @@ class FileCustomFontStore(
                 pending.delete()
                 return@withContext null
             }
-            if (!pending.renameTo(fontFile)) {
-                pending.copyTo(fontFile, overwrite = true)
+            fontsDirectory.mkdirs()
+            if (!pending.renameTo(target)) {
+                pending.copyTo(target, overwrite = true)
                 pending.delete()
             }
+            if (id == CustomFontStore.LEGACY_ID) legacyFile.delete()
             name
         } catch (e: Exception) {
             Log.e(TAG, "Couldn't copy the picked font", e)
@@ -50,12 +56,16 @@ class FileCustomFontStore(
         }
     }
 
-    override suspend fun clear() {
-        withContext(ioDispatcher) { fontFile.delete() }
+    override suspend fun delete(id: String) {
+        withContext(ioDispatcher) {
+            File(fontsDirectory, id).delete()
+            if (id == CustomFontStore.LEGACY_ID) legacyFile.delete()
+        }
     }
 
-    override suspend fun storedFontFile(): File? = withContext(ioDispatcher) {
-        fontFile.takeIf { it.exists() }
+    override suspend fun file(id: String): File? = withContext(ioDispatcher) {
+        File(fontsDirectory, id).takeIf { it.exists() }
+            ?: legacyFile.takeIf { id == CustomFontStore.LEGACY_ID && it.exists() }
     }
 
     private fun hasFontExtension(fileName: String): Boolean {
@@ -79,7 +89,8 @@ class FileCustomFontStore(
 
     companion object {
         private const val TAG = "FileCustomFontStore"
-        private const val FONT_FILENAME = "custom_font"
+        private const val FONTS_DIRECTORY = "fonts"
+        private const val LEGACY_FILENAME = "custom_font"
 
         /** True when the framework can build a Typeface from [file]. */
         fun isLoadableFont(file: File): Boolean = try {

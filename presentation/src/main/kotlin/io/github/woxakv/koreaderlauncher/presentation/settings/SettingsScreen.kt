@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.language.text
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.volumeKeyScroll
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -47,16 +51,17 @@ import io.github.woxakv.koreaderlauncher.presentation.onboarding.KOREADER_FOLDER
 import io.github.woxakv.koreaderlauncher.presentation.onboarding.STORAGE_ROOT_HINT_URI
 
 /** The sub-pages of Settings, in the order the Settings list shows them. */
-enum class SettingsSection(val title: String, val summary: String) {
-    SOURCES("Reading Sources", "KOReader and Books folders"),
-    APPEARANCE("Appearance", "Theme, font, background, E-ink preset"),
-    PAGES("Pages & Widgets", "Grid, margins, Pages, add widgets"),
-    NAVIGATION("Navigation Bar", "Tabs, order, names, show on Home"),
-    GESTURES("Gestures", "Swipes, double-tap, status bar"),
-    APP_DRAWER("App Drawer", "Background, label alignment, icons, keyboard, hidden apps"),
-    BACKUP("Backup", "Export and import your settings and Pages"),
-    HOW_TO_USE("How to Use the Launcher", "Home, app drawer, gestures, with or without KOReader"),
-    ABOUT("About", "Licence and source code"),
+enum class SettingsSection(@StringRes val title: Int, @StringRes val summary: Int) {
+    SOURCES(R.string.settings_sources, R.string.settings_sources_summary),
+    APPEARANCE(R.string.settings_appearance, R.string.settings_appearance_summary),
+    LANGUAGE(R.string.settings_language, R.string.settings_language_summary),
+    PAGES(R.string.settings_pages, R.string.settings_pages_summary),
+    NAVIGATION(R.string.settings_navigation, R.string.settings_navigation_summary),
+    GESTURES(R.string.settings_gestures, R.string.settings_gestures_summary),
+    APP_DRAWER(R.string.settings_app_drawer, R.string.settings_app_drawer_summary),
+    BACKUP(R.string.settings_backup, R.string.settings_backup_summary),
+    HOW_TO_USE(R.string.settings_how_to_use, R.string.settings_how_to_use_summary),
+    ABOUT(R.string.settings_about, R.string.settings_about_summary),
 }
 
 /** The Settings tab: one row per sub-page. */
@@ -74,13 +79,12 @@ fun SettingsScreen(
             .verticalScroll(scroll)
             .padding(KoSpacing.M),
     ) {
-        SettingsScreenTitle("Settings")
+        SettingsScreenTitle(stringResource(R.string.settings))
         // Empty grants mean "not read yet", not "missing".
         if (state.grants[StorageTarget.KOREADER] == false) {
             Spacer(Modifier.height(KoSpacing.S))
             Text(
-                "The KOReader folder is not chosen. Choose it under Reading Sources to use " +
-                    "Reading widgets, Stats and Vocabulary.",
+                stringResource(R.string.settings_koreader_missing),
                 style = MaterialTheme.typography.styleFor(KoTextRole.Body),
                 color = LocalKoColors.current.ink,
             )
@@ -90,8 +94,8 @@ fun SettingsScreen(
             SettingsSection.entries.forEachIndexed { index, section ->
                 if (index > 0) KoDivider()
                 KoRow(
-                    title = section.title,
-                    supporting = section.summary,
+                    title = stringResource(section.title),
+                    supporting = stringResource(section.summary),
                     onClick = { onOpenSection(section) },
                     trailing = {
                         Text("›", style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle), color = LocalKoColors.current.gray700)
@@ -117,7 +121,7 @@ fun SettingsSubPage(
             .verticalScroll(scroll)
             .padding(KoSpacing.M),
     ) {
-        KoButton(onClick = onBack, label = "‹ Settings", variant = KoButtonVariant.Text)
+        KoButton(onClick = onBack, label = stringResource(R.string.settings_back), variant = KoButtonVariant.Text)
         Spacer(Modifier.height(KoSpacing.S))
         content()
     }
@@ -154,19 +158,21 @@ fun ReadingSourcesSettings(
     }
 
     SettingsSections {
-        SettingsScreenTitle("Reading Sources")
+        SettingsScreenTitle(stringResource(R.string.sources_title))
 
         StorageFolderSection(
-            title = "KOReader Folder",
-            name = "koreader",
+            title = stringResource(R.string.koreader_folder),
+            changeLabel = stringResource(R.string.change_koreader_folder),
+            chooseLabel = stringResource(R.string.choose_koreader_folder),
             granted = state.grants[StorageTarget.KOREADER] == true,
             hintUri = KOREADER_FOLDER_HINT_URI,
             onTreeSelected = { onTreeSelected(StorageTarget.KOREADER, it) },
             onRevoke = { onRevoke(StorageTarget.KOREADER) },
         )
         StorageFolderSection(
-            title = "Books Folder",
-            name = "Books",
+            title = stringResource(R.string.books_folder),
+            changeLabel = stringResource(R.string.change_books_folder),
+            chooseLabel = stringResource(R.string.choose_books_folder),
             granted = state.grants[StorageTarget.BOOKS] == true,
             hintUri = STORAGE_ROOT_HINT_URI,
             onTreeSelected = { onTreeSelected(StorageTarget.BOOKS, it) },
@@ -174,17 +180,16 @@ fun ReadingSourcesSettings(
         )
 
         if (!batteryOptimizationExempt) {
-            KoSection("Background Refresh") {
+            KoSection(stringResource(R.string.background_refresh)) {
                 KoRow(
-                    title = "Run in the background",
-                    supporting = "Allow this app to run in the background so the widget keeps " +
-                        "updating reliably, even when it isn't open.",
+                    title = stringResource(R.string.run_in_background),
+                    supporting = stringResource(R.string.run_in_background_note),
                 )
                 KoDivider()
                 Row(Modifier.padding(KoSpacing.S)) {
                     KoButton(
                         onClick = { context.startActivity(requestIgnoreBatteryOptimizationsIntent(context)) },
-                        label = "Allow Background Refresh",
+                        label = stringResource(R.string.allow_background_refresh),
                         variant = KoButtonVariant.Primary,
                     )
                 }
@@ -193,7 +198,7 @@ fun ReadingSourcesSettings(
 
         state.error?.let { error ->
             Text(
-                error,
+                error.text(context.resources),
                 style = MaterialTheme.typography.styleFor(KoTextRole.Body),
                 color = LocalKoColors.current.ink,
             )
@@ -205,7 +210,8 @@ fun ReadingSourcesSettings(
 @Composable
 private fun StorageFolderSection(
     title: String,
-    name: String,
+    changeLabel: String,
+    chooseLabel: String,
     granted: Boolean,
     hintUri: Uri?,
     onTreeSelected: (String) -> Unit,
@@ -215,16 +221,16 @@ private fun StorageFolderSection(
         if (uri != null) onTreeSelected(uri.toString())
     }
     KoSection(title) {
-        KoRow(title = if (granted) "Granted" else "Not chosen")
+        KoRow(title = stringResource(if (granted) R.string.folder_granted else R.string.folder_not_chosen))
         KoDivider()
         Row(Modifier.padding(KoSpacing.S)) {
             KoButton(
                 onClick = { launcher.launch(hintUri) },
-                label = if (granted) "Change $name Folder" else "Choose $name Folder",
+                label = if (granted) changeLabel else chooseLabel,
             )
             if (granted) {
                 Spacer(Modifier.padding(start = KoSpacing.S))
-                KoButton(onClick = onRevoke, label = "Remove", variant = KoButtonVariant.Text)
+                KoButton(onClick = onRevoke, label = stringResource(R.string.remove), variant = KoButtonVariant.Text)
             }
         }
     }
@@ -244,22 +250,22 @@ fun AppDrawerSettings(
     onOpenSingleSearchMatchChange: (Boolean) -> Unit = {},
 ) {
     SettingsSections {
-        SettingsScreenTitle("App Drawer")
+        SettingsScreenTitle(stringResource(R.string.app_drawer_title))
         AppDrawerAppearanceRoute(verticalAlignment, onVerticalAlignmentSelected)
-        KoSection("Keyboard") {
+        KoSection(stringResource(R.string.keyboard)) {
             KoSwitchRow(
-                title = "Open the keyboard when the app drawer opens",
+                title = stringResource(R.string.drawer_keyboard),
                 checked = autoOpenKeyboard,
                 onCheckedChange = onAutoOpenKeyboardChange,
             )
             KoDivider()
             KoSwitchRow(
-                title = "Open the app when search leaves only one",
+                title = stringResource(R.string.drawer_single_match),
                 checked = openSingleSearchMatch,
                 onCheckedChange = onOpenSingleSearchMatchChange,
             )
         }
-        KoSection("App Icons") {
+        KoSection(stringResource(R.string.app_icons)) {
             ChoiceRows(
                 options = IconPosition.entries,
                 selected = icons,
@@ -268,7 +274,7 @@ fun AppDrawerSettings(
             )
         }
         Row {
-            KoButton(onClick = onOpenHiddenApps, label = "Hidden Apps")
+            KoButton(onClick = onOpenHiddenApps, label = stringResource(R.string.hidden_apps))
         }
     }
 }

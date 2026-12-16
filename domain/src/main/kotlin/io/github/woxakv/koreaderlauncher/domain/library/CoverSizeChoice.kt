@@ -5,15 +5,14 @@ package io.github.woxakv.koreaderlauncher.domain.library
  * the widget has; Large and Extra large draw bigger covers.
  */
 enum class CoverSizeChoice(
-    val label: String,
     /** Currently Reading: the share of the height inside the padding the cover takes. */
     val heightShare: Float,
     /** Bookshelf: how many times larger each cover is drawn than the rows and columns alone give. */
     val shelfScale: Float,
 ) {
-    AUTO("Auto", 0.6f, 1f),
-    LARGE("Large", 0.8f, 1.5f),
-    EXTRA_LARGE("Extra large", 1f, 2f),
+    AUTO(0.6f, 1f),
+    LARGE(0.8f, 1.5f),
+    EXTRA_LARGE(1f, 2f),
 }
 
 /** One Currently Reading widget's settings. */

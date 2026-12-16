@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import android.content.res.Resources
+import io.github.woxakv.koreaderlauncher.presentation.language.text
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -48,26 +51,35 @@ private const val CONTEXT_MAX_LEAD = 60
 /** Draws [shown]; [onClick] is its tap target. The text follows [dark]. */
 @Composable
 fun WordOfTheDayWidgetContent(shown: WordOfTheDay, dark: Boolean, onClick: Action) {
-    if (LocalWidgetTypeface.current != null) {
+    val look = LocalWidgetText.current
+    if (look.typefaces.isNotEmpty()) {
         WordOfTheDayInCustomFont(shown, dark, onClick)
         return
     }
     val context = LocalContext.current
     val views = RemoteViews(context.packageName, R.layout.word_of_the_day)
     val scale = LocalWidgetTextScale.current
-    views.render(shown, dark, LocalSize.current, context.resources.configuration.fontScale * scale, scale)
+    views.render(shown, context.resources, dark, LocalSize.current, context.resources.configuration.fontScale * scale, scale, look)
     Box(modifier = GlanceModifier.fillMaxSize().clickable(onClick)) {
         AndroidRemoteViews(views)
     }
 }
 
-private fun RemoteViews.render(shown: WordOfTheDay, dark: Boolean, size: DpSize, fontScale: Float, textScale: Float) {
+private fun RemoteViews.render(
+    shown: WordOfTheDay,
+    resources: Resources,
+    dark: Boolean,
+    size: DpSize,
+    fontScale: Float,
+    textScale: Float,
+    look: WidgetTextLook,
+) {
     // The layout holds the design sizes; the Reading text size scales them.
     for ((id, sp) in listOf(
-        R.id.word_of_the_day_word to 18f,
-        R.id.word_of_the_day_definition to 13f,
-        R.id.word_of_the_day_context to 13f,
-        R.id.word_of_the_day_book to 12f,
+        R.id.word_of_the_day_word to 18f * look.factor(TextRole.QUOTE),
+        R.id.word_of_the_day_definition to 13f * look.factor(TextRole.BODY),
+        R.id.word_of_the_day_context to 13f * look.factor(TextRole.BODY),
+        R.id.word_of_the_day_book to 12f * look.factor(TextRole.CAPTION),
     )) setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * textScale)
 
     fun text(id: Int, value: CharSequence?, maxLines: Int = 1) {
@@ -81,7 +93,7 @@ private fun RemoteViews.render(shown: WordOfTheDay, dark: Boolean, size: DpSize,
     when (shown) {
         is WordOfTheDay.Empty -> {
             text(R.id.word_of_the_day_word, null)
-            text(R.id.word_of_the_day_definition, shown.message, maxLines = 3)
+            text(R.id.word_of_the_day_definition, shown.message.text(resources), maxLines = 3)
             text(R.id.word_of_the_day_context, null)
             text(R.id.word_of_the_day_book, null)
         }
@@ -90,18 +102,7 @@ private fun RemoteViews.render(shown: WordOfTheDay, dark: Boolean, size: DpSize,
             val sentence = shown.context.takeIf { large }
             val book = shown.bookTitle.takeIf { large }
 
-            var others = WORD_LINE
-            var plates = 2
-            if (sentence != null) {
-                others += CONTEXT_MAX_LINES * TEXT_LINE
-                plates++
-            }
-            if (book != null) {
-                others += BOOK_LINE
-                plates++
-            }
-            val free = size.height.value - OUTER_PADDING - plates * PLATE_SPACING - others * fontScale
-            val definitionLines = (free / (TEXT_LINE * fontScale)).toInt().coerceAtLeast(1)
+            val definitionLines = definitionLines(size, fontScale, look, sentence != null, book != null)
 
             text(R.id.word_of_the_day_word, shown.word)
             text(R.id.word_of_the_day_definition, shown.definition, definitionLines)
@@ -109,6 +110,23 @@ private fun RemoteViews.render(shown: WordOfTheDay, dark: Boolean, size: DpSize,
             text(R.id.word_of_the_day_book, book)
         }
     }
+}
+
+/** How many lines of the definition fit, beside the word and, when shown, the sentence and the book. */
+private fun definitionLines(size: DpSize, fontScale: Float, look: WidgetTextLook, context: Boolean, book: Boolean): Int {
+    val textLine = TEXT_LINE * look.factor(TextRole.BODY)
+    var others = WORD_LINE * look.factor(TextRole.QUOTE)
+    var plates = 2
+    if (context) {
+        others += CONTEXT_MAX_LINES * textLine
+        plates++
+    }
+    if (book) {
+        others += BOOK_LINE * look.factor(TextRole.CAPTION)
+        plates++
+    }
+    val free = size.height.value - OUTER_PADDING - plates * PLATE_SPACING - others * fontScale
+    return (free / (textLine * fontScale)).toInt().coerceAtLeast(1)
 }
 
 private fun ContextSentence.withBoldWord(): CharSequence {
@@ -129,13 +147,16 @@ private fun ContextSentence.withBoldWord(): CharSequence {
  */
 @Composable
 private fun WordOfTheDayInCustomFont(shown: WordOfTheDay, dark: Boolean, onClick: Action) {
+    val look = LocalWidgetText.current
     val size = LocalSize.current
-    val fontScale = LocalContext.current.resources.configuration.fontScale * LocalWidgetTextScale.current
+    val resources = LocalContext.current.resources
+    val fontScale = resources.configuration.fontScale * LocalWidgetTextScale.current
     val colour = ColorProvider(Color(widgetColours(dark).text))
     val room = size.width - 8.dp - 12.dp
     @Composable
-    fun line(text: CharSequence, sp: Int, lines: Int, weight: FontWeight = FontWeight.Normal) = WidgetText(
+    fun line(text: CharSequence, sp: Int, lines: Int, role: TextRole, weight: FontWeight = FontWeight.Normal) = WidgetText(
         text = text,
+        role = role,
         style = TextStyle(color = colour, fontSize = widgetSp(sp), fontWeight = weight),
         modifier = GlanceModifier.padding(horizontal = 6.dp, vertical = 2.dp),
         maxLines = lines,
@@ -146,19 +167,15 @@ private fun WordOfTheDayInCustomFont(shown: WordOfTheDay, dark: Boolean, onClick
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (shown) {
-            is WordOfTheDay.Empty -> line(shown.message, 13, 3)
+            is WordOfTheDay.Empty -> line(shown.message.text(resources), 13, 3, TextRole.BODY)
             is WordOfTheDay.Word -> {
                 val large = size.width >= LARGE_MIN_WIDTH && size.height >= LARGE_MIN_HEIGHT
-                var others = WORD_LINE
-                var plates = 2
-                if (large) { others += CONTEXT_MAX_LINES * TEXT_LINE + BOOK_LINE; plates += 2 }
-                val free = size.height.value - OUTER_PADDING - plates * PLATE_SPACING - others * fontScale
-                val definitionLines = (free / (TEXT_LINE * fontScale)).toInt().coerceAtLeast(1)
-                line(shown.word, 18, 1, FontWeight.Bold)
-                line(shown.definition, 13, definitionLines)
+                val definitionLines = definitionLines(size, fontScale, look, context = large, book = large)
+                line(shown.word, 18, 1, TextRole.QUOTE, FontWeight.Bold)
+                line(shown.definition, 13, definitionLines, TextRole.BODY)
                 if (large) {
-                    shown.context?.let { line(it.withBoldWord(), 13, CONTEXT_MAX_LINES) }
-                    shown.bookTitle?.let { line(it, 12, 1) }
+                    shown.context?.let { line(it.withBoldWord(), 13, CONTEXT_MAX_LINES, TextRole.BODY) }
+                    shown.bookTitle?.let { line(it, 12, 1, TextRole.CAPTION) }
                 }
             }
         }

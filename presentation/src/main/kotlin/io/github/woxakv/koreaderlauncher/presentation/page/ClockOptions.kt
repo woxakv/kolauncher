@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,8 +37,8 @@ internal fun ClockOptions(
     var choosingApp by remember { mutableStateOf(false) }
     if (choosingApp) {
         AppPickerDialog(
-            title = "Choose Clock App",
-            noAppLabel = "Use System Alarms",
+            title = stringResource(R.string.choose_clock_app),
+            noAppLabel = stringResource(R.string.use_system_alarms),
             onPick = { app ->
                 actions.update<LauncherWidget.Clock>(itemId) { it.copy(app = app) }
                 onDismiss()
@@ -54,6 +56,7 @@ internal fun ClockOptions(
             },
             onShowDateChange = { show -> actions.update<LauncherWidget.Clock>(itemId) { it.copy(showDate = show) } },
             onChooseApp = { choosingApp = true },
+            onAppearanceChange = { change -> actions.update<LauncherWidget.Clock>(itemId) { change(it) } },
             onRestack = onRestack,
             onDismiss = onDismiss,
         )
@@ -71,23 +74,25 @@ internal fun ClockOptionsDialog(
     onChooseApp: () -> Unit,
     onRestack: (StackingAction) -> Unit,
     onDismiss: () -> Unit,
+    onAppearanceChange: ((LauncherWidget.Clock) -> LauncherWidget.Clock) -> Unit = {},
 ) {
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Clock Options") },
+        title = { Text(stringResource(R.string.clock_options)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OptionsRadioGroup("Alignment", HorizontalAlignment.entries, clock.alignment, { it.label }, onAlignmentChange)
+                OptionsRadioGroup(stringResource(R.string.alignment), HorizontalAlignment.entries, clock.alignment, { it.label }, onAlignmentChange)
                 SectionGap()
-                KoSection("Display") {
-                    KoSwitchRow("Show Date", clock.showDate, onShowDateChange)
+                KoSection(stringResource(R.string.display)) {
+                    KoSwitchRow(stringResource(R.string.show_date), clock.showDate, onShowDateChange)
                 }
-                OpensAppSection("Opens", appLabel, CLOCK_DEFAULT_APP_LABEL, onChooseApp)
+                OpensAppSection(stringResource(R.string.opens), appLabel, stringResource(R.string.system_alarm_screen), onChooseApp)
+                SectionGap()
+                ClockAdvancedAppearance(clock, onAppearanceChange)
                 StackingSection(overlapsOthers, onRestack)
             }
         },
-        confirmButton = { KoButton(onClick = onDismiss, label = "OK", variant = KoButtonVariant.Primary) },
+        confirmButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.ok), variant = KoButtonVariant.Primary) },
     )
 }
 
-private const val CLOCK_DEFAULT_APP_LABEL = "The system alarm screen"

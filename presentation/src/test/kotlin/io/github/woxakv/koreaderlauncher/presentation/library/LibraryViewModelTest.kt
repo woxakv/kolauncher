@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import io.github.woxakv.koreaderlauncher.domain.library.StackName
 import io.github.woxakv.koreaderlauncher.core.result.Try
 import io.github.woxakv.koreaderlauncher.domain.library.BookStack
 import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
@@ -109,14 +110,17 @@ class LibraryViewModelTest {
 
         viewModel.onGroupByChange(GroupBy.FOLDER)
         advanceUntilIdle()
-        assertEquals(listOf("Fiction", "Magazines", "Books folder"), viewModel.state.value.stacks.map { it.name })
+        assertEquals(
+            listOf(StackName.Named("Fiction"), StackName.Named("Magazines"), StackName.Ungrouped(GroupBy.FOLDER)),
+            viewModel.state.value.stacks.map { it.name },
+        )
         assertEquals(emptyList<String>(), viewModel.state.value.titles())
 
         viewModel.onOpenStack("Fiction")
         advanceUntilIdle()
-        assertEquals("Fiction", viewModel.state.value.stackTitle)
+        assertEquals(StackName.Named("Fiction"), viewModel.state.value.stackTitle)
         assertEquals(listOf("f1"), viewModel.state.value.titles())
-        assertEquals(listOf("Sci-fi"), viewModel.state.value.stacks.map { it.name })
+        assertEquals(listOf(StackName.Named("Sci-fi")), viewModel.state.value.stacks.map { it.name })
 
         viewModel.onOpenStack("Fiction/Sci-fi")
         advanceUntilIdle()
@@ -124,7 +128,7 @@ class LibraryViewModelTest {
 
         assertEquals(true, viewModel.onBack())
         advanceUntilIdle()
-        assertEquals("Fiction", viewModel.state.value.stackTitle)
+        assertEquals(StackName.Named("Fiction"), viewModel.state.value.stackTitle)
         assertEquals(true, viewModel.onBack())
         advanceUntilIdle()
         assertEquals(null, viewModel.state.value.stackTitle)
@@ -139,7 +143,7 @@ class LibraryViewModelTest {
         advanceUntilIdle()
 
         assertEquals(GroupBy.FOLDER, viewModel.state.value.groupBy)
-        assertEquals("Magazines", viewModel.state.value.stackTitle)
+        assertEquals(StackName.Named("Magazines"), viewModel.state.value.stackTitle)
         assertEquals(listOf("m1"), viewModel.state.value.titles())
     }
 
@@ -157,6 +161,6 @@ class LibraryViewModelTest {
         viewModel.onGroupByChange(GroupBy.SERIES)
         advanceUntilIdle()
         assertEquals(null, viewModel.state.value.stackTitle)
-        assertEquals(listOf("No series"), viewModel.state.value.stacks.map { it.name })
+        assertEquals(listOf(StackName.Ungrouped(GroupBy.SERIES)), viewModel.state.value.stacks.map { it.name })
     }
 }

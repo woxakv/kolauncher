@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +52,8 @@ internal fun AppListItem(itemId: String, appList: LauncherWidget.AppList, editin
         direction = appList.direction,
         alignment = appList.alignment,
         icons = appList.icons,
+        font = appList.font,
+        textSize = appList.textSize,
         onEntryTap = if (editing) null else { index, entry ->
             if (entry is AppListEntry.App) actions.launchEntry(entry) else pickingSlot = index
         },
@@ -85,6 +89,7 @@ internal fun AppListOptions(
         onDirectionChange = { direction -> update { it.copy(direction = direction) } },
         onAlignmentChange = { alignment -> update { it.copy(alignment = alignment) } },
         onIconsChange = { icons -> update { it.copy(icons = icons) } },
+        onAppearanceChange = { change -> update(change) },
         onChooseApp = { pickingSlot = it },
         onRename = { renamingSlot = it },
         onClear = { slot -> update { it.withApp(slot, null) } },
@@ -114,8 +119,8 @@ private fun PageItemActions.updateAppList(itemId: String, transform: (LauncherWi
 @Composable
 private fun AppListSlotPicker(onPick: (AppId?) -> Unit, onClose: () -> Unit, actions: PageItemActions) {
     AppPickerDialog(
-        title = "Choose App",
-        noAppLabel = "Leave Empty",
+        title = stringResource(R.string.choose_app),
+        noAppLabel = stringResource(R.string.leave_empty),
         onPick = { app ->
             onClose()
             onPick(app)
@@ -143,16 +148,17 @@ internal fun AppListOptionsDialog(
     onClear: (slot: Int) -> Unit,
     onRestack: (StackingAction) -> Unit,
     onDismiss: () -> Unit,
+    onAppearanceChange: ((LauncherWidget.AppList) -> LauncherWidget.AppList) -> Unit = {},
 ) {
     val count = appList.slots.size
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("App List Options") },
+        title = { Text(stringResource(R.string.app_list_options)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                KoSection("Apps") {
+                KoSection(stringResource(R.string.apps)) {
                     KoRow(
-                        title = "Number of Apps",
+                        title = stringResource(R.string.number_of_apps),
                         trailing = {
                             KoStepper(
                                 value = "$count",
@@ -165,11 +171,11 @@ internal fun AppListOptionsDialog(
                 }
 
                 SectionGap()
-                OptionsRadioGroup("Direction", ListDirection.entries, appList.direction, { it.label }, onDirectionChange)
+                OptionsRadioGroup(stringResource(R.string.direction), ListDirection.entries, appList.direction, { it.label }, onDirectionChange)
 
                 SectionGap()
                 OptionsRadioGroup(
-                    "Alignment",
+                    stringResource(R.string.alignment),
                     HorizontalAlignment.entries,
                     appList.alignment,
                     { it.label(appList.direction) },
@@ -177,20 +183,23 @@ internal fun AppListOptionsDialog(
                 )
 
                 SectionGap()
-                OptionsRadioGroup("App Icons", IconPosition.entries, appList.icons, { it.label }, onIconsChange)
+                OptionsRadioGroup(stringResource(R.string.app_icons), IconPosition.entries, appList.icons, { it.label }, onIconsChange)
 
                 SectionGap()
-                KoSection("Entries") {
+                KoSection(stringResource(R.string.entries)) {
                     entries.forEachIndexed { index, entry ->
                         if (index > 0) KoDivider()
                         SlotRow(index, entry, onChooseApp, onRename, onClear)
                     }
                 }
 
+                SectionGap()
+                AppListAdvancedAppearance(appList, onAppearanceChange)
+
                 StackingSection(overlapsOthers, onRestack)
             }
         },
-        confirmButton = { KoButton(onClick = onDismiss, label = "OK", variant = KoButtonVariant.Primary) },
+        confirmButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.ok), variant = KoButtonVariant.Primary) },
     )
 }
 
@@ -202,17 +211,17 @@ private fun SlotRow(
     onRename: (Int) -> Unit,
     onClear: (Int) -> Unit,
 ) {
-    val unavailable = if (entry is AppListEntry.Unavailable) " (unavailable)" else ""
+    val unavailable = if (entry is AppListEntry.Unavailable) " " + stringResource(R.string.unavailable_mark) else ""
     Column {
         KoRow(
-            title = "${index + 1}. ${entry.label ?: "Empty"}$unavailable",
+            title = "${index + 1}. ${entry.label ?: stringResource(R.string.empty_entry)}$unavailable",
             onClick = { onChooseApp(index) },
-            trailing = { RowAction(if (entry == AppListEntry.Empty) "Choose App" else "Change") },
+            trailing = { RowAction(stringResource(if (entry == AppListEntry.Empty) R.string.choose_app else R.string.change)) },
         )
         if (entry != AppListEntry.Empty) {
             Row(Modifier.padding(horizontal = KoSpacing.S)) {
-                KoButton(onClick = { onRename(index) }, label = "Rename", variant = KoButtonVariant.Text)
-                KoButton(onClick = { onClear(index) }, label = "Empty", variant = KoButtonVariant.Text)
+                KoButton(onClick = { onRename(index) }, label = stringResource(R.string.rename), variant = KoButtonVariant.Text)
+                KoButton(onClick = { onClear(index) }, label = stringResource(R.string.empty_action), variant = KoButtonVariant.Text)
             }
         }
     }
@@ -228,30 +237,31 @@ internal fun RenameAppListEntryDialog(
     var text by remember { mutableStateOf(currentLabel) }
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename Entry") },
+        title = { Text(stringResource(R.string.rename_entry)) },
         text = {
             Column {
                 KoTextField(
                     value = text,
                     onValueChange = { text = it },
-                    supportingText = "Leave blank to use the app's own name.",
+                    supportingText = stringResource(R.string.blank_keeps_app_name),
                 )
             }
         },
-        confirmButton = { KoButton(onClick = { onSave(text) }, label = "Rename", variant = KoButtonVariant.Primary) },
-        dismissButton = { KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text) },
+        confirmButton = { KoButton(onClick = { onSave(text) }, label = stringResource(R.string.rename), variant = KoButtonVariant.Primary) },
+        dismissButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text) },
     )
 }
 
 private val ListDirection.label: String
-    get() = when (this) {
-        ListDirection.VERTICAL -> "Vertical"
-        ListDirection.HORIZONTAL -> "Horizontal"
+    @Composable get() = when (this) {
+        ListDirection.VERTICAL -> stringResource(R.string.vertical)
+        ListDirection.HORIZONTAL -> stringResource(R.string.horizontal)
     }
 
 /** Across a horizontal list, start/centre/end read as top/centre/bottom. */
+@Composable
 private fun HorizontalAlignment.label(direction: ListDirection): String = when (this) {
-    HorizontalAlignment.START -> if (direction == ListDirection.HORIZONTAL) "Top" else "Start"
-    HorizontalAlignment.CENTER -> "Centre"
-    HorizontalAlignment.END -> if (direction == ListDirection.HORIZONTAL) "Bottom" else "End"
+    HorizontalAlignment.START -> if (direction == ListDirection.HORIZONTAL) stringResource(R.string.top) else stringResource(R.string.start)
+    HorizontalAlignment.CENTER -> stringResource(R.string.centre)
+    HorizontalAlignment.END -> if (direction == ListDirection.HORIZONTAL) stringResource(R.string.bottom) else stringResource(R.string.end)
 }

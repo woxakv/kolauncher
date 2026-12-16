@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoDialog
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoFullScreenDialog
 import androidx.compose.foundation.layout.Arrangement
@@ -41,24 +43,24 @@ internal fun PageMenuDialog(
 ) {
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Page Options") },
+        title = { Text(stringResource(R.string.page_options)) },
         text = {
             KoCard {
-                KoRow(title = "Add Widget", onClick = onAddWidget)
+                KoRow(title = stringResource(R.string.add_widget), onClick = onAddWidget)
                 KoDivider()
-                KoRow(title = "Add Page", onClick = onAddPage)
+                KoRow(title = stringResource(R.string.add_page), onClick = onAddPage)
                 KoDivider()
-                KoRow(title = "Page Settings", onClick = onOpenPageSettings)
+                KoRow(title = stringResource(R.string.page_settings), onClick = onOpenPageSettings)
                 KoDivider()
                 if (onOpenLibrary != null) {
-                    KoRow(title = "Library", onClick = onOpenLibrary)
+                    KoRow(title = stringResource(R.string.nav_library), onClick = onOpenLibrary)
                     KoDivider()
                 }
-                KoRow(title = "Settings", onClick = onOpenSettings)
+                KoRow(title = stringResource(R.string.settings), onClick = onOpenSettings)
             }
         },
         confirmButton = {},
-        dismissButton = { KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text) },
+        dismissButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text) },
     )
 }
 
@@ -87,7 +89,7 @@ internal fun AppPickerDialog(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
                 ) {
                     Text(title, style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
-                    KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text)
+                    KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text)
                 }
                 KoButton(
                     onClick = { onPick(null) },

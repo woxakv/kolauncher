@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.language.ScreenNames
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +36,7 @@ class GestureTargetPickerViewModel @Inject constructor(
     catalog: AppCatalog,
     shortcuts: PinnedShortcutsRepository,
     private val storageAccess: StorageAccessRepository,
+    private val names: ScreenNames,
 ) : ViewModel() {
 
     /** The launcher's own screens that have data behind them: Library needs the Books folder, Stats and Vocabulary the KOReader folder. */
@@ -49,7 +51,7 @@ class GestureTargetPickerViewModel @Inject constructor(
                 NavTab.STATS.takeIf { koreader },
                 NavTab.VOCABULARY.takeIf { koreader },
                 NavTab.SETTINGS,
-            ).map { GestureTargetOption(GestureTarget.Screen(it), "Open ${it.defaultLabel}") }
+            ).map { GestureTargetOption(GestureTarget.Screen(it), names.openScreen(it)) }
         }
     }
 

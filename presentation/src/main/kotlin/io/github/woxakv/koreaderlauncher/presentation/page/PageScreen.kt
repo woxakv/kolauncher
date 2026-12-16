@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.domain.gestures.stepPage
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyHandler
 import androidx.activity.compose.BackHandler
@@ -75,7 +77,7 @@ fun PageScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        viewModel.messages.collect { Toast.makeText(context, context.getString(it), Toast.LENGTH_SHORT).show() }
     }
     // Read so widgets redraw when apps are installed, removed or renamed.
     val installed by appLists.installed.collectAsStateWithLifecycle()
@@ -144,10 +146,11 @@ fun PageScreen(
         { viewModel.onEditGesture(); onOpenSettings() }
     }
 
+    val openSettings = stringResource(R.string.open_settings)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .semantics { onLongClick(label = "Open settings") { longPressSettings(); true } }
+            .semantics { onLongClick(label = openSettings) { longPressSettings(); true } }
             .pointerInput(longPressSettings) {
                 detectTapGestures(
                     onTap = { onEmptyTap(System.currentTimeMillis(), it) },
@@ -203,7 +206,7 @@ fun PageScreen(
         if (state.showGestureHint && !editing) {
             // Drawn over the grid but takes no touches, so every gesture it describes works through it.
             Text(
-                "Swipe up for apps\nLong-press to add or edit widgets",
+                stringResource(R.string.gesture_hint),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(start = KoSpacing.M, end = KoSpacing.M, bottom = KoSpacing.XL * 2),

@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.presentation.appearance.LocalCustomFonts
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -66,6 +70,11 @@ fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier =
     val text = remember(now, pattern) { SimpleDateFormat(pattern, Locale.getDefault()).format(Date(now)) }
     val fontSize = with(LocalDensity.current) { (heightPx * CLOCK_TEXT_HEIGHT_RATIO).toSp() }
 
+    val fonts = LocalCustomFonts.current
+    val timeFont = fonts.override(TextRole.BODY, clock.timeFont)
+    val dateFont = fonts.override(TextRole.BODY, clock.dateFont)
+    val timeScale = clock.timeScale / 100f
+
     val textAlign = clock.alignment.toTextAlign()
     val color = MaterialTheme.colorScheme.onBackground
     val density = LocalDensity.current
@@ -77,8 +86,9 @@ fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier =
     if (sizes == null) {
         Text(
             text = text,
-            fontSize = fontSize,
-            lineHeight = fontSize,
+            fontFamily = timeFont,
+            fontSize = fontSize * timeScale,
+            lineHeight = fontSize * timeScale,
             maxLines = 1,
             softWrap = false,
             textAlign = textAlign,
@@ -88,24 +98,25 @@ fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier =
                 .wrapContentHeight(Alignment.CenterVertically),
         )
     } else {
-        val date = remember(now) { dateFormatter().format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())) }
-        val timeSize = with(density) { sizes.timePx.toSp() }
-        val dateSize = with(density) { sizes.datePx.toSp() }
+        val datePattern = stringResource(R.string.date_clock)
+        val date = remember(now, datePattern) { dateFormatter(datePattern).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())) }
+        val timeSize = with(density) { (sizes.timePx * timeScale).toSp() }
+        val dateSize = with(density) {
+            maxOf(sizes.datePx * clock.dateScale / 100f, CLOCK_MIN_DATE_SIZE.toPx()).toSp()
+        }
         Column(
             horizontalAlignment = clock.alignment.toHorizontalAlignment(),
             modifier = modifier
                 .fillMaxSize()
                 .wrapContentHeight(Alignment.CenterVertically),
         ) {
-            Text(text = text, fontSize = timeSize, lineHeight = timeSize, maxLines = 1, softWrap = false, textAlign = textAlign, color = color)
-            Text(text = date, fontSize = dateSize, lineHeight = dateSize, maxLines = 1, softWrap = false, textAlign = textAlign, color = color)
+            Text(text = text, fontFamily = timeFont, fontSize = timeSize, lineHeight = timeSize, maxLines = 1, softWrap = false, textAlign = textAlign, color = color)
+            Text(text = date, fontFamily = dateFont, fontSize = dateSize, lineHeight = dateSize, maxLines = 1, softWrap = false, textAlign = textAlign, color = color)
         }
     }
 }
 
-private fun dateFormatter(): DateTimeFormatter = DateTimeFormatter.ofPattern(CLOCK_DATE_PATTERN, Locale.getDefault())
-
-private const val CLOCK_DATE_PATTERN = "EEE, d MMM"
+private fun dateFormatter(pattern: String): DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
 
 /** The date's font size relative to the time's. */
 private const val CLOCK_DATE_SIZE_RATIO = 0.4f

@@ -1,6 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -40,14 +42,12 @@ sealed interface NextInSeriesUi {
     data class Empty(val message: LibraryMessage) : NextInSeriesUi
 }
 
-private const val SERIES_FINISHED = "Series finished"
-
 /** Makes the cover bitmap; call it off the main thread and outside the composition. */
-fun NextInSeriesView.toUi(size: CoverSize, dark: Boolean, accent: Int? = null): NextInSeriesUi = when (this) {
+fun NextInSeriesView.toUi(resources: Resources, size: CoverSize, dark: Boolean, accent: Int? = null): NextInSeriesUi = when (this) {
     is NextInSeriesView.Next -> {
-        val missing = missingNumber?.let { "#$it missing" }
+        val missing = missingNumber?.let { resources.getString(R.string.number_missing, it) }
         NextInSeriesUi.Book(
-            book = book.toUi(size, dark, accent, series, author, missing),
+            book = book.toUi(resources, size, dark, accent, series, author, missing),
             series = series,
             author = author,
             number = listOfNotNull(book.marks.seriesNumber?.let(::seriesTag), missing)
@@ -55,11 +55,14 @@ fun NextInSeriesView.toUi(size: CoverSize, dark: Boolean, accent: Int? = null): 
                 .ifEmpty { null },
         )
     }
-    is NextInSeriesView.SeriesFinished -> NextInSeriesUi.Book(
-        book = book.toUi(size, dark, accent, series, SERIES_FINISHED),
-        series = series,
-        status = SERIES_FINISHED,
-    )
+    is NextInSeriesView.SeriesFinished -> {
+        val finished = resources.getString(R.string.series_finished)
+        NextInSeriesUi.Book(
+            book = book.toUi(resources, size, dark, accent, series, finished),
+            series = series,
+            status = finished,
+        )
+    }
     is NextInSeriesView.Empty -> NextInSeriesUi.Empty(message)
 }
 

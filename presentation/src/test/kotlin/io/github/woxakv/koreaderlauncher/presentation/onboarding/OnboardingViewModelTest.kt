@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.onboarding
 
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
 import io.github.woxakv.koreaderlauncher.domain.eink.DeviceInfo
@@ -125,10 +126,10 @@ class OnboardingViewModelTest {
 
     @Test
     fun `the button reads Skip For Now until the KOReader folder is chosen`() {
-        assertEquals("Skip For Now", continueLabel(koreaderAccessGranted = false, booksAccessGranted = false))
-        assertEquals("Skip For Now", continueLabel(koreaderAccessGranted = false, booksAccessGranted = true))
-        assertEquals("Continue Without Cover Art", continueLabel(true, false))
-        assertEquals("Continue", continueLabel(true, true))
+        assertEquals(R.string.skip_for_now, continueLabel(koreaderAccessGranted = false, booksAccessGranted = false))
+        assertEquals(R.string.skip_for_now, continueLabel(koreaderAccessGranted = false, booksAccessGranted = true))
+        assertEquals(R.string.continue_without_covers, continueLabel(true, false))
+        assertEquals(R.string.continue_label, continueLabel(true, true))
     }
 
     @Test

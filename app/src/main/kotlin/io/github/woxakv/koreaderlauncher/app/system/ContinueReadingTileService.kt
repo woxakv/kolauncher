@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.app.system
 
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
+import android.content.Context
 import android.app.PendingIntent
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -8,6 +10,8 @@ import io.github.woxakv.koreaderlauncher.app.ContinueReadingActivity
 
 /** A Quick Settings tile that opens the current book in KOReader. */
 class ContinueReadingTileService : TileService() {
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
 
     override fun onStartListening() {
         qsTile?.apply {

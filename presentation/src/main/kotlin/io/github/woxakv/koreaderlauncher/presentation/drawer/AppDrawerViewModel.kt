@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import io.github.woxakv.koreaderlauncher.presentation.language.ScreenNames
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,6 +37,7 @@ class AppDrawerViewModel @Inject constructor(
     private val launcherSettings: LauncherSettingsRepository,
     private val shortcuts: PinnedShortcutsRepository,
     private val hasKoreaderAccess: HasKoreaderAccessUseCase,
+    private val names: ScreenNames,
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -78,7 +80,7 @@ class AppDrawerViewModel @Inject constructor(
 
         val entries = apps.map(DrawerEntry::App) +
             pinned.map(DrawerEntry::Shortcut) +
-            if (hasKoreader) DrawerScreen.entries.map(DrawerEntry::Screen) else emptyList()
+            if (hasKoreader) DrawerScreen.entries.map { DrawerEntry.Screen(it, names.drawerScreen(it)) } else emptyList()
         // A query looks in every profile at once; the tabs only browse the empty search.
         val searchesAllProfiles = tabs.isNotEmpty() && query.isNotBlank()
         val privateLocked = profiles.any { it.type == ProfileType.PRIVATE && it.isPaused }

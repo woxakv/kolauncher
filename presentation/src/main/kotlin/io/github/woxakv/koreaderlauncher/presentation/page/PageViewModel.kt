@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -85,7 +86,7 @@ class PageViewModel @Inject constructor(
     private val launchWidgetApp: LaunchWidgetAppUseCase,
 ) : ViewModel() {
 
-    private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val messageChannel = Channel<Int>(Channel.BUFFERED)
 
     /** Short notices for the user, such as an item that could not move to another Page. */
     val messages = messageChannel.receiveAsFlow()
@@ -188,7 +189,7 @@ class PageViewModel @Inject constructor(
     fun onAddPage() {
         viewModelScope.launch {
             addPage()
-            messageChannel.send("Page added")
+            messageChannel.send(R.string.page_added)
         }
     }
 
@@ -221,7 +222,7 @@ class PageViewModel @Inject constructor(
                     carrying.value = null
                     selectedItemId.value = carry.itemId
                 }
-                MoveToPageResult.NO_ROOM -> messageChannel.send("No room on this Page")
+                MoveToPageResult.NO_ROOM -> messageChannel.send(R.string.no_room)
             }
         }
     }

@@ -11,14 +11,15 @@ enum class ThemeMode { LIGHT, DARK, FOLLOW_SYSTEM }
  *
  * [homeBackgroundOpacity] and [drawerBackgroundOpacity] are percentages: 0 shows the wallpaper
  * fully, 100 hides it behind a solid background. Settings, Stats, Vocabulary and the other
- * in-app screens are always solid and have no opacity setting. [customFontName] is the display name of the font file copied into app storage, or
- * null for the system font. [labelAlignment] lines up app labels in the drawer and app pickers.
+ * in-app screens are always solid and have no opacity setting. [fonts] holds the Custom fonts and which Type
+ * role uses which. [labelAlignment] lines up app labels in the drawer and app pickers.
  */
 data class AppearanceSettings(
     val theme: ThemeMode = ThemeMode.LIGHT,
     val homeBackgroundOpacity: Int = MAX_OPACITY,
     val drawerBackgroundOpacity: Int = MAX_OPACITY,
-    val customFontName: String? = null,
+    val fonts: FontSettings = FontSettings(),
+    val drawerText: DrawerText = DrawerText(),
     val boldText: Boolean = false,
     val textScale: Float = DEFAULT_TEXT_SCALE,
     val labelAlignment: HorizontalAlignment = HorizontalAlignment.START,

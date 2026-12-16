@@ -1,9 +1,11 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import java.util.Locale
 import androidx.compose.ui.graphics.Color
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoColors
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
 
 /**
  * The custom Paper and Ink the Reading widgets, their bitmaps and the in-app Stats bitmaps draw
@@ -18,11 +20,11 @@ object WidgetPaperInk {
         val darkPaper: Int?,
         val darkInk: Int?,
         val readingTextSize: String,
-        val customFontName: String?,
+        val fonts: String,
     )
 
     @Volatile
-    private var current = Pairs(null, null, null, null, AppearanceSettings().readingTextSize.name, null)
+    private var current = Pairs(null, null, null, null, AppearanceSettings().readingTextSize.name, FontSettings().toString())
 
     fun update(settings: AppearanceSettings) {
         current = Pairs(
@@ -31,24 +33,23 @@ object WidgetPaperInk {
             settings.darkPaper,
             settings.darkInk,
             settings.readingTextSize.name,
-            settings.customFontName,
+            settings.fonts.toString(),
         )
     }
 
-    /** The Custom font's name, or null when the widgets keep the system font. */
-    val customFontName: String?
-        get() = current.customFontName
-
     /**
      * Changes whenever the Paper, the Ink or the Reading text size does; part of the widgets' signatures, so a
-     * widget that skips an unchanged picture redraws when the text size changes too.
+     * widget that skips an unchanged picture redraws when the text size changes too. The App language is
+     * in it for the same reason.
      */
     val signature: String
-        get() = current.let { "${it.lightPaper}/${it.lightInk}/${it.darkPaper}/${it.darkInk}/${it.readingTextSize}/${it.customFontName}" }
+        get() = current.let { "${it.lightPaper}/${it.lightInk}/${it.darkPaper}/${it.darkInk}/${it.readingTextSize}/${it.fonts}/${language()}" }
 
     /** The same text for [settings], without applying it. */
     fun signatureOf(settings: AppearanceSettings): String =
-        "${settings.lightPaper}/${settings.lightInk}/${settings.darkPaper}/${settings.darkInk}/${settings.readingTextSize.name}/${settings.customFontName}"
+        "${settings.lightPaper}/${settings.lightInk}/${settings.darkPaper}/${settings.darkInk}/${settings.readingTextSize.name}/${settings.fonts}/${language()}"
+
+    private fun language() = Locale.getDefault().toLanguageTag()
 
     fun colours(dark: Boolean): KoColors {
         val base = if (dark) KoColors.Dark else KoColors.Light

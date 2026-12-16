@@ -7,6 +7,7 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundImageStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.filesOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -16,12 +17,11 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * The appearance to draw with. [fontFile] is the custom font's stored copy, or null for the system
- * font; [backgroundFile] the background picture's, or null for none.
+ * The appearance to draw with. [fontFiles] are the Custom fonts on this device by id; [backgroundFile] the background picture's, or null for none.
  */
 data class LauncherAppearance(
     val settings: AppearanceSettings,
-    val fontFile: File?,
+    val fontFiles: Map<String, File>,
     val backgroundFile: File? = null,
 )
 
@@ -40,7 +40,7 @@ class LauncherAppearanceViewModel @Inject constructor(
         .map { settings ->
             LauncherAppearance(
                 settings,
-                fontFile = settings.customFontName?.let { fonts.storedFontFile() },
+                fontFiles = fonts.filesOf(settings.fonts),
                 backgroundFile = settings.backgroundImage?.let { images.file(it) },
             )
         }

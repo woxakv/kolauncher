@@ -15,7 +15,6 @@ enum class StorageTarget {
 }
 
 /** What a Reading widget says when it can't read KOReader's folder. */
-const val ALLOW_KOREADER_ACCESS = "Allow access to your KOReader folder"
 
 /** Whether Reading widgets show anything of this folder, and so must look again when its grant changes. */
 val StorageTarget.feedsReadingWidgets: Boolean

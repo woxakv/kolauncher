@@ -1,12 +1,18 @@
 package io.github.woxakv.koreaderlauncher.domain.library
 
 /** How the Library is gathered into Stacks. */
-enum class GroupBy(val label: String) {
-    NONE("None"),
-    FOLDER("Folder"),
-    AUTHOR("Author"),
-    SERIES("Series"),
-    COLLECTION("Collection"),
+enum class GroupBy {
+    NONE,
+    FOLDER,
+    AUTHOR,
+    SERIES,
+    COLLECTION,
+}
+
+/** What a Stack is called: a name from the books, or that of the books with no group, said by the UI layer. */
+sealed interface StackName {
+    data class Named(val text: String) : StackName
+    data class Ungrouped(val by: GroupBy) : StackName
 }
 
 /**
@@ -14,13 +20,14 @@ enum class GroupBy(val label: String) {
  * Stack it is, for [LibraryStacks.open]. [books] are in the order they were given.
  */
 data class BookStack(
-    val name: String,
+    val name: StackName,
     val key: String,
     val books: List<LibraryBook>,
-    /** The last Stack, for books with no group (no series, no collection, loose in the Books folder). */
-    val ungrouped: Boolean = false,
 ) {
     val count: Int get() = books.size
+
+    /** The last Stack, for books with no group (no series, no collection, loose in the Books folder). */
+    val ungrouped: Boolean get() = name is StackName.Ungrouped
 
     /** The books whose covers sit on the Stack: the first few. */
     val covers: List<LibraryBook> get() = books.take(COVERS)
@@ -40,7 +47,7 @@ object LibraryStacks {
     /** The top-level Stacks of [books] grouped [by], A to Z, with the ungrouped books' Stack last. */
     fun stacks(books: List<LibraryBook>, by: GroupBy): List<BookStack> = when (by) {
         GroupBy.NONE -> emptyList()
-        GroupBy.FOLDER -> folderStacks(books, depth = 0, prefix = emptyList(), looseName = "Books folder")
+        GroupBy.FOLDER -> folderStacks(books, depth = 0, prefix = emptyList(), withLoose = true)
         else -> namedStacks(books, by)
     }
 
@@ -57,18 +64,18 @@ object LibraryStacks {
         val below = books.filter { it.folder.size >= path.size && it.folder.take(path.size) == path }
         if (below.isEmpty()) return StackContents(emptyList(), emptyList())
         return StackContents(
-            stacks = folderStacks(below.filter { it.folder.size > path.size }, path.size, path, looseName = null),
+            stacks = folderStacks(below.filter { it.folder.size > path.size }, path.size, path, withLoose = false),
             books = below.filter { it.folder.size == path.size },
         )
     }
 
-    private fun folderStacks(books: List<LibraryBook>, depth: Int, prefix: List<String>, looseName: String?): List<BookStack> {
+    private fun folderStacks(books: List<LibraryBook>, depth: Int, prefix: List<String>, withLoose: Boolean): List<BookStack> {
         val folders = books.filter { it.folder.size > depth }.groupBy { it.folder[depth] }
-            .map { (name, inside) -> BookStack(name, (prefix + name).joinToString("/"), inside) }
-            .sortedBy { it.name.lowercase() }
+            .toSortedByName()
+            .map { (name, inside) -> BookStack(StackName.Named(name), (prefix + name).joinToString("/"), inside) }
         val loose = books.filter { it.folder.size <= depth }
-        return if (looseName != null && loose.isNotEmpty()) {
-            folders + BookStack(looseName, UNGROUPED_KEY, loose, ungrouped = true)
+        return if (withLoose && loose.isNotEmpty()) {
+            folders + BookStack(StackName.Ungrouped(GroupBy.FOLDER), UNGROUPED_KEY, loose)
         } else {
             folders
         }
@@ -94,13 +101,10 @@ object LibraryStacks {
                 if (book !in inside) inside += book
             }
         }
-        val stacks = members.map { (key, inside) -> BookStack(names.getValue(key), key, inside) }
-            .sortedBy { it.name.lowercase() }
-        val noneName = when (by) {
-            GroupBy.AUTHOR -> "No author"
-            GroupBy.SERIES -> "No series"
-            else -> "No collection"
-        }
-        return if (none.isEmpty()) stacks else stacks + BookStack(noneName, UNGROUPED_KEY, none, ungrouped = true)
+        val stacks = members.entries.sortedBy { names.getValue(it.key).lowercase() }
+            .map { (key, inside) -> BookStack(StackName.Named(names.getValue(key)), key, inside) }
+        return if (none.isEmpty()) stacks else stacks + BookStack(StackName.Ungrouped(by), UNGROUPED_KEY, none)
     }
+
+    private fun Map<String, List<LibraryBook>>.toSortedByName() = entries.sortedBy { it.key.lowercase() }
 }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
+import io.github.woxakv.koreaderlauncher.presentation.language.text
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.layout.Alignment
@@ -19,6 +21,6 @@ import io.github.woxakv.koreaderlauncher.domain.library.LibraryMessage
 @Composable
 fun LibraryMessageContent(message: LibraryMessage, dark: Boolean, onClick: Action) {
     Box(modifier = GlanceModifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.Center) {
-        PlateText(message.text, dark, fontSize = 14.sp, maxLines = 4, modifier = GlanceModifier.clickable(onClick))
+        PlateText(message.notice.text(LocalContext.current.resources), dark, fontSize = 14.sp, maxLines = 4, modifier = GlanceModifier.clickable(onClick))
     }
 }

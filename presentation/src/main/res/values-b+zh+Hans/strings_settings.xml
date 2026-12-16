@@ -1,0 +1,26 @@
+<resources>
+    <string name="settings">设置</string>
+    <string name="settings_back">‹ 设置</string>
+    <string name="settings_koreader_missing">尚未选择 KOReader 文件夹。请在“阅读来源”中选择，以使用阅读小部件、统计和生词功能。</string>
+    <string name="settings_sources">阅读来源</string>
+    <string name="settings_sources_summary">KOReader 和 Books 文件夹</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_appearance_summary">主题、字体、背景、E-ink 预设</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_summary">跟随系统或自行选择</string>
+    <string name="settings_pages">页面和小部件</string>
+    <string name="settings_pages_summary">网格、边距、页面、添加小部件</string>
+    <string name="settings_navigation">导航栏</string>
+    <string name="settings_navigation_summary">标签、顺序、名称、是否在主屏幕显示</string>
+    <string name="settings_gestures">手势</string>
+    <string name="settings_gestures_summary">滑动、双击、状态栏</string>
+    <string name="settings_app_drawer">应用抽屉</string>
+    <string name="settings_app_drawer_summary">背景、名称对齐、图标、键盘、隐藏的应用</string>
+    <string name="settings_backup">备份</string>
+    <string name="settings_backup_summary">导出和导入设置与页面</string>
+    <string name="settings_how_to_use">使用说明</string>
+    <string name="settings_how_to_use_summary">主屏幕、应用抽屉、手势，有无 KOReader 均适用</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_about_summary">许可证和源代码</string>
+    <string name="language_system">跟随系统</string>
+</resources>

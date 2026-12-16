@@ -1,12 +1,16 @@
 package io.github.woxakv.koreaderlauncher.domain.appearance
 
-/** The five type roles whose size the user can set (Design tokens). */
-enum class TextRole(val label: String, val defaultSp: Int) {
-    SCREEN_TITLE("Screen title", 28),
-    SECTION_HEADER("Section header", 20),
-    BODY("Body", 18),
-    SUPPORTING("Supporting", 16),
-    CAPTION("Caption", 14),
+/**
+ * The type roles: the job a piece of text does. Each has a size the user can set (Design tokens)
+ * and a font (see [FontSettings]). [QUOTE] is for highlighted passages and the word of the day.
+ */
+enum class TextRole(val defaultSp: Int) {
+    SCREEN_TITLE(28),
+    SECTION_HEADER(20),
+    BODY(18),
+    SUPPORTING(16),
+    CAPTION(14),
+    QUOTE(28),
 }
 
 /**
@@ -19,6 +23,7 @@ data class TextSizes(
     val body: Int = TextRole.BODY.defaultSp,
     val supporting: Int = TextRole.SUPPORTING.defaultSp,
     val caption: Int = TextRole.CAPTION.defaultSp,
+    val quote: Int = TextRole.QUOTE.defaultSp,
 ) {
     operator fun get(role: TextRole): Int = when (role) {
         TextRole.SCREEN_TITLE -> screenTitle
@@ -26,6 +31,7 @@ data class TextSizes(
         TextRole.BODY -> body
         TextRole.SUPPORTING -> supporting
         TextRole.CAPTION -> caption
+        TextRole.QUOTE -> quote
     }
 
     /** These sizes with [role] set to [sp], clamped to the range. */
@@ -37,6 +43,7 @@ data class TextSizes(
             TextRole.BODY -> copy(body = size)
             TextRole.SUPPORTING -> copy(supporting = size)
             TextRole.CAPTION -> copy(caption = size)
+            TextRole.QUOTE -> copy(quote = size)
         }
     }
 

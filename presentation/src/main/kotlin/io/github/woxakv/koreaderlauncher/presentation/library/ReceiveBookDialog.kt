@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import io.github.woxakv.koreaderlauncher.domain.receive.ReceiveResult
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,43 +42,56 @@ fun ReceiveBookDialog(viewModel: ReceiveBookViewModel, onDismiss: () -> Unit, on
     }
     KoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Receive a Book") },
+        title = { Text(stringResource(R.string.receive_a_book)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(KoSpacing.S), horizontalAlignment = Alignment.CenterHorizontally) {
                 val address = state.address
                 when {
                     address != null -> {
-                        Text("On another device on this network, scan the code or open the address, then pick a book.")
+                        Text(stringResource(R.string.receive_scan))
                         QrImage(address)
                         Text(address, style = MaterialTheme.typography.styleFor(KoTextRole.Body))
                         if (state.otherAddresses.isNotEmpty()) {
-                            Text("Other addresses of this device:", style = MaterialTheme.typography.styleFor(KoTextRole.Caption))
+                            Text(stringResource(R.string.receive_other_addresses), style = MaterialTheme.typography.styleFor(KoTextRole.Caption))
                             state.otherAddresses.forEach { Text(it, style = MaterialTheme.typography.styleFor(KoTextRole.Caption)) }
                         }
                         Text(
-                            if (state.requests == 0) "No device has connected yet." else "${state.requests} connection(s), the last from ${state.lastFrom}.",
+                            if (state.requests == 0) {
+                                stringResource(R.string.receive_no_connection)
+                            } else {
+                                pluralStringResource(R.plurals.receive_connections, state.requests, state.requests, state.lastFrom)
+                            },
                             style = MaterialTheme.typography.styleFor(KoTextRole.Caption),
                         )
                         Text(
-                            "Anyone who has this address can send a book while this is open.",
+                            stringResource(R.string.receive_anyone),
                             style = MaterialTheme.typography.styleFor(KoTextRole.Caption),
                         )
                     }
-                    state.started -> Text("Connect this device to Wi-Fi (or a hotspot) first: there is no local network address.")
+                    state.started -> Text(stringResource(R.string.receive_no_network))
                 }
                 if (state.needsFolder) {
-                    Text("Choose the Books folder again (Revoke, then Choose) and allow changes to it.")
+                    Text(stringResource(R.string.receive_folder_read_only))
                     KoButton(
                         onClick = { onDismiss(); onOpenSources() },
-                        label = "Books Folder Settings",
+                        label = stringResource(R.string.books_folder_settings),
                         variant = KoButtonVariant.Secondary,
                     )
                 }
-                state.log.takeLast(3).forEach { Text(it, modifier = Modifier.fillMaxWidth()) }
+                state.log.takeLast(3).forEach { Text(it.text(), modifier = Modifier.fillMaxWidth()) }
             }
         },
-        confirmButton = { KoButton(onClick = onDismiss, label = "Done", variant = KoButtonVariant.Primary) },
+        confirmButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.done), variant = KoButtonVariant.Primary) },
     )
+}
+
+@Composable
+private fun ReceivedLine.text(): String = when (val result = result) {
+    is ReceiveResult.Saved -> stringResource(R.string.received, result.name)
+    ReceiveResult.NotABook -> stringResource(R.string.refused_not_a_book, offered)
+    ReceiveResult.NoBooksFolder -> stringResource(R.string.not_saved_no_folder, offered)
+    ReceiveResult.NeedsWriteAccess -> stringResource(R.string.not_saved_read_only, offered)
+    ReceiveResult.Failed -> stringResource(R.string.not_saved, offered)
 }
 
 /** [text] as a QR code in the theme's ink on its paper, with the quiet zone a scanner needs. */

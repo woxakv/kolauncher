@@ -76,11 +76,11 @@ class GetNextInSeriesUseCase(private val library: LibraryRepository) {
             SeriesReadingOrder(candidate.books).current?.let { return next(it, candidate.books) }
         }
         val message = when {
-            series.isEmpty() -> "No series found"
-            series.values.all { SeriesReadingOrder(it).current == null } -> "All series finished"
-            opened.isEmpty() -> "No series opened yet"
+            series.isEmpty() -> Notice.NoSeries
+            series.values.all { SeriesReadingOrder(it).current == null } -> Notice.AllSeriesFinished
+            opened.isEmpty() -> Notice.NoSeriesOpened
             // Every opened one is finished, but another waits to be started.
-            else -> "No unfinished series opened"
+            else -> Notice.NoUnfinishedSeries
         }
         return nothing(LibraryMessage(message), status)
     }

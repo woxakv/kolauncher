@@ -2,6 +2,7 @@ package io.github.woxakv.koreaderlauncher.data.network
 
 import io.github.woxakv.koreaderlauncher.domain.receive.BookReceiveServer
 import io.github.woxakv.koreaderlauncher.domain.receive.ReceiveEndpoint
+import io.github.woxakv.koreaderlauncher.domain.receive.ReceivePageWords
 import io.github.woxakv.koreaderlauncher.domain.receive.ReceiveResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,7 @@ import javax.inject.Singleton
  * plain HTTP, so it is meant for the home network and runs only while the receive screen is open.
  */
 @Singleton
-class LocalBookServer @Inject constructor() : BookReceiveServer {
+class LocalBookServer @Inject constructor(private val words: ReceivePageWords) : BookReceiveServer {
 
     private var scope: CoroutineScope? = null
     private var socket: ServerSocket? = null
@@ -75,18 +76,18 @@ class LocalBookServer @Inject constructor() : BookReceiveServer {
             headers[line.substringBefore(':').trim().lowercase()] = line.substringAfter(':', "").trim()
         }
         val path = parts[1].substringBefore('?')
-        if (path != "/$token") return respond(out, 404, page("Not found", "This address is not the one shown on the device."))
+        if (path != "/$token") return respond(out, 404, page(words.notFound()))
         when (parts[0]) {
             "GET" -> respond(out, 200, formPage())
             "POST" -> {
                 val length = headers["content-length"]?.toLongOrNull()
                 val boundary = headers["content-type"]?.substringAfter("boundary=", "")?.trim('"')?.takeIf { it.isNotEmpty() }
-                if (length == null || boundary == null) return respond(out, 400, page("Could not send", "The upload was not understood."))
-                if (length > MAX_UPLOAD_BYTES) return respond(out, 413, page("Too large", "That file is too large."))
+                if (length == null || boundary == null) return respond(out, 400, page(words.couldNotSendTitle() to words.notUnderstood()))
+                if (length > MAX_UPLOAD_BYTES) return respond(out, 413, page(words.tooLarge()))
                 val (title, lines) = receive(input, boundary, onUpload)
                 respond(out, 200, page(title, lines))
             }
-            else -> respond(out, 405, page("Not allowed", "Use the page to pick a file."))
+            else -> respond(out, 405, page(words.notAllowed()))
         }
     }
 
@@ -96,7 +97,7 @@ class LocalBookServer @Inject constructor() : BookReceiveServer {
         boundary: String,
         onUpload: suspend (String, () -> InputStream) -> ReceiveResult,
     ): Pair<String, List<String>> {
-        val failed = "Could not send" to listOf("The upload was not understood.")
+        val failed = words.couldNotSendTitle() to listOf(words.notUnderstood())
         // The preamble and the first part's headers, up to the blank line before the file bytes.
         var head = readUntil(input, "\r\n\r\n".toByteArray(), MAX_HEAD_BYTES) ?: return failed
         if (!String(head, Charsets.UTF_8).contains("--$boundary")) return failed
@@ -108,13 +109,7 @@ class LocalBookServer @Inject constructor() : BookReceiveServer {
             if (name != null) {
                 val result = onUpload(name) { body }
                 if (result is ReceiveResult.Saved) sent++
-                lines += when (result) {
-                    is ReceiveResult.Saved -> "Saved as ${result.name}."
-                    ReceiveResult.NotABook -> "$name: not a book format the Library can show (EPUB, PDF, CBZ and so on)."
-                    ReceiveResult.NoBooksFolder, ReceiveResult.NeedsWriteAccess ->
-                        "$name: the launcher has no Books folder it can write to. Choose one in Settings > Reading Sources."
-                    ReceiveResult.Failed -> "$name: could not be saved."
-                }
+                lines += words.outcome(name, result)
             }
             body.drain()
             // After the boundary comes "--" at the end, or a line break and the next file's headers.
@@ -122,8 +117,8 @@ class LocalBookServer @Inject constructor() : BookReceiveServer {
             if (input.readNBytes(next, 0, 2) < 2 || next[0] == '-'.code.toByte()) break
             head = readUntil(input, "\r\n\r\n".toByteArray(), MAX_HEAD_BYTES) ?: break
         }
-        if (lines.isEmpty()) return "Could not send" to listOf("No file was chosen.")
-        return (if (sent > 0) "Sent" else "Not saved") to lines
+        if (lines.isEmpty()) return words.couldNotSendTitle() to listOf(words.noFileChosen())
+        return (if (sent > 0) words.sentTitle() else words.notSavedTitle()) to lines
     }
 
     private fun respond(out: java.io.OutputStream, status: Int, html: String) {
@@ -134,20 +129,23 @@ class LocalBookServer @Inject constructor() : BookReceiveServer {
         out.flush()
     }
 
-    private fun page(title: String, message: String) = page(title, listOf(message))
+    private fun page(titleAndMessage: Pair<String, String>) = page(titleAndMessage.first, listOf(titleAndMessage.second))
 
     private fun page(title: String, messages: List<String>) =
-        "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}</title>" +
+        head(title) +
             "<body style='font:18px sans-serif;max-width:32em;margin:2em auto;padding:0 1em'><h1>${escape(title)}</h1>" +
             messages.joinToString("") { "<p>${escape(it)}</p>" } +
-            "<p><a href=''>Send more books</a></p></body>"
+            "<p><a href=''>${escape(words.sendMore())}</a></p></body>"
 
     private fun formPage() =
-        "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>Send a book</title>" +
-            "<body style='font:18px sans-serif;max-width:32em;margin:2em auto;padding:0 1em'><h1>Send a book</h1>" +
-            "<p>Choose one or more book files to send to the launcher's Books folder.</p>" +
+        head(words.formTitle()) +
+            "<body style='font:18px sans-serif;max-width:32em;margin:2em auto;padding:0 1em'><h1>${escape(words.formTitle())}</h1>" +
+            "<p>${escape(words.formExplanation())}</p>" +
             "<form method=post enctype='multipart/form-data'><p><input type=file name=file multiple required></p>" +
-            "<p><button type=submit style='font-size:18px;padding:.4em 1em'>Send</button></p></form></body>"
+            "<p><button type=submit style='font-size:18px;padding:.4em 1em'>${escape(words.send())}</button></p></form></body>"
+
+    private fun head(title: String) =
+        "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}</title>"
 
     private fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 

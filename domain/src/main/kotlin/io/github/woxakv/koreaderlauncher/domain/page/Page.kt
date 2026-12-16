@@ -2,6 +2,7 @@ package io.github.woxakv.koreaderlauncher.domain.page
 
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 
 /**
  * One home screen: a grid of [PageItem]s the user places, moves and resizes.
@@ -49,24 +50,49 @@ sealed interface LauncherWidget : PageWidget {
     /**
      * The time, with the date under it in a smaller font when [showDate] is on. Tapping anywhere on it
      * opens [app], or the system's alarm screen when [app] is null.
+     *
+     * Its Advanced Appearance gives the time and the date their own font (null follows the global
+     * look) and a size as a percentage of the one that fits the item's height.
      */
     data class Clock(
         val alignment: HorizontalAlignment = HorizontalAlignment.START,
         val app: AppId? = null,
         val showDate: Boolean = false,
-    ) : LauncherWidget
+        val timeFont: FontRef? = null,
+        val dateFont: FontRef? = null,
+        val timeScale: Int = MAX_SCALE,
+        val dateScale: Int = MAX_SCALE,
+    ) : LauncherWidget {
+        companion object {
+            const val MIN_SCALE = 50
+            const val MAX_SCALE = 100
+            const val SCALE_STEP = 10
+
+            fun coerceScale(percent: Int): Int = percent.coerceIn(MIN_SCALE, MAX_SCALE)
+        }
+    }
 
     /**
      * 1–8 apps shown as text, one per [AppSlot], laid out in [direction]. [alignment] places each
      * entry across the list: start/centre/end of its row when vertical, top/centre/bottom of its
      * column when horizontal. See AppList.kt for the operations on it.
+     *
+     * Its Advanced Appearance gives the names their own [font] and [textSize] in sp; null follows
+     * the global look.
      */
     data class AppList(
         val slots: List<AppSlot> = List(DEFAULT_APP_LIST_SLOT_COUNT) { AppSlot() },
         val direction: ListDirection = ListDirection.VERTICAL,
         val alignment: HorizontalAlignment = HorizontalAlignment.START,
         val icons: IconPosition = IconPosition.OFF,
-    ) : LauncherWidget
+        val font: FontRef? = null,
+        val textSize: Int? = null,
+    ) : LauncherWidget {
+        companion object {
+            /** The size of the names when [textSize] is unset. */
+            const val DEFAULT_TEXT_SIZE = 22
+        }
+    }
 }
 
 /** Where content sits across the width of its item. */

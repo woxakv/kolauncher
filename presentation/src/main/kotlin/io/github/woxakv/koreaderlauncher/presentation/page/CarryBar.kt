@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,13 +27,13 @@ internal fun CarryBar(here: Boolean, onPlace: () -> Unit, onCancel: () -> Unit, 
     KoCard(modifier) {
         Column(Modifier.padding(KoSpacing.S)) {
             Text(
-                if (here) "Carrying a widget. Swipe to another Page." else "Carrying a widget. Place it on this Page?",
+                if (here) stringResource(R.string.carry_elsewhere) else stringResource(R.string.carry_here),
                 style = MaterialTheme.typography.styleFor(KoTextRole.Body),
                 fontWeight = FontWeight.Bold,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(KoSpacing.S)) {
-                if (!here) KoButton(onClick = onPlace, label = "Place Here", variant = KoButtonVariant.Primary)
-                KoButton(onClick = onCancel, label = "Cancel", variant = KoButtonVariant.Secondary)
+                if (!here) KoButton(onClick = onPlace, label = stringResource(R.string.place_here), variant = KoButtonVariant.Primary)
+                KoButton(onClick = onCancel, label = stringResource(R.string.cancel), variant = KoButtonVariant.Secondary)
             }
         }
     }

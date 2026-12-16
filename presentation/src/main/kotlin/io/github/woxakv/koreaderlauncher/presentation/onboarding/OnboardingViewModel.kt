@@ -103,7 +103,7 @@ class OnboardingViewModel @Inject constructor(
                         widgetRefreshScheduler.requestImmediateRefresh()
                     }
                 },
-                onFailure = { error -> _state.update { it.copy(error = error.message) } },
+                onFailure = { error -> _state.update { it.copy(error = error) } },
             )
         }
     }

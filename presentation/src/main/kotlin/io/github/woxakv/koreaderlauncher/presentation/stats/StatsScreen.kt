@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.stats
 
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.widget.formatDurationLabel
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.volumeKeyScroll
 import android.graphics.Bitmap
 import androidx.compose.foundation.border
@@ -40,16 +44,8 @@ import io.github.woxakv.koreaderlauncher.presentation.currentlyreading.StatsRowS
 import io.github.woxakv.koreaderlauncher.presentation.widget.IN_APP_LIBRARY_STAT_ROW
 import io.github.woxakv.koreaderlauncher.presentation.widget.IN_APP_STAT_ROWS
 import io.github.woxakv.koreaderlauncher.presentation.widget.StatItem
-import io.github.woxakv.koreaderlauncher.presentation.widget.label
+import io.github.woxakv.koreaderlauncher.presentation.widget.labelRes
 
-// Duplicated from presentation/widget/StatItem.kt's formatDurationLabel
-// rather than shared/imported, per this module's established convention of
-// keeping small per-screen formatters local to their file.
-private fun formatDurationLabel(minutes: Int): String {
-    val hours = minutes / 60
-    val mins = minutes % 60
-    return if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-}
 
 @Composable
 fun StatsScreen(
@@ -63,15 +59,16 @@ fun StatsScreen(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val resources = LocalContext.current.resources
     val scroll = rememberScrollState()
     Column(modifier = modifier.fillMaxSize().volumeKeyScroll(scroll).padding(KoSpacing.M).verticalScroll(scroll)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Stats",
+                stringResource(R.string.stats_title),
                 style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle),
                 modifier = Modifier.weight(1f),
             )
-            KoButton(onClick = onRefresh, label = "Refresh", variant = KoButtonVariant.Text)
+            KoButton(onClick = onRefresh, label = stringResource(R.string.refresh), variant = KoButtonVariant.Text)
         }
         Spacer(Modifier.height(KoSpacing.M))
 
@@ -94,8 +91,8 @@ fun StatsScreen(
 
         KoFilterChipRow(
             options = listOf(
-                HeatmapMetric.PAGES to "Pages",
-                HeatmapMetric.TIME to "Time",
+                HeatmapMetric.PAGES to stringResource(R.string.period_pages),
+                HeatmapMetric.TIME to stringResource(R.string.period_time),
             ),
             selected = heatmapMetric,
             onSelected = onHeatmapMetricSelected,
@@ -108,9 +105,9 @@ fun StatsScreen(
 
         KoFilterChipRow(
             options = listOf(
-                StatsGranularity.DAY to "Day",
-                StatsGranularity.MONTH to "Month",
-                StatsGranularity.YEAR to "Year",
+                StatsGranularity.DAY to stringResource(R.string.period_day),
+                StatsGranularity.MONTH to stringResource(R.string.period_month),
+                StatsGranularity.YEAR to stringResource(R.string.period_year),
             ),
             selected = granularity,
             onSelected = onGranularitySelected,
@@ -118,17 +115,17 @@ fun StatsScreen(
         )
         Spacer(Modifier.height(KoSpacing.L))
 
-        Text("Reading Time", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+        Text(stringResource(R.string.reading_time), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
         Spacer(Modifier.height(KoSpacing.S))
         BarChart(
             buckets = buckets,
             valueSelector = { it.minutesRead },
             modifier = Modifier.fillMaxWidth(),
-            valueFormatter = ::formatDurationLabel,
+            valueFormatter = { formatDurationLabel(it, resources) },
         )
         Spacer(Modifier.height(KoSpacing.L))
 
-        Text("Pages Read", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+        Text(stringResource(R.string.pages_read), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
         Spacer(Modifier.height(KoSpacing.S))
         BarChart(buckets = buckets, valueSelector = { it.pagesRead }, modifier = Modifier.fillMaxWidth())
     }
@@ -151,18 +148,19 @@ fun StatsScreen(
 @Composable
 private fun PeriodStatsTable(summary: ReadingStatsSummary?, modifier: Modifier = Modifier) {
     val colors = LocalKoColors.current
+    val resources = LocalContext.current.resources
     Column(modifier = modifier.koBorder(colors.gray500, RoundedCornerShape(LocalKoShape.current.cornerRadius))) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S)) {
             Text(text = "", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(
-                text = "Time",
+                text = stringResource(R.string.period_time),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.gray700,
                 textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = "Pages",
+                text = stringResource(R.string.period_pages),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.gray700,
                 textAlign = TextAlign.End,
@@ -180,12 +178,12 @@ private fun PeriodStatsTable(summary: ReadingStatsSummary?, modifier: Modifier =
             KoDivider()
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S)) {
                 Text(
-                    text = item.label(),
+                    text = stringResource(item.labelRes),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = minutes?.let(::formatDurationLabel) ?: "—",
+                    text = minutes?.let { formatDurationLabel(it, resources) } ?: "—",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f),

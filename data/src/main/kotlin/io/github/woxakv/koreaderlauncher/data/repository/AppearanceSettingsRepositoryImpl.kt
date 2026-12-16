@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.data.repository
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -9,6 +11,11 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.fontNameOf
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.SavedPreset
@@ -39,11 +46,15 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
     private val legacyBackgroundOpacityKey = intPreferencesKey("appearance_background_opacity")
     private val homeBackgroundOpacityKey = intPreferencesKey("appearance_home_background_opacity")
     private val drawerBackgroundOpacityKey = intPreferencesKey("appearance_drawer_background_opacity")
-    private val customFontNameKey = stringPreferencesKey("appearance_custom_font_name")
+    // The one font of earlier versions, read until the fonts are first written.
+    private val legacyFontNameKey = stringPreferencesKey("appearance_custom_font_name")
+    private val fontsKey = stringPreferencesKey("appearance_fonts")
     private val backgroundImageKey = stringPreferencesKey("appearance_background_image")
     private val boldTextKey = booleanPreferencesKey("appearance_bold_text")
     private val textScaleKey = floatPreferencesKey("appearance_text_scale")
     private val labelAlignmentKey = stringPreferencesKey("appearance_label_alignment")
+    private val drawerFontKey = stringPreferencesKey("appearance_drawer_font")
+    private val drawerTextSizeKey = intPreferencesKey("appearance_drawer_text_size_sp")
     private val reduceAnimationsKey = booleanPreferencesKey("appearance_reduce_animations")
     private val slideBetweenPagesKey = booleanPreferencesKey("appearance_slide_between_pages")
     private val readingTextSizeKey = stringPreferencesKey("appearance_reading_text_size")
@@ -80,10 +91,14 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
                     prefs[drawerBackgroundOpacityKey] ?: prefs[legacyBackgroundOpacityKey]
                         ?: defaults.drawerBackgroundOpacity,
                 ),
-                customFontName = prefs[customFontNameKey],
+                fonts = prefs.fonts(),
                 backgroundImage = prefs[backgroundImageKey],
                 boldText = prefs[boldTextKey] ?: defaults.boldText,
                 textScale = AppearanceSettings.coerceTextScale(prefs[textScaleKey] ?: defaults.textScale),
+                drawerText = DrawerText(
+                    font = prefs[drawerFontKey]?.let(::decodeFontRef),
+                    textSize = prefs[drawerTextSizeKey]?.coerceIn(WidgetTextOverrides.MIN_SP, WidgetTextOverrides.MAX_SP),
+                ),
                 labelAlignment = enumOrNull<HorizontalAlignment>(prefs[labelAlignmentKey])
                     ?: defaults.labelAlignment,
                 reduceAnimations = prefs[reduceAnimationsKey] ?: defaults.reduceAnimations,
@@ -127,9 +142,17 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[drawerBackgroundOpacityKey] = AppearanceSettings.coerceOpacity(percent) }
     }
 
-    override suspend fun setCustomFontName(name: String?) {
-        dataStore.edit { if (name == null) it.remove(customFontNameKey) else it[customFontNameKey] = name }
+    override suspend fun updateFonts(change: (FontSettings) -> FontSettings) {
+        dataStore.edit { it[fontsKey] = encodeFontSettings(change(it.fonts())) }
     }
+
+    private fun Preferences.fonts(): FontSettings =
+        this[fontsKey]?.let(::decodeFontSettings) ?: this[legacyFontNameKey]?.let {
+            FontSettings(
+                fonts = listOf(CustomFont(CustomFontStore.LEGACY_ID, fontNameOf(it))),
+                default = FontRef.Added(CustomFontStore.LEGACY_ID),
+            )
+        } ?: FontSettings()
 
     override suspend fun setBackgroundImage(name: String?) {
         dataStore.edit { if (name == null) it.remove(backgroundImageKey) else it[backgroundImageKey] = name }
@@ -145,6 +168,14 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setLabelAlignment(alignment: HorizontalAlignment) {
         dataStore.edit { it[labelAlignmentKey] = alignment.name }
+    }
+
+    override suspend fun setDrawerText(text: DrawerText) {
+        dataStore.edit {
+            it.setOrRemove(drawerTextSizeKey, text.textSize)
+            val font = text.font?.let(::encodeFontRef)
+            if (font == null) it.remove(drawerFontKey) else it[drawerFontKey] = font
+        }
     }
 
     override suspend fun setReduceAnimations(enabled: Boolean) {

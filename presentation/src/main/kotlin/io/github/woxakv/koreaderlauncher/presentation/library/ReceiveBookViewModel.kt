@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
+/** A file another device offered, and what became of it. */
+data class ReceivedLine(val offered: String, val result: ReceiveResult)
+
 /** What the receive screen shows. [address] is null until the server runs or when there is no local network. */
 data class ReceiveState(
     val address: String? = null,
@@ -23,7 +26,7 @@ data class ReceiveState(
     /** The Books folder is missing or read-only, so nothing can be saved until it is chosen again. */
     val needsFolder: Boolean = false,
     /** What arrived since it opened, newest last: the saved name, or why a file was refused. */
-    val log: List<String> = emptyList(),
+    val log: List<ReceivedLine> = emptyList(),
 )
 
 /** Runs the local web page that lets another device send a book, for as long as the receive screen is open. */
@@ -42,7 +45,7 @@ class ReceiveBookViewModel @Inject constructor(
         ) { name, open ->
             receiveBook(name, open).also { result ->
                 _state.update {
-                    it.copy(log = it.log + result.describe(name), needsFolder = result.needsFolder() || (it.needsFolder && result !is ReceiveResult.Saved))
+                    it.copy(log = it.log + ReceivedLine(name, result), needsFolder = result.needsFolder() || (it.needsFolder && result !is ReceiveResult.Saved))
                 }
             }
         }
@@ -58,11 +61,3 @@ class ReceiveBookViewModel @Inject constructor(
 }
 
 private fun ReceiveResult.needsFolder() = this == ReceiveResult.NoBooksFolder || this == ReceiveResult.NeedsWriteAccess
-
-private fun ReceiveResult.describe(offered: String) = when (this) {
-    is ReceiveResult.Saved -> "Received $name"
-    ReceiveResult.NotABook -> "Refused $offered: not a book format"
-    ReceiveResult.NoBooksFolder -> "Could not save $offered: no Books folder is chosen"
-    ReceiveResult.NeedsWriteAccess -> "Could not save $offered: the Books folder is read-only"
-    ReceiveResult.Failed -> "Could not save $offered"
-}

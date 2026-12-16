@@ -1,5 +1,9 @@
 package io.github.woxakv.koreaderlauncher.presentation.vocabulary
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import io.github.woxakv.koreaderlauncher.domain.model.SkippedDictionary
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +49,7 @@ fun VocabularyWordDetailScreen(
     hasPrevious: Boolean,
     hasNext: Boolean,
     dictionaryOptions: List<VocabDefinition>,
-    dictionaryNote: String? = null,
+    dictionaryNote: List<SkippedDictionary> = emptyList(),
     dictionaryIndex: Int,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -71,7 +75,7 @@ fun VocabularyWordDetailScreen(
             KoIconButton(onClick = onClose) { tint ->
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back to word list",
+                    contentDescription = stringResource(R.string.back_to_word_list),
                     tint = tint,
                 )
             }
@@ -115,7 +119,7 @@ fun VocabularyWordDetailScreen(
         // "not found" wording both before the lookup lands and when it finds
         // nothing.
         TruncatableText(
-            text = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: noDefinitionText(dictionaryNote),
+            text = dictionaryOptions.getOrNull(dictionaryIndex)?.text ?: noDefinitionText(LocalContext.current.resources, dictionaryNote),
             resetKey = item,
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -147,10 +151,10 @@ fun VocabularyWordDetailScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(KoSpacing.S),
         ) {
-            KoButton(onClick = onPrevious, label = "Previous", enabled = hasPrevious, modifier = Modifier.weight(1f))
+            KoButton(onClick = onPrevious, label = stringResource(R.string.previous), enabled = hasPrevious, modifier = Modifier.weight(1f))
             KoButton(
                 onClick = onNext,
-                label = "Next",
+                label = stringResource(R.string.next),
                 enabled = hasNext,
                 modifier = Modifier.weight(1f),
                 variant = KoButtonVariant.Primary,

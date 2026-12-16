@@ -23,7 +23,12 @@ class LibraryStacksTest {
         collections = collections,
     )
 
-    private fun List<BookStack>.names() = map { it.name }
+    private fun List<BookStack>.names() = map { it.name.written() }
+
+    private fun StackName.written() = when (this) {
+        is StackName.Named -> text
+        is StackName.Ungrouped -> "<no $by>"
+    }
 
     private fun List<LibraryBook>.titles() = map { it.displayTitle }
 
@@ -63,7 +68,7 @@ class LibraryStacksTest {
     fun `books with no group share one last stack`() {
         val books = listOf(book("loose"), book("in", series = "Aaa"))
         val stacks = LibraryStacks.stacks(books, GroupBy.SERIES)
-        assertEquals(listOf("Aaa", "No series"), stacks.names())
+        assertEquals(listOf("Aaa", "<no SERIES>"), stacks.names())
         assertTrue(stacks.last().ungrouped)
         assertFalse(stacks.first().ungrouped)
     }
@@ -83,7 +88,7 @@ class LibraryStacksTest {
             book("loose"),
         )
         val stacks = LibraryStacks.stacks(books, GroupBy.FOLDER)
-        assertEquals(listOf("Fiction", "Magazines", "Books folder"), stacks.names())
+        assertEquals(listOf("Fiction", "Magazines", "<no FOLDER>"), stacks.names())
         assertEquals(listOf(2, 1, 1), stacks.map { it.count })
     }
 
@@ -101,7 +106,7 @@ class LibraryStacksTest {
             book("s2", folder = listOf("Fiction", "Sci-fi", "Space")),
             book("m1", folder = listOf("Magazines")),
         )
-        val fiction = LibraryStacks.stacks(books, GroupBy.FOLDER).first { it.name == "Fiction" }
+        val fiction = LibraryStacks.stacks(books, GroupBy.FOLDER).first { it.name == StackName.Named("Fiction") }
         val inside = LibraryStacks.open(books, GroupBy.FOLDER, fiction.key)
         assertEquals(listOf("f1"), inside.books.titles())
         assertEquals(listOf("Sci-fi"), inside.stacks.names())

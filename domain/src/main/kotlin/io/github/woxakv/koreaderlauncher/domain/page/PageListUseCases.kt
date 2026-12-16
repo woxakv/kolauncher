@@ -16,11 +16,12 @@ fun interface HostedWidgetIdReleaser {
 class AddPageUseCase(
     private val repository: PageLayoutRepository,
     private val ids: ItemIdGenerator,
+    private val names: PageNames = PageNames.English,
 ) {
     /** Returns the new Page's id. */
     suspend operator fun invoke(): String {
         val id = ids.newId()
-        repository.update { layout -> layout.addPage(id, name = "Page ${layout.pages.size + 1}") }
+        repository.update { layout -> layout.addPage(id, name = names.page(layout.pages.size + 1)) }
         return id
     }
 }
@@ -73,12 +74,12 @@ class TurnPageUseCase(private val repository: PageLayoutRepository) {
 }
 
 /** A ready-made set of widgets the user adds as a new Page. */
-enum class PagePreset(val label: String, val pageName: String) {
+enum class PagePreset {
     /** A Clock over an App List: nothing else, for a quiet home screen. */
-    MINIMAL("Minimal", "Minimal"),
+    MINIMAL,
 
     /** Currently Reading, Reading Stats and a Bookshelf, which are Reading widgets of this app. */
-    READING_DASHBOARD("Reading dashboard", "Reading"),
+    READING_DASHBOARD,
 }
 
 /** The new Page and how many of the preset's widgets could not be placed. */
@@ -97,10 +98,11 @@ class AddPagePresetUseCase(
     private val addHostedWidget: AddHostedWidgetUseCase? = null,
     /** This app's package, whose Reading widgets the dashboard is made of. */
     private val ownPackage: String = "",
+    private val names: PageNames = PageNames.English,
 ) {
     suspend operator fun invoke(preset: PagePreset): PresetResult {
         val pageId = ids.newId()
-        repository.update { layout -> layout.addPage(pageId, name = preset.pageName) }
+        repository.update { layout -> layout.addPage(pageId, name = names.preset(preset)) }
         val target = PageTarget(pageId, grid = null)
         var skipped = 0
         when (preset) {

@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -34,7 +35,7 @@ class HighlightOfTheDayGlanceWidget(
         val initial = load()
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val drawn = DrawnContent(context)
-        provideReadingContent(context) { dark, _ ->
+        provideReadingContent(context, ReadingWidgetKind.HIGHLIGHT_OF_THE_DAY) { dark, _ ->
             // update() does not run provideGlance again while a session lives, so the highlight is
             // re-read inside the composition each time refresh() bumps the count.
             val refreshCount = currentState(REFRESH_COUNT_KEY)

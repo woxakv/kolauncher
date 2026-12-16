@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.page
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -59,13 +61,16 @@ internal fun PageIndicator(
     modifier: Modifier = Modifier,
 ) {
     val color = MaterialTheme.colorScheme.onBackground
+    val position = stringResource(R.string.page_position, current + 1, count)
+    val next = stringResource(R.string.next_page)
+    val previous = stringResource(R.string.previous_page)
     Row(
         horizontalArrangement = Arrangement.spacedBy(KoSpacing.S),
         modifier = modifier.semantics {
-            contentDescription = "Page ${current + 1} of $count"
+            contentDescription = position
             customActions = listOf(
-                CustomAccessibilityAction("Next page") { onStep(PageStep.NEXT); true },
-                CustomAccessibilityAction("Previous page") { onStep(PageStep.PREVIOUS); true },
+                CustomAccessibilityAction(next) { onStep(PageStep.NEXT); true },
+                CustomAccessibilityAction(previous) { onStep(PageStep.PREVIOUS); true },
             )
         },
     ) {

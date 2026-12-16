@@ -1,5 +1,17 @@
 package io.github.woxakv.koreaderlauncher.app.widget
 
+import androidx.compose.runtime.key
+import java.util.Locale
+import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetTextLook
+import io.github.woxakv.koreaderlauncher.domain.appearance.filesOf
+import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
+import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingWidgetKind
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.currentState
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.GlanceId
+import androidx.datastore.preferences.core.Preferences
 import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetPaperInk
 import android.content.Context
 import android.content.res.Configuration
@@ -23,9 +35,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** What a Reading widget says before there is anything to show. */
-internal const val SETUP_MESSAGE = "Open KoLauncher to set up"
-
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 private interface WidgetAppearanceEntryPoint {
@@ -40,24 +49,30 @@ internal data class WidgetLook(
     val accent: WidgetAccent,
     val paperInk: String,
     val textScale: Float = 1f,
-    /** The Custom font, or null for the system font. */
-    val typeface: Typeface? = null,
-)
+    val fonts: FontSettings = FontSettings(),
+    /** The loaded Custom fonts by id. */
+    val typefaces: Map<String, Typeface> = emptyMap(),
+) {
+    /** What a widget of [kind] with [overrides] draws its text in. */
+    fun textLook(kind: ReadingWidgetKind, overrides: WidgetTextOverrides) = WidgetTextLook(
+        typefaces = kind.sizes.keys.mapNotNull { role ->
+            fonts.resolve(role, typefaces.keys, overrides.fonts[role])?.let(typefaces::get)?.let { role to it }
+        }.toMap(),
+        factors = kind.sizes.keys.associateWith { overrides.sizeFactor(kind, it) },
+    )
+}
 
-/** The loaded Custom font, kept while the file is unchanged so a look compares equal. */
+/** The loaded Custom fonts, each kept while its file is unchanged so a look compares equal. */
 private object WidgetTypefaces {
-    private var path: String? = null
-    private var modified = 0L
-    private var cached: Typeface? = null
+    private val cached = mutableMapOf<String, Pair<Long, Typeface>>()
 
     @Synchronized
-    fun of(file: File?): Typeface? {
-        if (file == null || !file.exists()) return null
-        if (file.path == path && file.lastModified() == modified && cached != null) return cached
-        val loaded = runCatching { Typeface.createFromFile(file) }.getOrNull()
-        path = file.path
-        modified = file.lastModified()
-        cached = loaded
+    fun of(file: File): Typeface? {
+        if (!file.exists()) return null
+        val modified = file.lastModified()
+        cached[file.path]?.takeIf { it.first == modified }?.let { return it.second }
+        val loaded = runCatching { Typeface.createFromFile(file) }.getOrNull() ?: return null
+        cached[file.path] = modified to loaded
         return loaded
     }
 }
@@ -67,8 +82,10 @@ private fun looks(context: Context): Flow<WidgetLook> {
     return entry.appearanceSettings().appearance.map {
         // The drawing code reads the Paper and Ink from here, so set them before anything draws.
         WidgetPaperInk.update(it)
-        val typeface = it.customFontName?.let { WidgetTypefaces.of(entry.customFonts().storedFontFile()) }
-        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor, typeface)
+        val typefaces = entry.customFonts().filesOf(it.fonts)
+            .mapNotNull { (id, file) -> WidgetTypefaces.of(file)?.let { face -> id to face } }
+            .toMap()
+        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor, it.fonts, typefaces)
     }
 }
 
@@ -90,6 +107,12 @@ internal suspend fun readingWidgetAccent(context: Context): Int? {
     return accent.forTheme(isDark(context, theme))
 }
 
+/** What the placed widget [id] draws its text in now; for bitmaps made before a composition. */
+internal suspend fun readingWidgetText(context: Context, id: GlanceId, kind: ReadingWidgetKind): WidgetTextLook {
+    val state: Preferences = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+    return looks(context).first().textLook(kind, state.toTextOverrides())
+}
+
 /**
  * [provideContent] in the launcher's theme. The theme is collected inside the composition, so a
  * widget whose Glance session is still alive restyles without being provided again. [content]'s
@@ -99,6 +122,7 @@ internal suspend fun readingWidgetAccent(context: Context): Int? {
  */
 internal suspend fun GlanceAppWidget.provideReadingContent(
     context: Context,
+    kind: ReadingWidgetKind,
     content: @Composable (dark: Boolean, accent: Int?) -> Unit,
 ): Nothing {
     val looks = looks(context)
@@ -106,16 +130,18 @@ internal suspend fun GlanceAppWidget.provideReadingContent(
 
     provideContent {
         val look by looks.collectAsState(initial)
-        val (theme, widgetAccent, _, textScale, typeface) = look
+        val (theme, widgetAccent, _, textScale) = look
         val dark = isDark(context, theme)
+        val text = look.textLook(kind, currentState<Preferences>().toTextOverrides())
         ReadingWidgetTheme(
             theme,
             widgetAccent,
             dark = dark.takeIf { theme != ThemeMode.FOLLOW_SYSTEM },
             textScale = textScale,
-            typeface = typeface,
+            text = text,
         ) {
-            content(dark, widgetAccent.forTheme(dark))
+            // Texts are read as the content is composed, so a change of App language starts it again.
+            key(Locale.getDefault().toLanguageTag()) { content(dark, widgetAccent.forTheme(dark)) }
         }
     }
 }

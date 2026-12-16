@@ -29,20 +29,28 @@ data class PageLayout(
     companion object {
         const val FIRST_PAGE_ID = "home"
 
-        /** What a fresh install shows: one Page with a Clock at the top. */
-        fun firstLaunch() = PageLayout(
+        /** What a fresh install shows: one Page with a Clock at the top and an App List under it. */
+        fun firstLaunch(homeName: String = PageNames.English.home()) = PageLayout(
             pages = listOf(
                 Page(
                     id = FIRST_PAGE_ID,
-                    name = "Home",
+                    name = homeName,
                     items = listOf(
                         PageItem(
                             id = "first-clock",
                             col = 0,
                             row = 0,
-                            spanX = FIRST_CLOCK_SPAN_X,
+                            spanX = FIRST_SPAN_X,
                             spanY = DEFAULT_CLOCK_SPAN_Y,
                             widget = LauncherWidget.Clock(),
+                        ),
+                        PageItem(
+                            id = "first-app-list",
+                            col = 0,
+                            row = DEFAULT_CLOCK_SPAN_Y,
+                            spanX = FIRST_SPAN_X,
+                            spanY = defaultAppListSpanY(DEFAULT_APP_LIST_SLOT_COUNT),
+                            widget = LauncherWidget.AppList(),
                         ),
                     ),
                 ),
@@ -50,10 +58,11 @@ data class PageLayout(
         )
 
         /** Narrow enough for a phone-width grid, which hasn't been measured yet on first launch. */
-        private const val FIRST_CLOCK_SPAN_X = 6
+        private const val FIRST_SPAN_X = 6
 
         /** One empty Page: what is left when a stored layout can't be read. */
-        fun initial() = PageLayout(pages = listOf(Page(id = FIRST_PAGE_ID, name = "Home")))
+        fun initial(homeName: String = PageNames.English.home()) =
+            PageLayout(pages = listOf(Page(id = FIRST_PAGE_ID, name = homeName)))
     }
 }
 

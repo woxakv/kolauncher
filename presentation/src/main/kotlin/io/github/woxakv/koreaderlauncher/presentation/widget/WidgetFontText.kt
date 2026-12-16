@@ -1,8 +1,10 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Typeface
+import android.text.Spanned
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -30,17 +32,26 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * The launcher's Custom font as a [Typeface], or null for the system font. Glance and RemoteViews
- * cannot load a font file, so with a font set the Reading widgets draw their text as images
- * ([WidgetText]); with none they keep their ordinary text.
+ * What one Reading widget draws each Type role's text in: the Custom font, absent for the system font,
+ * and how much its built-in size is scaled. Glance and RemoteViews cannot load a font file, so text
+ * with a Custom font is drawn as an image ([WidgetText]); the rest stays ordinary text.
  */
-val LocalWidgetTypeface = staticCompositionLocalOf<Typeface?> { null }
+data class WidgetTextLook(
+    val typefaces: Map<TextRole, Typeface> = emptyMap(),
+    val factors: Map<TextRole, Float> = emptyMap(),
+) {
+    fun typeface(role: TextRole): Typeface? = typefaces[role]
+
+    fun factor(role: TextRole): Float = factors[role] ?: 1f
+}
+
+val LocalWidgetText = staticCompositionLocalOf { WidgetTextLook() }
 
 /** Room kept off the widget's width for the padding around a line of text. */
 private val DEFAULT_SIDE_ROOM = 16.dp
 
 /**
- * Text in a Reading widget. Ordinary Glance [Text] unless a Custom font is set, then the same text
+ * Text of [role] in a Reading widget. Ordinary Glance [Text] unless the role has a Custom font, then the same text
  * drawn in that font as an image that reads [text] aloud. [maxWidth] is the room the text may take
  * before it wraps; the widget's width less a small margin when not given.
  */
@@ -48,13 +59,18 @@ private val DEFAULT_SIDE_ROOM = 16.dp
 internal fun WidgetText(
     text: CharSequence,
     style: TextStyle,
+    role: TextRole,
     modifier: GlanceModifier = GlanceModifier,
     maxLines: Int = Int.MAX_VALUE,
     maxWidth: Dp? = null,
 ) {
-    val typeface = LocalWidgetTypeface.current
+    val look = LocalWidgetText.current
+    // Glance's Text drops styled spans (the bold word in a sentence), so such text is always drawn.
+    val typeface = look.typeface(role) ?: Typeface.DEFAULT.takeIf { text is Spanned && look.typefaces.isNotEmpty() }
+    val factor = look.factor(role)
+    val fontSize = style.fontSize?.takeIf { it.isSp }?.let { it * factor }
     if (typeface == null) {
-        Text(text = text.toString(), style = style, modifier = modifier, maxLines = maxLines)
+        Text(text = text.toString(), style = style.copy(fontSize = fontSize ?: style.fontSize), modifier = modifier, maxLines = maxLines)
         return
     }
     val context = LocalContext.current
@@ -68,7 +84,7 @@ internal fun WidgetText(
         TextAlign.End, TextAlign.Right -> Layout.Alignment.ALIGN_OPPOSITE
         else -> Layout.Alignment.ALIGN_NORMAL
     }
-    val sizePx = style.fontSize?.takeIf { it.isSp }?.let { it.value * density * fontScale } ?: (14f * density * fontScale)
+    val sizePx = fontSize?.let { it.value * density * fontScale } ?: (14f * factor * density * fontScale)
     val widthPx = (room.value * density).roundToInt().coerceAtLeast(8)
     val image = remember(text.toString(), typeface, sizePx, colour, bold, align, widthPx, maxLines) {
         renderFontText(text, typeface, sizePx, colour, bold, align, widthPx, maxLines)

@@ -1,15 +1,24 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetDrawerTextUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
+import io.github.woxakv.koreaderlauncher.presentation.FakeCustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
+import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetRoleFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetDefaultFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RenameFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AttachFontFileUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AddFontUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyAppearanceLookUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearancePreset
 import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundImageStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
-import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
-import io.github.woxakv.koreaderlauncher.domain.appearance.ImportCustomFontUseCase
-import io.github.woxakv.koreaderlauncher.domain.appearance.ResetCustomFontUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetBoldTextUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetLabelAlignmentUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetReduceAnimationsUseCase
@@ -37,6 +46,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -61,6 +71,8 @@ class AppearanceSettingsViewModelTest {
 
     private val appearanceSettings = FakeAppearanceSettingsRepository()
     private val fonts = FakeCustomFontStore()
+    private var lastFontId = 0
+    private val widgetsUsing = mutableMapOf<String, List<String>>()
     private val viewModel by lazy {
         AppearanceSettingsViewModel(
             appearanceSettings = appearanceSettings,
@@ -70,6 +82,7 @@ class AppearanceSettingsViewModelTest {
             setBoldText = SetBoldTextUseCase(appearanceSettings),
             stepTextScale = StepTextScaleUseCase(appearanceSettings),
             setLabelAlignment = SetLabelAlignmentUseCase(appearanceSettings),
+            setDrawerText = SetDrawerTextUseCase(appearanceSettings),
             setReduceAnimations = SetReduceAnimationsUseCase(appearanceSettings),
             setSlideBetweenPages = SetSlideBetweenPagesUseCase(appearanceSettings),
             setReadingTextSize = io.github.woxakv.koreaderlauncher.domain.appearance.SetReadingTextSizeUseCase(appearanceSettings),
@@ -79,8 +92,15 @@ class AppearanceSettingsViewModelTest {
             setCornerRadius = SetCornerRadiusUseCase(appearanceSettings),
             setTextSize = SetTextSizeUseCase(appearanceSettings),
             setBorderWidth = SetBorderWidthUseCase(appearanceSettings),
-            importCustomFont = ImportCustomFontUseCase(appearanceSettings, fonts),
-            resetCustomFont = ResetCustomFontUseCase(appearanceSettings, fonts),
+            addFont = AddFontUseCase(appearanceSettings, fonts) { "font-${++lastFontId}" },
+            attachFontFile = AttachFontFileUseCase(appearanceSettings, fonts),
+            renameFont = RenameFontUseCase(appearanceSettings),
+            deleteFont = DeleteFontUseCase(appearanceSettings, fonts),
+            setDefaultFont = SetDefaultFontUseCase(appearanceSettings),
+            setRoleFont = SetRoleFontUseCase(appearanceSettings),
+            fontStore = fonts,
+            fontWidgets = { id -> widgetsUsing[id].orEmpty() },
+            names = io.github.woxakv.koreaderlauncher.presentation.language.FakeScreenNames,
             applyEinkPreset = testApplyEinkPreset(appearanceSettings),
             importBackgroundImage = ImportBackgroundImageUseCase(appearanceSettings, noImages),
             removeBackgroundImage = RemoveBackgroundImageUseCase(appearanceSettings, noImages),
@@ -365,39 +385,106 @@ class AppearanceSettingsViewModelTest {
         assertTrue(appearanceSettings.appearance.value.shadowStyle.isDefault)
     }
 
+    private val literata = FontSettings(listOf(CustomFont("a", "Literata")), default = FontRef.Added("a"))
+
+    private val storedFonts get() = appearanceSettings.appearance.value.fonts
+
     @Test
-    fun `a picked font is copied into app storage and remembered by name`() = runTest {
+    fun `an added font is listed under its file name and offered for naming`() = runTest {
         fonts.nextImport = "Literata.ttf"
 
         viewModel.onFontPicked("content://fonts/literata")
         advanceUntilIdle()
 
-        assertEquals(listOf("content://fonts/literata"), fonts.imported)
-        assertEquals("Literata.ttf", appearanceSettings.appearance.value.customFontName)
+        assertEquals(listOf(CustomFont("font-1", "Literata")), storedFonts.fonts)
+        assertEquals(FontRef.System, storedFonts.default)
+        assertEquals("font-1", viewModel.fontToName.value)
         assertFalse(viewModel.fontRejected.value)
+
+        viewModel.onRenameFont("font-1", "Reading")
+        advanceUntilIdle()
+        assertEquals("Reading", storedFonts.fonts.single().name)
+        assertNull(viewModel.fontToName.value)
     }
 
     @Test
-    fun `a file that is not a font is rejected and the current font kept`() = runTest {
-        appearanceSettings.appearance.value = AppearanceSettings(customFontName = "Literata.ttf")
+    fun `a file that is not a font is rejected and nothing is added`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(fonts = literata)
         fonts.nextImport = null
 
         viewModel.onFontPicked("content://docs/notes.pdf")
         advanceUntilIdle()
 
-        assertEquals("Literata.ttf", appearanceSettings.appearance.value.customFontName)
+        assertEquals(literata, storedFonts)
         assertTrue(viewModel.fontRejected.value)
     }
 
     @Test
-    fun `resetting the font deletes the copy and goes back to the system font`() = runTest {
-        appearanceSettings.appearance.value = AppearanceSettings(customFontName = "Literata.ttf")
+    fun `a listed font without a file is marked missing and takes a file of its name`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(fonts = literata)
+        backgroundScope.launch { viewModel.missingFonts.collect {} }
+        runCurrent()
+        advanceUntilIdle()
+        assertEquals(setOf("a"), viewModel.missingFonts.value)
 
-        viewModel.onResetFont()
+        fonts.nextImport = "literata.otf"
+        viewModel.onFontPicked("content://fonts/literata")
         advanceUntilIdle()
 
-        assertTrue(fonts.cleared)
-        assertNull(appearanceSettings.appearance.value.customFontName)
+        assertEquals(listOf("a"), storedFonts.fonts.map { it.id })
+        assertEquals(emptySet<String>(), viewModel.missingFonts.value)
+    }
+
+    @Test
+    fun `the Default and a role can be given a font, and a role can follow the Default again`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(fonts = literata)
+
+        viewModel.onDefaultFontSelected(FontRef.System)
+        viewModel.onRoleFontSelected(TextRole.QUOTE, FontRef.Added("a"))
+        advanceUntilIdle()
+        assertEquals(FontRef.System, storedFonts.default)
+        assertEquals(mapOf(TextRole.QUOTE to FontRef.Added("a")), storedFonts.roles)
+
+        viewModel.onRoleFontSelected(TextRole.QUOTE, null)
+        advanceUntilIdle()
+        assertTrue(storedFonts.roles.isEmpty())
+    }
+
+    @Test
+    fun `deleting a font first says where it is used`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(
+            fonts = literata.withRole(TextRole.QUOTE, FontRef.Added("a")),
+        )
+        fonts.files["a"] = java.io.File("a")
+        widgetsUsing["a"] = listOf("Bookshelf widget")
+
+        viewModel.onAskDeleteFont("a")
+        advanceUntilIdle()
+
+        assertEquals(
+            DeleteFontRequest("a", "Literata", listOf("Default font", "Quote", "Bookshelf widget")),
+            viewModel.deleteRequest.value,
+        )
+        assertEquals(1, storedFonts.fonts.size)
+
+        viewModel.onConfirmDeleteFont()
+        advanceUntilIdle()
+        assertEquals(FontSettings(), storedFonts)
+        assertTrue(fonts.files.isEmpty())
+        assertNull(viewModel.deleteRequest.value)
+    }
+
+    @Test
+    fun `deleting the app drawer's font says so`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(
+            fonts = literata.withRole(TextRole.QUOTE, null).copy(default = FontRef.System),
+            drawerText = DrawerText(FontRef.Added("a")),
+        )
+
+        viewModel.onAskDeleteFont("a")
+        advanceUntilIdle()
+
+        assertEquals(listOf("App drawer"), viewModel.deleteRequest.value?.places)
     }
 
     @Test
@@ -406,7 +493,7 @@ class AppearanceSettingsViewModelTest {
             theme = ThemeMode.DARK,
             homeBackgroundOpacity = 30,
             drawerBackgroundOpacity = 20,
-            customFontName = "Literata.ttf",
+            fonts = FontSettings(listOf(CustomFont("a", "Literata"))),
             textScale = 1.3f,
             labelAlignment = HorizontalAlignment.END,
         )
@@ -419,7 +506,7 @@ class AppearanceSettingsViewModelTest {
                 theme = ThemeMode.LIGHT,
                 homeBackgroundOpacity = 100,
                 drawerBackgroundOpacity = 100,
-                customFontName = "Literata.ttf",
+                fonts = FontSettings(listOf(CustomFont("a", "Literata"))),
                 boldText = true,
                 textScale = 1.3f,
                 labelAlignment = HorizontalAlignment.END,
@@ -456,23 +543,6 @@ class AppearanceSettingsViewModelTest {
         assertFalse(appearance.boldText)
         assertFalse(appearance.reduceAnimations)
     }
-}
-
-private class FakeCustomFontStore : CustomFontStore {
-    var nextImport: String? = null
-    val imported = mutableListOf<String>()
-    var cleared = false
-
-    override suspend fun import(uri: String): String? {
-        imported += uri
-        return nextImport
-    }
-
-    override suspend fun clear() {
-        cleared = true
-    }
-
-    override suspend fun storedFontFile(): java.io.File? = null
 }
 
 private val noImages = object : BackgroundImageStore {

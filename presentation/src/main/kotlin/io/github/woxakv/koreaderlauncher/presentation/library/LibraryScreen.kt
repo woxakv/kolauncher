@@ -1,5 +1,10 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import io.github.woxakv.koreaderlauncher.presentation.language.text
+import io.github.woxakv.koreaderlauncher.presentation.R
+import io.github.woxakv.koreaderlauncher.presentation.language.label
 import io.github.woxakv.koreaderlauncher.domain.gestures.stepPage
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyHandler
 import androidx.compose.foundation.rememberScrollState
@@ -83,11 +88,12 @@ fun LibraryScreen(
     var page by rememberSaveable { mutableIntStateOf(0) }
     // Back leaves an open Stack before it leaves the tab.
     BackHandler(enabled = state.stackTitle != null) { onBack() }
+    val resources = LocalContext.current.resources
 
     Column(modifier = modifier.fillMaxSize().padding(KoSpacing.M)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Library", style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle), modifier = Modifier.weight(1f))
-            onReceive?.let { KoButton(onClick = it, label = "Receive", variant = KoButtonVariant.Secondary) }
+            Text(stringResource(R.string.library_title), style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle), modifier = Modifier.weight(1f))
+            onReceive?.let { KoButton(onClick = it, label = stringResource(R.string.receive), variant = KoButtonVariant.Secondary) }
         }
         Spacer(Modifier.height(KoSpacing.M))
         KoTextField(
@@ -96,7 +102,7 @@ fun LibraryScreen(
                 page = 0
                 onQueryChange(it)
             },
-            placeholder = "Search title, author or series",
+            placeholder = stringResource(R.string.search_library),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(KoSpacing.S))
@@ -110,7 +116,7 @@ fun LibraryScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(KoSpacing.S))
-        Text("Group by", style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
+        Text(stringResource(R.string.group_by_title), style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
         KoFilterChipRow(
             options = GroupBy.entries.map { it to it.label },
             selected = state.groupBy,
@@ -122,8 +128,8 @@ fun LibraryScreen(
         )
         state.stackTitle?.let { title ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                KoButton(onClick = { page = 0; onBack() }, label = "Back", variant = KoButtonVariant.Text)
-                Text(title, style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader), modifier = Modifier.weight(1f))
+                KoButton(onClick = { page = 0; onBack() }, label = stringResource(R.string.back), variant = KoButtonVariant.Text)
+                Text(title.text(resources), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader), modifier = Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(KoSpacing.S))
@@ -138,7 +144,7 @@ fun LibraryScreen(
             Column(Modifier.fillMaxSize()) {
                 if (shown.isEmpty() && state.stacks.isEmpty()) {
                     Text(
-                        if (state.libraryEmpty) "No books found in your Books folder yet" else "No book matches your search",
+                        if (state.libraryEmpty) stringResource(R.string.no_books_found) else stringResource(R.string.no_book_matches),
                         style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
                         modifier = Modifier.padding(vertical = KoSpacing.M),
                     )
@@ -154,7 +160,7 @@ fun LibraryScreen(
                                 onClick = { onOpenBook(book) },
                                 leading = { BookCover(book) },
                                 trailing = {
-                                    KoButton(onClick = { onShareBook(book) }, label = "Share", variant = KoButtonVariant.Text)
+                                    KoButton(onClick = { onShareBook(book) }, label = stringResource(R.string.share), variant = KoButtonVariant.Text)
                                 },
                             )
                         }
@@ -168,18 +174,18 @@ fun LibraryScreen(
                         ) {
                             KoButton(
                                 onClick = { page = if (shownPage == 0) pages - 1 else shownPage - 1 },
-                                label = "Previous",
+                                label = stringResource(R.string.previous),
                                 variant = KoButtonVariant.Text,
                             )
                             Text(
-                                "Page ${shownPage + 1} of $pages",
+                                stringResource(R.string.page_of, shownPage + 1, pages),
                                 style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.weight(1f),
                             )
                             KoButton(
                                 onClick = { page = if (shownPage == pages - 1) 0 else shownPage + 1 },
-                                label = "Next",
+                                label = stringResource(R.string.next),
                                 variant = KoButtonVariant.Text,
                             )
                         }
@@ -200,9 +206,11 @@ private fun StackGrid(stacks: List<BookStack>, onOpen: (key: String) -> Unit) {
             row.forEach { stack ->
                 val density = LocalDensity.current.density
                 val first = stack.covers.firstOrNull()?.coverPath
-                val bitmap by produceState<ImageBitmap?>(null, first, stack.name, stack.count, dark) {
+                val resources = LocalContext.current.resources
+                val name = stack.name.text(resources)
+                val bitmap by produceState<ImageBitmap?>(null, first, name, stack.count, dark) {
                     value = withContext(Dispatchers.Default) {
-                        stackTileBitmap(first, stack.name, stack.count, CoverSize(STACK_PX, STACK_PX * 3 / 2, density = density), dark)
+                        stackTileBitmap(first, name, stack.count, CoverSize(STACK_PX, STACK_PX * 3 / 2, density = density), dark)
                             .asImageBitmap()
                     }
                 }
@@ -214,7 +222,7 @@ private fun StackGrid(stacks: List<BookStack>, onOpen: (key: String) -> Unit) {
                     bitmap?.let {
                         Image(
                             bitmap = it,
-                            contentDescription = "${stack.name}, ${if (stack.count == 1) "1 book" else "${stack.count} books"}",
+                            contentDescription = "$name, ${resources.getQuantityString(R.plurals.book_count, stack.count, stack.count)}",
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } ?: Spacer(Modifier.fillMaxWidth().aspectRatio(2f / 3f))
@@ -250,8 +258,9 @@ private const val COVER_ROW_DP = 44
 private const val STACKS_PER_ROW = 3
 private const val STACK_PX = 240
 
+@Composable
 private fun LibraryBook.progressLabel(): String? = when {
-    finished -> "Finished"
-    progress > 0f -> "${(progress * 100).toInt()}%"
+    finished -> stringResource(R.string.book_finished)
+    progress > 0f -> stringResource(R.string.percent, (progress * 100).toInt())
     else -> null
 }

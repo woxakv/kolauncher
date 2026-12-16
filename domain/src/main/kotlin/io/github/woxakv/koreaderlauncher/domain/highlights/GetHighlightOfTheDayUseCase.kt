@@ -4,6 +4,7 @@ import io.github.woxakv.koreaderlauncher.core.time.TimeProvider
 import io.github.woxakv.koreaderlauncher.core.time.today
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryBook
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryMessage
+import io.github.woxakv.koreaderlauncher.domain.library.Notice
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryRepository
 import io.github.woxakv.koreaderlauncher.domain.library.WidgetTap
 import kotlinx.coroutines.flow.first
@@ -43,7 +44,7 @@ class GetHighlightOfTheDayUseCase(
             .flatMap { book -> book.highlights.map { book to it } }
         if (all.isEmpty()) {
             return HighlightOfTheDay.Empty(
-                LibraryMessage(if (status.scanned) "No highlights yet" else "Still scanning your Library"),
+                LibraryMessage(if (status.scanned) Notice.NoHighlights else Notice.StillScanningLibrary),
             )
         }
         val (book, highlight) = all[Random(time.today().toEpochDay()).nextInt(all.size)]

@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.hostedwidget
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoDialog
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoFullScreenDialog
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoButton
@@ -95,6 +97,7 @@ fun HostedWidgetFlow(
     }
 
     if (state.visible) {
+        val names = launcherKinds.associateWith { stringResource(it.label) }
         WidgetPickerDialog(
             query = state.query,
             groups = state.groups,
@@ -104,7 +107,7 @@ fun HostedWidgetFlow(
             onTabSelected = viewModel::onTabSelected,
             onQueryChange = viewModel::onQueryChange,
             onPick = viewModel::onWidgetChosen,
-            launcherKinds = launcherKinds.matching(state.query),
+            launcherKinds = launcherKinds.matching(state.query) { names.getValue(it) },
             onPickLauncher = { kind ->
                 viewModel.onDismiss()
                 onPickLauncher(kind)
@@ -115,11 +118,9 @@ fun HostedWidgetFlow(
     }
 }
 
-internal const val LAUNCHER_WIDGETS_HEADING = "KoLauncher Widgets"
-
 /** The Launcher widgets whose name contains [query], ignoring case; all of them for a blank query. */
-internal fun List<LauncherWidgetKind>.matching(query: String): List<LauncherWidgetKind> =
-    filter { it.label.contains(query.trim(), ignoreCase = true) }
+internal fun List<LauncherWidgetKind>.matching(query: String, name: (LauncherWidgetKind) -> String): List<LauncherWidgetKind> =
+    filter { name(it).contains(query.trim(), ignoreCase = true) }
 
 /** Full-screen list of widgets: the Launcher widgets first, then the Hosted ones grouped by app. */
 @Composable
@@ -145,13 +146,13 @@ private fun WidgetPickerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S),
                 ) {
-                    Text("Add Widget", style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
-                    KoButton(onClick = onDismiss, label = "Cancel", variant = KoButtonVariant.Text)
+                    Text(stringResource(R.string.add_widget), style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle))
+                    KoButton(onClick = onDismiss, label = stringResource(R.string.cancel), variant = KoButtonVariant.Text)
                 }
                 KoTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = "Search widgets",
+                    placeholder = stringResource(R.string.search_widgets),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M),
                 )
                 if (tabs.isNotEmpty() && !searchesAllProfiles) DrawerTabs(tabs, selectedTab, onTabSelected)
@@ -160,7 +161,7 @@ private fun WidgetPickerDialog(
                     if (launcherKinds.isNotEmpty() && (tabs.isEmpty() || searchesAllProfiles || selectedTab == ProfileType.PERSONAL)) {
                         item(key = "app:launcher") {
                             Text(
-                                LAUNCHER_WIDGETS_HEADING,
+                                stringResource(R.string.kolauncher_widgets),
                                 style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader),
                                 modifier = Modifier.padding(start = KoSpacing.M, end = KoSpacing.M, top = KoSpacing.M, bottom = KoSpacing.XS),
                             )
@@ -168,7 +169,7 @@ private fun WidgetPickerDialog(
                         }
                         items(launcherKinds, key = { "launcher:${it.name}" }) { kind ->
                             Text(
-                                kind.label,
+                                stringResource(kind.label),
                                 style = MaterialTheme.typography.styleFor(KoTextRole.Body),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -237,31 +238,31 @@ fun HostedWidgetOptionsDialog(
                             onDismiss()
                             onConfigure()
                         },
-                        label = "Configure",
+                        label = stringResource(R.string.configure),
                         variant = KoButtonVariant.Secondary,
                     )
                 }
                 ItemCardSection()
                 if (overlapsOthers) {
-                    Text("Stacking", style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
+                    Text(stringResource(R.string.stacking), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader))
                     StackingAction.entries.forEach { action ->
                         KoButton(onClick = { onRestack(action) }, label = action.label, variant = KoButtonVariant.Text)
                     }
                 } else {
-                    Text("Move it by dragging and resize it from its corner.")
+                    Text(stringResource(R.string.move_resize_hint))
                 }
             }
         },
-        confirmButton = { KoButton(onClick = onDismiss, label = "OK", variant = KoButtonVariant.Primary) },
+        confirmButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.ok), variant = KoButtonVariant.Primary) },
     )
 }
 
 private val StackingAction.label: String
-    get() = when (this) {
-        StackingAction.BRING_TO_FRONT -> "Bring to Front"
-        StackingAction.BRING_FORWARD -> "Bring Forward"
-        StackingAction.SEND_BACKWARD -> "Send Backward"
-        StackingAction.SEND_TO_BACK -> "Send to Back"
+    @Composable get() = when (this) {
+        StackingAction.BRING_TO_FRONT -> stringResource(R.string.bring_to_front)
+        StackingAction.BRING_FORWARD -> stringResource(R.string.bring_forward)
+        StackingAction.SEND_BACKWARD -> stringResource(R.string.send_backward)
+        StackingAction.SEND_TO_BACK -> stringResource(R.string.send_to_back)
     }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

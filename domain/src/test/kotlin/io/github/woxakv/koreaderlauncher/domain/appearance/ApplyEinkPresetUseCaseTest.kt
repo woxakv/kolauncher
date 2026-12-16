@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.domain.appearance
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.DrawerText
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -17,11 +18,12 @@ class ApplyEinkPresetUseCaseTest {
         override suspend fun setThemeMode(mode: ThemeMode) { writes += "theme=$mode" }
         override suspend fun setHomeBackgroundOpacity(percent: Int) { writes += "homeBackgroundOpacity=$percent" }
         override suspend fun setDrawerBackgroundOpacity(percent: Int) { writes += "drawerBackgroundOpacity=$percent" }
-        override suspend fun setCustomFontName(name: String?) { writes += "customFontName=$name" }
+        override suspend fun updateFonts(change: (FontSettings) -> FontSettings) { writes += "fonts" }
         override suspend fun setBackgroundImage(name: String?) = Unit
 
         override suspend fun setBoldText(enabled: Boolean) { writes += "boldText=$enabled" }
         override suspend fun setTextScale(scale: Float) { writes += "textScale=$scale" }
+        override suspend fun setDrawerText(text: DrawerText) { writes += "drawerText" }
         override suspend fun setLabelAlignment(alignment: HorizontalAlignment) { writes += "labelAlignment=$alignment" }
         override suspend fun setReduceAnimations(enabled: Boolean) { writes += "reduceAnimations=$enabled" }
         override suspend fun setCardFill(dark: Boolean, color: Int?) { writes += "cardFill" }

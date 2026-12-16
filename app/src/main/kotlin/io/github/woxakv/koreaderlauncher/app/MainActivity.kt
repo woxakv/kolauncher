@@ -1,5 +1,10 @@
 package io.github.woxakv.koreaderlauncher.app
 
+import android.os.Build
+import io.github.woxakv.koreaderlauncher.domain.language.AppLanguageRepository
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -71,6 +76,9 @@ class MainActivity : ComponentActivity() {
     lateinit var appearanceSettings: AppearanceSettingsRepository
 
     @Inject
+    lateinit var appLanguage: AppLanguageRepository
+
+    @Inject
     lateinit var gestureBindings: GestureBindingsRepository
 
     private val volumeKeyRegistry = VolumeKeyRegistry()
@@ -83,6 +91,8 @@ class MainActivity : ComponentActivity() {
     private var systemAnimationScale = 1f
     private val animationScale = ReduceAnimationsDurationScale { systemAnimationScale }
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // On recreation the NavController restores its own back stack; replaying
@@ -90,6 +100,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) request(intent)
         applyStatusBarSetting()
         applyReduceAnimationsSetting()
+        redrawOnAppLanguageChange()
         lifecycleScope.launch { gestureBindings.bindings.collect { currentGestures = it } }
         setContent {
             CompositionLocalProvider(
@@ -162,6 +173,12 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             appearanceSettings.appearance.collect { animationScale.reduceAnimations = it.reduceAnimations }
         }
+    }
+
+    /** Android 13 and later recreate the activity themselves. */
+    private fun redrawOnAppLanguageChange() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        lifecycleScope.launch { appLanguage.language.distinctUntilChanged().drop(1).collect { recreate() } }
     }
 
     override fun onResume() {

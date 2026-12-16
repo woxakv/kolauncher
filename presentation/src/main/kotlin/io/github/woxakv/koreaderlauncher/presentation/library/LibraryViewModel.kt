@@ -9,6 +9,7 @@ import io.github.woxakv.koreaderlauncher.domain.library.LibraryBook
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryRepository
 import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryStacks
+import io.github.woxakv.koreaderlauncher.domain.library.StackName
 import io.github.woxakv.koreaderlauncher.domain.library.listLibrary
 import io.github.woxakv.koreaderlauncher.domain.scheduler.WidgetRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,7 @@ data class LibraryTabState(
     /** The Stacks to show: the top ones, or those inside the open Stack (a folder's subfolders). Empty while searching. */
     val stacks: List<BookStack> = emptyList(),
     /** The name of the open Stack, or null at the top. */
-    val stackTitle: String? = null,
+    val stackTitle: StackName? = null,
 )
 
 @HiltViewModel
@@ -72,7 +73,7 @@ class LibraryViewModel @Inject constructor(
         val top = LibraryStacks.stacks(ordered, by)
         if (open == null) return@combine LibraryTabState(emptyList(), query, sort, books.isEmpty(), by, top)
         val inside = LibraryStacks.open(ordered, by, open)
-        val title = top.firstOrNull { it.key == open }?.name ?: open.substringAfterLast('/')
+        val title = top.firstOrNull { it.key == open }?.name ?: StackName.Named(open.substringAfterLast('/'))
         LibraryTabState(inside.books, query, sort, books.isEmpty(), by, inside.stacks, title)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryTabState())
 

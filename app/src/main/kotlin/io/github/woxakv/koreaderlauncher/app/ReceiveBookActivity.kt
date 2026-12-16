@@ -1,7 +1,9 @@
 package io.github.woxakv.koreaderlauncher.app
 
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +13,7 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.woxakv.koreaderlauncher.R
 import io.github.woxakv.koreaderlauncher.app.widget.WidgetUpdateScheduler
 import io.github.woxakv.koreaderlauncher.domain.receive.ReceiveBookUseCase
 import io.github.woxakv.koreaderlauncher.domain.receive.ReceiveResult
@@ -30,6 +33,8 @@ class ReceiveBookActivity : ComponentActivity() {
     @Inject
     lateinit var receiveBook: ReceiveBookUseCase
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The streams are opened now, while the share's read grant lasts, and copied in the application's
@@ -37,9 +42,11 @@ class ReceiveBookActivity : ComponentActivity() {
         val shared = sharedUris(intent).map { uri -> displayName(uri) to open(uri) }
         val app = applicationContext
         val receive = receiveBook
+        // The activity's resources are in the App language on every Android version.
+        val words = resources
         copyScope.launch {
             val results = shared.map { (name, stream) -> receive(name ?: "") { stream } }
-            Handler(Looper.getMainLooper()).post { say(app, summary(results)) }
+            Handler(Looper.getMainLooper()).post { say(app, summary(words, results)) }
             if (results.any { it is ReceiveResult.Saved }) WidgetUpdateScheduler(app).requestLibraryRescan()
         }
         finish()
@@ -68,17 +75,16 @@ class ReceiveBookActivity : ComponentActivity() {
         }
     }.getOrNull() ?: uri.lastPathSegment
 
-    private fun summary(results: List<ReceiveResult>): String {
+    private fun summary(words: Resources, results: List<ReceiveResult>): String {
         val saved = results.filterIsInstance<ReceiveResult.Saved>()
         return when {
-            results.isEmpty() -> "Nothing to save"
-            saved.size == 1 && results.size == 1 -> "Saved ${saved.single().name} in your Books folder"
-            saved.isNotEmpty() -> "Saved ${saved.size} of ${results.size} books in your Books folder"
-            results.any { it is ReceiveResult.NoBooksFolder } -> "Choose your Books folder in KoLauncher first"
-            results.any { it is ReceiveResult.NeedsWriteAccess } ->
-                "Choose your Books folder again in KoLauncher to allow saving books"
-            results.all { it is ReceiveResult.NotABook } -> "Not a book KoLauncher knows"
-            else -> "Couldn't save the book"
+            results.isEmpty() -> words.getString(R.string.receive_nothing)
+            saved.size == 1 && results.size == 1 -> words.getString(R.string.receive_saved_one, saved.single().name)
+            saved.isNotEmpty() -> words.getQuantityString(R.plurals.receive_saved_some, results.size, saved.size, results.size)
+            results.any { it is ReceiveResult.NoBooksFolder } -> words.getString(R.string.receive_no_folder)
+            results.any { it is ReceiveResult.NeedsWriteAccess } -> words.getString(R.string.receive_read_only)
+            results.all { it is ReceiveResult.NotABook } -> words.getString(R.string.receive_not_a_book)
+            else -> words.getString(R.string.receive_failed)
         }
     }
 

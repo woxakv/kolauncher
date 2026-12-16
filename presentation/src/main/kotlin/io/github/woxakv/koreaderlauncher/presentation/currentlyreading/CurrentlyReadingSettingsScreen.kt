@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.presentation.currentlyreading
 
+import androidx.compose.ui.res.stringResource
+import io.github.woxakv.koreaderlauncher.presentation.language.label
+import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.compose.runtime.Composable
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoSection
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoSwitchRow
@@ -17,23 +20,23 @@ fun CurrentlyReadingSettingsScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    LibraryWidgetSettingsScreen("Currently Reading", onSave, onCancel, onRescan = null) {
-        KoSection("Cover") {
+    LibraryWidgetSettingsScreen(stringResource(R.string.widget_currently_reading), onSave, onCancel, onRescan = null) {
+        KoSection(stringResource(R.string.cover)) {
             KoSwitchRow(
-                title = "Show cover",
+                title = stringResource(R.string.show_cover),
                 checked = settings.showCover,
                 onCheckedChange = { onChange(settings.copy(showCover = it)) },
-                supporting = "Off shows only the title, author and progress.",
+                supporting = stringResource(R.string.currently_reading_no_cover),
             )
         }
         SectionGap()
         if (settings.showCover) OptionsRadioGroup(
-            title = "Cover size",
+            title = stringResource(R.string.cover_size_title),
             options = CoverSizeChoice.entries,
             selected = settings.coverSize,
             label = {
                 when (it) {
-                    CoverSizeChoice.AUTO -> "Auto: fits the widget"
+                    CoverSizeChoice.AUTO -> stringResource(R.string.cover_size_auto_fit)
                     else -> it.label
                 }
             },

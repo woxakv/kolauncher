@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.widget
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -91,11 +92,12 @@ fun BookshelfWidgetContent(
             val bar = SetBarMetrics.of(setBarSize)
             val barShown = showSetBar && shelf.totalSets > 1
             val barHeight = if (barShown) bar.height else 0.dp
-            // A title or the heading: one line of text.
+            // A title or the heading: one line of text, each in its own size.
             val lineHeight = plateLineHeight()
-            val headingHeight = if (shelf.heading != null) lineHeight else 0.dp
+            val headingLineHeight = plateLineHeight(TextRole.SECTION_HEADER)
+            val headingHeight = if (shelf.heading != null) headingLineHeight else 0.dp
             // The width of the whole cover bitmap, which keeps 2:3 and includes shadow and tags.
-            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight, titles = shelf.titlesShown)
+            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight, titles = shelf.titlesShown, headingLineHeight = headingLineHeight)
             val titled = fit.titled
             val coverWidth = fit.width
             val coverHeight = coverWidth * 1.5f
@@ -107,7 +109,7 @@ fun BookshelfWidgetContent(
                             modifier = GlanceModifier.fillMaxWidth().height(headingHeight),
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            PlateText(heading, dark, fontSize = WIDGET_CAPTION_SMALL, fontWeight = FontWeight.Bold)
+                            PlateText(heading, dark, fontSize = WIDGET_CAPTION_SMALL, fontWeight = FontWeight.Bold, role = TextRole.SECTION_HEADER)
                         }
                     }
                     repeat(layout.rows) { row ->
@@ -167,13 +169,14 @@ private fun SetBar(shelf: BookshelfUi.Books, bar: SetBarMetrics, dark: Boolean, 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SetArrow("\u2039", "Previous page", bar, dark, onSet(shelf.previousSet))
+        SetArrow("\u2039", LocalContext.current.getString(R.string.previous_page), bar, dark, onSet(shelf.previousSet))
         WidgetText(
-            text = "Page ${shelf.set + 1} of ${shelf.totalSets}",
+            text = LocalContext.current.getString(R.string.page_of, shelf.set + 1, shelf.totalSets),
             style = TextStyle(color = ColorProvider(Color(widgetColours(dark).secondaryText)), fontSize = bar.labelSp.sp, textAlign = TextAlign.Center),
+            role = TextRole.CAPTION,
             maxLines = 1,
         )
-        SetArrow("\u203A", "Next page", bar, dark, onSet(shelf.nextSet))
+        SetArrow("\u203A", LocalContext.current.getString(R.string.next_page), bar, dark, onSet(shelf.nextSet))
     }
 }
 
@@ -198,8 +201,10 @@ private fun SetArrow(glyph: String, description: String, bar: SetBarMetrics, dar
 
 /** The height of one line of a label, which grows with the font size setting. */
 @Composable
-internal fun plateLineHeight(): Dp =
-    plateLineHeight(LocalContext.current.resources.configuration.fontScale, LocalWidgetTextScale.current)
+internal fun plateLineHeight(role: TextRole = TextRole.CAPTION): Dp = plateLineHeight(
+    LocalContext.current.resources.configuration.fontScale,
+    LocalWidgetTextScale.current * LocalWidgetText.current.factor(role),
+)
 
 /**
  * One line of text beside or under a cover, drawn straight on the Page (or the Card). Ellipsised past
@@ -214,9 +219,11 @@ internal fun PlateText(
     modifier: GlanceModifier = GlanceModifier,
     fontWeight: FontWeight = FontWeight.Normal,
     maxWidth: Dp? = null,
+    role: TextRole = TextRole.CAPTION,
 ) {
     WidgetText(
         text = text,
+        role = role,
         modifier = modifier.padding(horizontal = TITLE_PLATE_PADDING),
         style = TextStyle(
             color = ColorProvider(Color(widgetColours(dark).text)),

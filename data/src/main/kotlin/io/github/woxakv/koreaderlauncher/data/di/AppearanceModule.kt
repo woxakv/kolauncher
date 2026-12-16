@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.data.di
 
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetDrawerTextUseCase
 import android.content.Context
 import dagger.Module
 import dagger.Provides
@@ -19,8 +20,12 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowStyleUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyEinkPresetUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
-import io.github.woxakv.koreaderlauncher.domain.appearance.ImportCustomFontUseCase
-import io.github.woxakv.koreaderlauncher.domain.appearance.ResetCustomFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetRoleFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetDefaultFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RenameFontUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AttachFontFileUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.AddFontUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetDrawerBackgroundOpacityUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetHomeBackgroundOpacityUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetAccentColorUseCase
@@ -46,10 +51,13 @@ import kotlinx.coroutines.Dispatchers
 import java.util.UUID
 import javax.inject.Singleton
 
-/** Appearance settings, the custom font slot, and the E-ink preset with its device detection. */
+/** Appearance settings, the Custom fonts, and the E-ink preset with its device detection. */
 @Module
 @InstallIn(SingletonComponent::class)
 object AppearanceModule {
+
+    @Provides
+    fun provideSetDrawerTextUseCase(settings: AppearanceSettingsRepository) = SetDrawerTextUseCase(settings)
 
     @Provides
     @Singleton
@@ -138,12 +146,25 @@ object AppearanceModule {
     fun provideSetSlideBetweenPagesUseCase(settings: AppearanceSettingsRepository) = SetSlideBetweenPagesUseCase(settings)
 
     @Provides
-    fun provideImportCustomFontUseCase(settings: AppearanceSettingsRepository, fonts: CustomFontStore) =
-        ImportCustomFontUseCase(settings, fonts)
+    fun provideAddFontUseCase(settings: AppearanceSettingsRepository, fonts: CustomFontStore) =
+        AddFontUseCase(settings, fonts) { UUID.randomUUID().toString() }
 
     @Provides
-    fun provideResetCustomFontUseCase(settings: AppearanceSettingsRepository, fonts: CustomFontStore) =
-        ResetCustomFontUseCase(settings, fonts)
+    fun provideAttachFontFileUseCase(settings: AppearanceSettingsRepository, fonts: CustomFontStore) =
+        AttachFontFileUseCase(settings, fonts)
+
+    @Provides
+    fun provideRenameFontUseCase(settings: AppearanceSettingsRepository) = RenameFontUseCase(settings)
+
+    @Provides
+    fun provideDeleteFontUseCase(settings: AppearanceSettingsRepository, fonts: CustomFontStore) =
+        DeleteFontUseCase(settings, fonts)
+
+    @Provides
+    fun provideSetDefaultFontUseCase(settings: AppearanceSettingsRepository) = SetDefaultFontUseCase(settings)
+
+    @Provides
+    fun provideSetRoleFontUseCase(settings: AppearanceSettingsRepository) = SetRoleFontUseCase(settings)
 
     @Provides
     fun provideDeviceInfoProvider(@ApplicationContext context: Context): DeviceInfoProvider =

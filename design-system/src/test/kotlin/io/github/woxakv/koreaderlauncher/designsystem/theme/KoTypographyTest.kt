@@ -3,6 +3,7 @@ package io.github.woxakv.koreaderlauncher.designsystem.theme
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class KoTypographyTest {
@@ -56,5 +57,20 @@ class KoTypographyTest {
         assertEquals(30f, t.styleFor(KoTextRole.Body).lineHeight.value, 0f)
         assertEquals(15f, t.styleFor(KoTextRole.Caption).fontSize.value, 0f)
         assertEquals(28f, t.styleFor(KoTextRole.ScreenTitle).fontSize.value, 0f)
+    }
+
+    @Test
+    fun `a role with its own font uses it and the others keep the default`() {
+        val t = koTypography(
+            fontFamily = FontFamily.Serif,
+            boldText = false,
+            sizes = KoTextSizes(quote = 24),
+            roleFonts = mapOf(KoTextRole.Quote to FontFamily.Cursive, KoTextRole.Caption to null),
+        )
+
+        assertEquals(FontFamily.Cursive, t.styleFor(KoTextRole.Quote).fontFamily)
+        assertEquals(24, t.styleFor(KoTextRole.Quote).fontSize.value.toInt())
+        assertNull(t.styleFor(KoTextRole.Caption).fontFamily)
+        assertEquals(FontFamily.Serif, t.styleFor(KoTextRole.Body).fontFamily)
     }
 }

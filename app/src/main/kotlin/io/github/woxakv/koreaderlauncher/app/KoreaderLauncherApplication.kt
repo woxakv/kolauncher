@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.app
 
+import io.github.woxakv.koreaderlauncher.data.language.AppLocale
+import android.os.LocaleList
+import io.github.woxakv.koreaderlauncher.domain.language.AppLanguageRepository
 import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetPaperInk
 import android.app.Application
 import android.util.Log
@@ -37,8 +40,20 @@ class KoreaderLauncherApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var widgetAccentSync: WidgetAccentSync
 
+    @Inject
+    lateinit var appLanguage: AppLanguageRepository
+
+    /** The language widgets were last drawn in. */
+    private var drawnLocales: LocaleList? = null
+
     override fun onCreate() {
         super.onCreate()
+        AppLocale.apply(this)
+        drawnLocales = resources.configuration.locales
+        // A widget keeps its text until it is drawn again.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            appLanguage.language.distinctUntilChanged().drop(1).collect { widgetRefresh.requestImmediateRefresh() }
+        }
         // Frees widget ids leaked by a crash mid-add or by a removed Page; once per process.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             runCatching { reconcileHostedWidgets() }
@@ -57,6 +72,17 @@ class KoreaderLauncherApplication : Application(), Configuration.Provider {
                     runCatching { widgetAccentSync.sync() }
                         .onFailure { Log.w("KoreaderLauncher", "Reading widget Accent sync failed", it) }
                 }
+        }
+    }
+
+    /** A new system language, or Android 13's per-app one. Earlier versions lose the choice here, so it is applied again. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLocale.apply(this)
+        val locales = resources.configuration.locales
+        if (locales != drawnLocales) {
+            drawnLocales = locales
+            widgetRefresh.requestImmediateRefresh()
         }
     }
 

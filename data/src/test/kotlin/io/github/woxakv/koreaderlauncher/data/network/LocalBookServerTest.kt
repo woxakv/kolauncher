@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.data.network
 
+import io.github.woxakv.koreaderlauncher.domain.receive.ReceivePageWords
 import io.github.woxakv.koreaderlauncher.domain.receive.ReceiveResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -21,7 +22,7 @@ class LocalBookServerTest {
 
     @Test
     fun `a file posted to the secret address arrives, and any other address is refused`() {
-        val server = LocalBookServer()
+        val server = LocalBookServer(ReceivePageWords.English)
         val received = mutableListOf<Pair<String, String>>()
         val endpoint = server.start(onUpload = { name, open ->
             received += name to String(open().readBytes())

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
 import io.github.woxakv.koreaderlauncher.domain.page.AppSlot
@@ -15,6 +16,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.Page
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
+import io.github.woxakv.koreaderlauncher.domain.page.PageNames
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -27,7 +29,7 @@ class PageLayoutLocalDataSourceTest {
         .apply { deleteOnExit() }
         .let { file -> PreferenceDataStoreFactory.create(produceFile = { file }) }
 
-    private val dataSource = PageLayoutLocalDataSource(dataStore)
+    private val dataSource = PageLayoutLocalDataSource(dataStore, PageNames.English)
 
     private fun clock(id: String, alignment: HorizontalAlignment = HorizontalAlignment.START, app: AppId? = null) =
         PageItem(id = id, col = 1, row = 2, spanX = 3, spanY = 2, zIndex = 4, widget = LauncherWidget.Clock(alignment, app))
@@ -41,16 +43,19 @@ class PageLayoutLocalDataSourceTest {
 
         dataSource.update { layout }
 
-        assertEquals("second", PageLayoutLocalDataSource(dataStore).layout.first().currentPage.id)
+        assertEquals("second", PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first().currentPage.id)
     }
 
     @Test
-    fun `a fresh install has one Page with a Clock at the top`() = runTest {
+    fun `a fresh install has one Page with a Clock at the top and an App List under it`() = runTest {
         val page = dataSource.layout.first().pages.single()
 
-        val clock = page.items.single()
+        val (clock, appList) = page.items
         assertEquals(LauncherWidget.Clock(), clock.widget)
         assertEquals(0, clock.row)
+        assertEquals(LauncherWidget.AppList(), appList.widget)
+        assertEquals(clock.row + clock.spanY, appList.row)
+        assertEquals(clock.spanX, appList.spanX)
     }
 
     @Test
@@ -60,6 +65,21 @@ class PageLayoutLocalDataSourceTest {
         dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = listOf(list)))) }
 
         assertEquals(list, dataSource.layout.first().pages.single().items.single())
+    }
+
+    @Test
+    fun `Clock and App List keep their Advanced Appearance`() = runTest {
+        val items = listOf(
+            PageItem(
+                id = "clock", col = 0, row = 0, spanX = 4, spanY = 2,
+                widget = LauncherWidget.Clock(timeFont = FontRef.Added("a"), dateFont = FontRef.System, timeScale = 60, dateScale = 90),
+            ),
+            PageItem(id = "list", col = 0, row = 2, spanX = 4, spanY = 4, widget = LauncherWidget.AppList(font = FontRef.Added("b"), textSize = 30)),
+        )
+
+        dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = items))) }
+
+        assertEquals(items, dataSource.layout.first().pages.single().items)
     }
 
     @Test
@@ -92,7 +112,7 @@ class PageLayoutLocalDataSourceTest {
         dataSource.update { layout }
 
         assertEquals(layout, dataSource.layout.first())
-        assertEquals(layout, PageLayoutLocalDataSource(dataStore).layout.first())
+        assertEquals(layout, PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first())
     }
 
     @Test
@@ -143,14 +163,14 @@ class PageLayoutLocalDataSourceTest {
 
         val stored = dataStore.data.first()[stringPreferencesKey("page_layout")]!!
         assertEquals(false, stored.contains("date_screen_time"))
-        assertEquals(LauncherWidget.Clock(showDate = true), PageLayoutLocalDataSource(dataStore).layout.first().pages.single().items.single().widget)
+        assertEquals(LauncherWidget.Clock(showDate = true), PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first().pages.single().items.single().widget)
     }
 
     @Test
     fun `a Clock's show-date option is saved, and a Clock stored without it keeps it off`() = runTest {
         val withDate = PageItem(id = "d", col = 0, row = 0, spanX = 4, spanY = 2, widget = LauncherWidget.Clock(showDate = true))
         dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = listOf(withDate)))) }
-        assertEquals(withDate, PageLayoutLocalDataSource(dataStore).layout.first().pages.single().items.single())
+        assertEquals(withDate, PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first().pages.single().items.single())
 
         dataStore.edit {
             it[stringPreferencesKey("page_layout")] = """
@@ -198,7 +218,7 @@ class PageLayoutLocalDataSourceTest {
 
         dataSource.update { layout }
 
-        assertEquals(layout, PageLayoutLocalDataSource(dataStore).layout.first())
+        assertEquals(layout, PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first())
     }
 
     @Test

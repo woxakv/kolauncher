@@ -1,5 +1,6 @@
 package io.github.woxakv.koreaderlauncher.presentation.settings
 
+import io.github.woxakv.koreaderlauncher.presentation.language.FakeScreenNames
 import io.github.woxakv.koreaderlauncher.domain.apps.AppCatalog
 import io.github.woxakv.koreaderlauncher.domain.gestures.GestureBindings
 import io.github.woxakv.koreaderlauncher.domain.gestures.GestureTarget
@@ -50,7 +51,7 @@ class GestureSettingsViewModelTest {
     private val locker = FakeScreenLocker(granted = false)
 
     private fun TestScope.viewModel(): GestureSettingsViewModel {
-        val viewModel = GestureSettingsViewModel(bindings, catalog, shortcuts, settings, locker)
+        val viewModel = GestureSettingsViewModel(bindings, catalog, shortcuts, settings, locker, FakeScreenNames)
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
         return viewModel

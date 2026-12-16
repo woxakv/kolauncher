@@ -48,7 +48,7 @@ internal fun SettingsSections(modifier: Modifier = Modifier, content: @Composabl
 internal fun <T> ColumnScope.ChoiceRows(
     options: List<T>,
     selected: T,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
     options.forEachIndexed { index, option ->
