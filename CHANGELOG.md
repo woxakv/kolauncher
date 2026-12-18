@@ -5,6 +5,49 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+### Added
+- **Several Background pictures.** Settings > Appearance > Background now takes as many pictures as you like. Tap one to
+  make it current, remove one, or Remove all to go back to a solid background. Your current picture is kept as the first.
+- **Rotate your Background pictures.** With two or more pictures, a Rotate pictures switch moves to the next one after the
+  hours you type (0.5 is 30 minutes), In order or Random. It changes when you open the launcher, with no background timer. A Backup keeps the Rotation settings (the pictures are chosen again).
+- **Every tab is an entry in the app drawer**, beside your apps: Library (once the Books folder is chosen), Vocabulary,
+  Reading stats and Settings. Stats and Vocabulary are no longer hidden from the drawer without a KOReader folder.
+- **Arrangement** for the app drawer (Settings > App Drawer) and for each App List (its options): keep a **List**, now
+  with an **Icons only** choice, or switch to a **Grid** with the name under each icon or icons alone. A Grid has 2 to 6
+  **Columns** (4 by default) and an App List Grid fills row by row. Each list also sets its **icon size** (Small,
+  Medium, Large, Extra large). Work and Private Space apps keep Android's corner badge on the icon.
+
+- **Icon packs**: in Settings > Appearance > Advanced settings > Icons, choose an installed icon pack (the standard
+  Android format, so Arcticons works) and the app drawer and App Lists draw their icons from it. An app the pack does
+  not cover keeps its own icon, and a pack you uninstall leaves the choice in place with the apps' own icons shown.
+  A Backup holds the pack by name. Most packs are drawn for dark backgrounds, so pick a light variant (or the Dark
+  theme) to see them.
+
+- **Grayscale icons**: a switch beside the icon pack choice that draws every app icon in grays, from an icon pack or
+  not. Off by default; a Backup keeps it.
+
+- **The Library tab remembers its Sort and Group by** after you close the launcher, and keeps your search while you
+  switch tabs and come back. A Bookshelf tap that opens a Stack no longer changes your Group by. A Backup holds them.
+- **A more compact Library tab.** One bar at the bottom holds a filter button, the search and `‹ 2/4 ›` paging (it
+  wraps at the ends). The filter button opens a dialog with Sort, Group by and Receive a Book; tap outside it or
+  press Back to close it. Books are compact rows (small cover, title, author · progress) and Share moved to each row's
+  ⋮ menu.
+
+### Changed
+- **External and Gap spacing** replace the Side margins (Settings > Pages & Widgets): External is the padding between a
+  widget's content and the edge of its box, Gap the space between the items inside a widget (the title, author and
+  bar of Current book, the rows of Stats, the covers of a Bookshelf), both 0 to 48 dp. A widget's box never changes
+  size. If you already had Side margins they stay as they were, with nothing added above or below until you change
+  External. Every widget's Options has a **Spacing** section to give it its own External and Gap, or follow the global
+  ones. The Reading widgets no longer have built-in padding of their own.
+- **The Page grid fills the screen**: the width and height left over after whole cells are now shared across the
+  columns and rows instead of leaving blank space at the sides and bottom, which was noticeable on small screens.
+  Cells are slightly wider or taller than the cell size you chose; your widgets keep their columns and rows.
+- A Backup is now version 3 to hold the Arrangements. Older Backup files still import, but older KoLauncher versions
+  reject a version 3 file as newer.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
