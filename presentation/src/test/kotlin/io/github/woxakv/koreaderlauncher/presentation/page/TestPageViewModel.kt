@@ -12,7 +12,10 @@ import io.github.woxakv.koreaderlauncher.domain.page.RestackItemUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.TurnPageUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.AddPageUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.ItemIdGenerator
+import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
+import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 import io.github.woxakv.koreaderlauncher.domain.page.SetItemCardUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.SetItemSpacingUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.UpdateLauncherWidgetUseCase
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetHost
@@ -39,6 +42,13 @@ internal fun testPageViewModel(
     restackItem = RestackItemUseCase(layoutRepository),
     updateWidget = UpdateLauncherWidgetUseCase(layoutRepository),
     setItemCard = SetItemCardUseCase(layoutRepository),
+    setItemSpacing = SetItemSpacingUseCase(
+        layoutRepository,
+        object : WidgetSettingsStore {
+            override suspend fun read(widget: HostedWidget) = emptyMap<String, Any>()
+            override suspend fun write(widget: HostedWidget, settings: Map<String, Any>) = Unit
+        },
+    ),
     addPage = AddPageUseCase(layoutRepository, ItemIdGenerator { java.util.UUID.randomUUID().toString() }),
     turnPage = TurnPageUseCase(layoutRepository),
     launchWidgetApp = LaunchWidgetAppUseCase(appActions),

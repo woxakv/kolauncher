@@ -54,10 +54,14 @@ data class AppearanceSettings(
     /** The size of each type role in sp, on top of [textScale]. */
     val textSizes: TextSizes = TextSizes(),
     /**
-     * The stored picture drawn behind every screen in place of the system wallpaper, or null.
-     * The two opacities cover it the same way.
+     * The current Background picture: the stored file drawn behind every screen in place of the system
+     * wallpaper, or null. The two opacities cover it the same way.
      */
     val backgroundImage: String? = null,
+    /** Every Background picture the user added, in the order added. [backgroundImage] is one of them. */
+    val backgroundImages: List<String> = emptyList(),
+    /** Moves [backgroundImage] on through [backgroundImages] after a set time. Off by default. */
+    val backgroundRotation: BackgroundRotation = BackgroundRotation(),
     /** Off by default. See AccentResolver for how the mode and colour become a drawn colour. */
     val accentMode: AccentMode = AccentMode.OFF,
     /** The picked colour as 0xRRGGBB, used when [accentMode] is Custom; null until one is picked. */

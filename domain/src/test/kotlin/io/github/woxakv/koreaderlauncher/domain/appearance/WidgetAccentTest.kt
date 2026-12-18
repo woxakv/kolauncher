@@ -61,6 +61,8 @@ class WidgetAccentTest {
         override suspend fun setDrawerBackgroundOpacity(percent: Int) = Unit
         override suspend fun updateFonts(change: (FontSettings) -> FontSettings) = TODO()
         override suspend fun setBackgroundImage(name: String?) = Unit
+        override suspend fun setBackgroundImages(names: List<String>) = Unit
+        override suspend fun setBackgroundRotation(rotation: BackgroundRotation) = Unit
         override suspend fun setBoldText(enabled: Boolean) = Unit
         override suspend fun setTextScale(scale: Float) = Unit
         override suspend fun setDrawerText(text: DrawerText) = Unit

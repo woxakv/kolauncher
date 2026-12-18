@@ -1,5 +1,8 @@
 package io.github.woxakv.koreaderlauncher.data.backup
 
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
+import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
 import io.github.woxakv.koreaderlauncher.domain.backup.BackupWidget
 import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
 import io.github.woxakv.koreaderlauncher.domain.backup.AppOverridesRestore
@@ -7,7 +10,10 @@ import io.github.woxakv.koreaderlauncher.domain.backup.DisabledDictionaries
 import io.github.woxakv.koreaderlauncher.domain.backup.VocabReviewBackup
 import io.github.woxakv.koreaderlauncher.domain.apps.AppOverrides
 import io.github.woxakv.koreaderlauncher.domain.apps.AppOverridesRepository
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.domain.apps.ArrangementKind
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.IconSize
 import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
 import io.github.woxakv.koreaderlauncher.domain.apps.UserProfile
 import io.github.woxakv.koreaderlauncher.domain.apps.UserProfilesRepository
@@ -125,6 +131,9 @@ class BackupManagerTest {
             shadowDp = 3,
             shadowStyle = io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle(4, 5, 0, 0x222222),
             backgroundImage = "picture.png",
+            backgroundRotation = io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation(
+                true, 2.5, io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder.RANDOM, 999L, listOf("x"),
+            ),
             accentMode = AccentMode.CUSTOM,
             accentColor = 0x1A73E8,
         )
@@ -176,7 +185,9 @@ class BackupManagerTest {
         val (literata, script) = restored.fonts.fonts.map { FontRef.Added(it.id) }
         assertEquals(literata, restored.fonts.default)
         assertEquals(mapOf(TextRole.QUOTE to script, TextRole.CAPTION to FontRef.System), restored.fonts.roles)
-        assertEquals(before.first.copy(backgroundImage = null, fonts = restored.fonts), restored)
+        // The picture files are not in a Backup, so what was shown and when is left to this device; the Rotation settings come back.
+        val rotation = before.first.backgroundRotation.copy(lastChangeAt = 0, shown = emptyList())
+        assertEquals(before.first.copy(backgroundImage = null, backgroundRotation = rotation, fonts = restored.fonts), restored)
         assertEquals(before.second, gestures.state.value)
         assertEquals(withoutHosted(before.third), pages.state.value)
     }
@@ -228,11 +239,15 @@ class BackupManagerTest {
     @Test
     fun `the drawer, grid, navigation bar and status bar settings are restored`() = runTest {
         launcher.autoOpenKeyboard.value = false
-        launcher.drawerIcons.value = IconPosition.RIGHT
+        launcher.drawerArrangement.value = Arrangement(kind = ArrangementKind.GRID, icons = IconPosition.RIGHT, gridLabels = false, columns = 5, size = IconSize.SMALL)
+        launcher.iconPack.value = "com.donnnno.arcticons"
+        launcher.grayscaleIcons.value = true
+        launcher.librarySort.value = LibrarySort.TITLE
+        launcher.libraryGroupBy.value = GroupBy.AUTHOR
         launcher.openSingleSearchMatch.value = true
         launcher.drawerVerticalAlignment.value = VerticalAlignment.BOTTOM
         launcher.gridCellSizeDp.value = 64
-        launcher.pageMarginDp.value = 24
+        launcher.pageSpacing.value = PageSpacing(externalHorizontalDp = 24, externalVerticalDp = 12, gapDp = 8)
         launcher.showStatusBar.value = true
         val nav = NavBarSettings(showOnHome = true, names = mapOf(NavTab.STATS to "Numbers"), hidden = setOf(NavTab.VOCABULARY))
         launcher.navBar.value = nav
@@ -243,11 +258,18 @@ class BackupManagerTest {
         backup.import(exported)
 
         assertEquals(false, launcher.autoOpenKeyboard.value)
-        assertEquals(IconPosition.RIGHT, launcher.drawerIcons.value)
+        assertEquals(
+            Arrangement(kind = ArrangementKind.GRID, icons = IconPosition.RIGHT, gridLabels = false, columns = 5, size = IconSize.SMALL),
+            launcher.drawerArrangement.value,
+        )
+        assertEquals("com.donnnno.arcticons", launcher.iconPack.value)
+        assertEquals(true, launcher.grayscaleIcons.value)
+        assertEquals(LibrarySort.TITLE, launcher.librarySort.value)
+        assertEquals(GroupBy.AUTHOR, launcher.libraryGroupBy.value)
         assertEquals(true, launcher.openSingleSearchMatch.value)
         assertEquals(VerticalAlignment.BOTTOM, launcher.drawerVerticalAlignment.value)
         assertEquals(64, launcher.gridCellSizeDp.value)
-        assertEquals(24, launcher.pageMarginDp.value)
+        assertEquals(PageSpacing(24, 12, 8), launcher.pageSpacing.value)
         assertEquals(true, launcher.showStatusBar.value)
         assertEquals(nav, launcher.navBar.value)
     }
@@ -435,6 +457,21 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `a Backup without a Rotation leaves this device's Rotation alone`() = runTest {
+        val mine = io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation(true, 6.0)
+        appearance.state.value = appearance.state.value.copy(backgroundRotation = mine)
+        val old = """
+            {"app":"KoLauncher","version":1,
+             "appearance":{"theme":"LIGHT"},
+             "gestures":{},"pages":{"pages":[{"id":"home","name":"Home","items":[]}]}}
+        """.trimIndent()
+
+        backup.import(old)
+
+        assertEquals(mine, appearance.state.value.backgroundRotation)
+    }
+
+    @Test
     fun `an old Backup's single background opacity applies to both Home and the App drawer`() = runTest {
         val old = """
             {"app":"KoLauncher","version":1,
@@ -591,12 +628,36 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `a Backup stores the custom colour as hex in version 2`() = runTest {
+    fun `a version 2 Backup restores the drawer as a List with its icon setting`() = runTest {
+        val old = """{"app":"KoLauncher","version":2,"appearance":{},"gestures":{},"pages":{"pages":[{"id":"home","name":"Home","items":[]}]},
+            "launcher":{"autoOpenKeyboard":true,"drawerIcons":"LEFT","openSingleSearchMatch":false,
+            "drawerVerticalAlignment":"TOP","gridCellSizeDp":48,"pageMarginDp":8,"navShowOnHome":false,
+            "navOrder":[],"navNames":{},"navHidden":[],"showStatusBar":false}}"""
+
+        backup.import(old)
+
+        assertEquals(Arrangement(icons = IconPosition.LEFT), launcher.drawerArrangement.value)
+    }
+
+    @Test
+    fun `a Backup from before External spacing keeps its side margin and nothing above or below`() = runTest {
+        val old = """{"app":"KoLauncher","version":2,"appearance":{},"gestures":{},"pages":{"pages":[{"id":"home","name":"Home","items":[]}]},
+            "launcher":{"autoOpenKeyboard":true,"drawerIcons":"OFF","openSingleSearchMatch":false,
+            "drawerVerticalAlignment":"TOP","gridCellSizeDp":48,"pageMarginDp":24,"navShowOnHome":false,
+            "navOrder":[],"navNames":{},"navHidden":[],"showStatusBar":false}}"""
+
+        backup.import(old)
+
+        assertEquals(PageSpacing(externalHorizontalDp = 24, externalVerticalDp = 0, gapDp = 0), launcher.pageSpacing.value)
+    }
+
+    @Test
+    fun `a Backup stores the custom colour as hex in version 3`() = runTest {
         appearance.state.value = AppearanceSettings(accentMode = AccentMode.CUSTOM, accentColor = 0x1A73E8)
 
         val exported = backup.export()
 
-        assertTrue(exported.contains("\"version\": 2"))
+        assertTrue(exported.contains("\"version\": 3"))
         assertTrue(exported.contains("\"accentMode\": \"CUSTOM\""))
         assertTrue(exported.contains("\"accentColor\": \"#1A73E8\""))
     }
@@ -670,6 +731,8 @@ class BackupManagerTest {
         override suspend fun setDrawerBackgroundOpacity(percent: Int) { state.value = state.value.copy(drawerBackgroundOpacity = AppearanceSettings.coerceOpacity(percent)) }
         override suspend fun updateFonts(change: (FontSettings) -> FontSettings) { state.value = state.value.copy(fonts = change(state.value.fonts)) }
         override suspend fun setBackgroundImage(name: String?) { state.value = state.value.copy(backgroundImage = name) }
+        override suspend fun setBackgroundImages(names: List<String>) { state.value = state.value.copy(backgroundImages = names) }
+        override suspend fun setBackgroundRotation(rotation: io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation) { state.value = state.value.copy(backgroundRotation = rotation) }
         override suspend fun setBoldText(enabled: Boolean) { state.value = state.value.copy(boldText = enabled) }
         override suspend fun setTextScale(scale: Float) { state.value = state.value.copy(textScale = AppearanceSettings.coerceTextScale(scale)) }
         override suspend fun setDrawerText(text: DrawerText) { state.value = state.value.copy(drawerText = text) }
@@ -731,21 +794,29 @@ class BackupManagerTest {
     private class FakeLauncher : LauncherSettingsRepository {
         var failWrites = false
         override val autoOpenKeyboard = MutableStateFlow(true)
-        override val drawerIcons = MutableStateFlow(IconPosition.OFF)
+        override val drawerArrangement = MutableStateFlow(Arrangement())
+        override val iconPack = MutableStateFlow<String?>(null)
+        override suspend fun setIconPack(packageName: String?) { iconPack.value = packageName }
+        override val grayscaleIcons = MutableStateFlow(false)
+        override suspend fun setGrayscaleIcons(enabled: Boolean) { grayscaleIcons.value = enabled }
+        override val librarySort = MutableStateFlow(LibrarySort.LATEST_OPENED)
+        override suspend fun setLibrarySort(sort: LibrarySort) { librarySort.value = sort }
+        override val libraryGroupBy = MutableStateFlow(GroupBy.NONE)
+        override suspend fun setLibraryGroupBy(groupBy: GroupBy) { libraryGroupBy.value = groupBy }
         override val openSingleSearchMatch = MutableStateFlow(false)
         override val drawerVerticalAlignment = MutableStateFlow(VerticalAlignment.TOP)
         override val gridCellSizeDp = MutableStateFlow(48)
-        override val pageMarginDp = MutableStateFlow(8)
+        override val pageSpacing = MutableStateFlow(PageSpacing(8, 8, 0))
         override val navBar = MutableStateFlow(NavBarSettings())
         override val learnedHomeGestures = MutableStateFlow(emptySet<HomeGesture>())
         override val showStatusBar = MutableStateFlow(false)
         override val onboardingCompleted = MutableStateFlow(true)
         override suspend fun setAutoOpenKeyboard(enabled: Boolean) { if (failWrites) error("disk"); autoOpenKeyboard.value = enabled }
-        override suspend fun setDrawerIcons(position: IconPosition) { drawerIcons.value = position }
+        override suspend fun setDrawerArrangement(arrangement: Arrangement) { drawerArrangement.value = arrangement }
         override suspend fun setOpenSingleSearchMatch(enabled: Boolean) { openSingleSearchMatch.value = enabled }
         override suspend fun setDrawerVerticalAlignment(alignment: VerticalAlignment) { drawerVerticalAlignment.value = alignment }
         override suspend fun setGridCellSizeDp(cellSizeDp: Int) { gridCellSizeDp.value = cellSizeDp }
-        override suspend fun setPageMarginDp(marginDp: Int) { pageMarginDp.value = marginDp }
+        override suspend fun setPageSpacing(spacing: PageSpacing) { pageSpacing.value = spacing }
         override suspend fun setNavBar(settings: NavBarSettings) { navBar.value = settings }
         override suspend fun setHomeGestureLearned(gesture: HomeGesture) = Unit
         override suspend fun setShowStatusBar(show: Boolean) { showStatusBar.value = show }
@@ -753,11 +824,15 @@ class BackupManagerTest {
 
         fun copyFrom(other: FakeLauncher) {
             autoOpenKeyboard.value = other.autoOpenKeyboard.value
-            drawerIcons.value = other.drawerIcons.value
+            drawerArrangement.value = other.drawerArrangement.value
+            iconPack.value = other.iconPack.value
+            grayscaleIcons.value = other.grayscaleIcons.value
+            librarySort.value = other.librarySort.value
+            libraryGroupBy.value = other.libraryGroupBy.value
             openSingleSearchMatch.value = other.openSingleSearchMatch.value
             drawerVerticalAlignment.value = other.drawerVerticalAlignment.value
             gridCellSizeDp.value = other.gridCellSizeDp.value
-            pageMarginDp.value = other.pageMarginDp.value
+            pageSpacing.value = other.pageSpacing.value
             navBar.value = other.navBar.value
             showStatusBar.value = other.showStatusBar.value
         }

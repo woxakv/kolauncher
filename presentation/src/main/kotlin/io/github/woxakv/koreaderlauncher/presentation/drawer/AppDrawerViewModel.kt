@@ -13,9 +13,10 @@ import io.github.woxakv.koreaderlauncher.domain.apps.UserProfilesRepository
 import io.github.woxakv.koreaderlauncher.domain.apps.searchByLabel
 import io.github.woxakv.koreaderlauncher.domain.apps.sectionByProfile
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
+import io.github.woxakv.koreaderlauncher.domain.repository.StorageAccessRepository
+import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
 import io.github.woxakv.koreaderlauncher.domain.shortcuts.PinnedShortcut
 import io.github.woxakv.koreaderlauncher.domain.shortcuts.PinnedShortcutsRepository
-import io.github.woxakv.koreaderlauncher.domain.usecase.HasKoreaderAccessUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,7 @@ class AppDrawerViewModel @Inject constructor(
     private val appActions: AppActions,
     private val launcherSettings: LauncherSettingsRepository,
     private val shortcuts: PinnedShortcutsRepository,
-    private val hasKoreaderAccess: HasKoreaderAccessUseCase,
+    private val storageAccess: StorageAccessRepository,
     private val names: ScreenNames,
 ) : ViewModel() {
 
@@ -50,11 +51,8 @@ class AppDrawerViewModel @Inject constructor(
 
     private val requestedTab = MutableStateFlow(ProfileType.PERSONAL)
 
-    /**
-     * Whether the KOReader folder is chosen. Stats and Vocabulary are listed only then (false until
-     * read), so a launcher with no Reading source shows none of the Reading screens.
-     */
-    private val koreaderAccess = MutableStateFlow(false)
+    /** Whether the Books folder is chosen: the Library tab is listed only then (false until read). */
+    private val booksAccess = MutableStateFlow(false)
 
     private val drawerContent = combine(
         catalog.visibleApps(),
@@ -66,7 +64,7 @@ class AppDrawerViewModel @Inject constructor(
         DrawerInputs(apps, profiles, query, autoOpenKeyboard, pinned)
     }
 
-    private val drawerState = combine(drawerContent, requestedTab, koreaderAccess) { inputs, requested, hasKoreader ->
+    private val drawerState = combine(drawerContent, requestedTab, booksAccess) { inputs, requested, hasBooks ->
         val (apps, profiles, query, autoOpenKeyboard, pinned) = inputs
         // Tabs appear only when more than one profile exists; the open one
         // falls back to Personal if its profile went away.
@@ -80,7 +78,10 @@ class AppDrawerViewModel @Inject constructor(
 
         val entries = apps.map(DrawerEntry::App) +
             pinned.map(DrawerEntry::Shortcut) +
-            if (hasKoreader) DrawerScreen.entries.map { DrawerEntry.Screen(it, names.drawerScreen(it)) } else emptyList()
+            // Every tab is an entry of its own; the Library has books to show only once their folder is chosen.
+            DrawerScreen.entries
+                .filter { it != DrawerScreen.LIBRARY || hasBooks }
+                .map { DrawerEntry.Screen(it, names.drawerScreen(it)) }
         // A query looks in every profile at once; the tabs only browse the empty search.
         val searchesAllProfiles = tabs.isNotEmpty() && query.isNotBlank()
         val privateLocked = profiles.any { it.type == ProfileType.PRIVATE && it.isPaused }
@@ -110,10 +111,10 @@ class AppDrawerViewModel @Inject constructor(
 
     val state: StateFlow<AppDrawerUiState> = combine(
         drawerState,
-        launcherSettings.drawerIcons,
+        launcherSettings.drawerArrangement,
         launcherSettings.drawerVerticalAlignment,
-    ) { state, icons, alignment ->
-        state.copy(icons = icons, verticalAlignment = alignment)
+    ) { state, arrangement, alignment ->
+        state.copy(arrangement = arrangement, verticalAlignment = alignment)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppDrawerUiState())
 
     private val _events = Channel<AppDrawerEvent>(Channel.BUFFERED)
@@ -125,7 +126,7 @@ class AppDrawerViewModel @Inject constructor(
     private var typedForward = false
 
     init {
-        viewModelScope.launch { koreaderAccess.value = hasKoreaderAccess() }
+        viewModelScope.launch { booksAccess.value = storageAccess.hasAccess(StorageTarget.BOOKS) }
         viewModelScope.launch {
             // One collector, so a launch can't come twice for the same text.
             state.collect { current ->

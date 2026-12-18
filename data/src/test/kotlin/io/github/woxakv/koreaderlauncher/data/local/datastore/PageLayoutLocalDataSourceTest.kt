@@ -7,6 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.domain.apps.ArrangementKind
+import io.github.woxakv.koreaderlauncher.domain.apps.IconSize
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
 import io.github.woxakv.koreaderlauncher.domain.page.AppSlot
 import io.github.woxakv.koreaderlauncher.domain.page.ListDirection
@@ -15,6 +18,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.Page
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
 import io.github.woxakv.koreaderlauncher.domain.page.PageNames
 import kotlinx.coroutines.flow.first
@@ -60,11 +64,52 @@ class PageLayoutLocalDataSourceTest {
 
     @Test
     fun `an App List keeps its icon setting`() = runTest {
-        val list = PageItem(id = "list", col = 0, row = 0, spanX = 4, spanY = 4, widget = LauncherWidget.AppList(icons = IconPosition.RIGHT))
+        val list = PageItem(id = "list", col = 0, row = 0, spanX = 4, spanY = 4, widget = LauncherWidget.AppList(arrangement = Arrangement(icons = IconPosition.RIGHT)))
 
         dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = listOf(list)))) }
 
         assertEquals(list, dataSource.layout.first().pages.single().items.single())
+    }
+
+    @Test
+    fun `an App List keeps a Grid with its label, columns and icon size`() = runTest {
+        val grid = Arrangement(kind = ArrangementKind.GRID, gridLabels = false, columns = 3, size = IconSize.SMALL)
+        val list = PageItem(id = "list", col = 0, row = 0, spanX = 4, spanY = 4, widget = LauncherWidget.AppList(arrangement = grid))
+
+        dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = listOf(list)))) }
+
+        assertEquals(list, PageLayoutLocalDataSource(dataStore, PageNames.English).layout.first().pages.single().items.single())
+    }
+
+    @Test
+    fun `an App List saved before Arrangements reads back as a List with its icon setting`() = runTest {
+        dataStore.edit {
+            it[stringPreferencesKey("page_layout")] = """
+                {"pages":[{"id":"home","name":"Home","items":[
+                  {"id":"l","col":0,"row":0,"spanX":4,"spanY":4,"widget":{"type":"app_list","icons":"RIGHT"}}
+                ]}]}
+            """.trimIndent()
+        }
+
+        val widget = dataSource.layout.first().pages.single().items.single().widget as LauncherWidget.AppList
+
+        assertEquals(Arrangement(icons = IconPosition.RIGHT), widget.arrangement)
+    }
+
+    @Test
+    fun `stored columns outside the range are brought back into it`() = runTest {
+        dataStore.edit {
+            it[stringPreferencesKey("page_layout")] = """
+                {"pages":[{"id":"home","name":"Home","items":[
+                  {"id":"l","col":0,"row":0,"spanX":4,"spanY":4,"widget":{"type":"app_list","arrangement":"GRID","columns":40}}
+                ]}]}
+            """.trimIndent()
+        }
+
+        val widget = dataSource.layout.first().pages.single().items.single().widget as LauncherWidget.AppList
+
+        assertEquals(ArrangementKind.GRID, widget.arrangement.kind)
+        assertEquals(6, widget.arrangement.columns)
     }
 
     @Test
@@ -80,6 +125,18 @@ class PageLayoutLocalDataSourceTest {
         dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = items))) }
 
         assertEquals(items, dataSource.layout.first().pages.single().items)
+    }
+
+    @Test
+    fun `an item keeps its own spacing, and one without any follows the global spacing`() = runTest {
+        val own = PageItem(
+            id = "own", col = 0, row = 0, spanX = 4, spanY = 2, widget = LauncherWidget.Clock(),
+            spacing = WidgetSpacing(externalDp = 0, gapDp = 12),
+        )
+        dataSource.update { PageLayout(pages = listOf(Page(id = "home", name = "Home", items = listOf(own)))) }
+
+        assertEquals(own, dataSource.layout.first().pages.single().items.single())
+        assertEquals(WidgetSpacing(null, null), PageItem(id = "x", col = 0, row = 0, spanX = 1, spanY = 1, widget = LauncherWidget.Clock()).spacing)
     }
 
     @Test

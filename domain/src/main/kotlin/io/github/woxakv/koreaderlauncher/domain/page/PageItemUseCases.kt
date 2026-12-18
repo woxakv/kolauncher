@@ -1,5 +1,10 @@
 package io.github.woxakv.koreaderlauncher.domain.page
 
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_EXTERNAL_KEY
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_GAP_KEY
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_SPACING_FOLLOWS_GLOBAL
+import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
+
 /*
  * One use case per change to what is on a Page. Each takes a PageTarget or ItemTarget, and the Page
  * is edited as it is shown on that grid: see PageLayout.edited.
@@ -102,6 +107,33 @@ class RestackItemUseCase(private val repository: PageLayoutRepository) {
 class SetItemCardUseCase(private val repository: PageLayoutRepository) {
     suspend operator fun invoke(target: ItemTarget, card: Boolean) =
         repository.editItem(target) { item, _, _ -> if (item.card == card) item else item.copy(card = card) }
+}
+
+/**
+ * Sets the spacing one item has of its own; a null value goes back to following the global one. This app's
+ * own widgets draw themselves, so they are also handed the values in their settings.
+ */
+class SetItemSpacingUseCase(
+    private val repository: PageLayoutRepository,
+    private val widgetSettings: WidgetSettingsStore,
+) {
+    suspend operator fun invoke(target: ItemTarget, spacing: WidgetSpacing) {
+        val own = WidgetSpacing.of(spacing.externalDp, spacing.gapDp)
+        var hosted: HostedWidget? = null
+        repository.editItem(target) { item, _, _ ->
+            hosted = item.widget as? HostedWidget
+            if (item.spacing == own) item else item.copy(spacing = own)
+        }
+        hosted?.let {
+            widgetSettings.write(
+                it,
+                mapOf(
+                    WIDGET_EXTERNAL_KEY to (own.externalDp ?: WIDGET_SPACING_FOLLOWS_GLOBAL),
+                    WIDGET_GAP_KEY to (own.gapDp ?: WIDGET_SPACING_FOLLOWS_GLOBAL),
+                ),
+            )
+        }
+    }
 }
 
 class UpdateLauncherWidgetUseCase(private val repository: PageLayoutRepository) {

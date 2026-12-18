@@ -28,7 +28,6 @@ import io.github.woxakv.koreaderlauncher.presentation.R
 import io.github.woxakv.koreaderlauncher.presentation.currentlyreading.CurrentBookUi
 import kotlin.math.roundToInt
 
-private val COVER_MARGIN = 8.dp
 
 /**
  * Only the cover of the current book, as large as the widget lets it be (2:3, centred), with the same
@@ -42,8 +41,9 @@ fun CurrentCoverWidgetContent(
     emptyStateMessage: String = LocalContext.current.getString(R.string.open_to_set_up),
 ) {
     val cover = book?.coverBitmap
+    val spacing = LocalWidgetSpacing.current
     Box(
-        modifier = GlanceModifier.fillMaxSize().padding(COVER_MARGIN).clickable(onClick),
+        modifier = GlanceModifier.fillMaxSize().padding(horizontal = spacing.externalHorizontalDp.dp, vertical = spacing.externalVerticalDp.dp).clickable(onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (book == null || cover == null) {
@@ -59,8 +59,8 @@ fun CurrentCoverWidgetContent(
             return@Box
         }
         val size = LocalSize.current
-        val available = size.width - COVER_MARGIN * 2
-        val availableHeight = size.height - COVER_MARGIN * 2
+        val available = size.width - spacing.externalHorizontalDp.dp * 2
+        val availableHeight = size.height - spacing.externalVerticalDp.dp * 2
         val width = min(available, availableHeight * (2f / 3f)).coerceAtLeast(1.dp)
         val context = LocalContext.current
         val screen = context.resources.displayMetrics

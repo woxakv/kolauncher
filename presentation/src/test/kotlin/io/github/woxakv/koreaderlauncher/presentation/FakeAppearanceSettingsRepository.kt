@@ -29,6 +29,8 @@ class FakeAppearanceSettingsRepository(
     override suspend fun updateFonts(change: (FontSettings) -> FontSettings) = appearance.update { it.copy(fonts = change(it.fonts)) }
 
     override suspend fun setBackgroundImage(name: String?) = appearance.update { it.copy(backgroundImage = name) }
+    override suspend fun setBackgroundImages(names: List<String>) = appearance.update { it.copy(backgroundImages = names) }
+    override suspend fun setBackgroundRotation(rotation: io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation) = appearance.update { it.copy(backgroundRotation = rotation) }
 
     override suspend fun setBoldText(enabled: Boolean) = appearance.update { it.copy(boldText = enabled) }
 

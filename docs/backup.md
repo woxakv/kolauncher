@@ -6,7 +6,7 @@ Settings > Backup. `BackupManager` lives in `domain/backup`; the implementation 
 
 | In a Backup | Not in a Backup |
 | --- | --- |
-| Appearance, including Custom font names | Font files and the background picture (choose again) |
+| Appearance, including Custom font names and the Rotation of the Background pictures (switch, hours, order) | Font files and the Background pictures (choose again; what was showing and when it last changed stay with this device) |
 | Gestures, app drawer, grid and margin, navigation bar, status bar | Folder access (grant again) |
 | Hidden and renamed apps | Other apps' own widget settings |
 | Vocabulary filter, dictionary choices and review progress | |
@@ -41,4 +41,5 @@ flowchart TD
 ## Versions
 
 A version 1 file (before widgets were included) still imports: what it doesn't hold is left alone,
-this device's Hosted widgets included. Older KoLauncher versions reject a version 2 file as newer.
+this device's Hosted widgets included. Version 3 adds External and Gap spacing, global and each widget's own (a file without them keeps its side margin and nothing above or below, and its widgets follow the global spacing), the Library tab's Sort and Group by, the Icon pack (by package name) and the Arrangement of the app drawer (the App Lists keep theirs in the Pages). A version 2 file still imports,
+with the drawer as a List and its icon setting. Older KoLauncher versions reject a version 2 or 3 file as newer.

@@ -25,8 +25,8 @@ import io.github.woxakv.koreaderlauncher.designsystem.components.KoStepper
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoTextField
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
-import io.github.woxakv.koreaderlauncher.presentation.apps.label
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.presentation.apps.ArrangementOptions
 import io.github.woxakv.koreaderlauncher.domain.page.AppListEntry
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
@@ -51,7 +51,7 @@ internal fun AppListItem(itemId: String, appList: LauncherWidget.AppList, editin
         entries = appList.entries(actions.installed),
         direction = appList.direction,
         alignment = appList.alignment,
-        icons = appList.icons,
+        arrangement = appList.arrangement,
         font = appList.font,
         textSize = appList.textSize,
         onEntryTap = if (editing) null else { index, entry ->
@@ -88,7 +88,7 @@ internal fun AppListOptions(
         onSlotCountChange = { count -> update { it.resizeAppSlots(count) } },
         onDirectionChange = { direction -> update { it.copy(direction = direction) } },
         onAlignmentChange = { alignment -> update { it.copy(alignment = alignment) } },
-        onIconsChange = { icons -> update { it.copy(icons = icons) } },
+        onArrangementChange = { arrangement -> update { it.copy(arrangement = arrangement) } },
         onAppearanceChange = { change -> update(change) },
         onChooseApp = { pickingSlot = it },
         onRename = { renamingSlot = it },
@@ -142,7 +142,7 @@ internal fun AppListOptionsDialog(
     onSlotCountChange: (Int) -> Unit,
     onDirectionChange: (ListDirection) -> Unit,
     onAlignmentChange: (HorizontalAlignment) -> Unit,
-    onIconsChange: (IconPosition) -> Unit,
+    onArrangementChange: (Arrangement) -> Unit,
     onChooseApp: (slot: Int) -> Unit,
     onRename: (slot: Int) -> Unit,
     onClear: (slot: Int) -> Unit,
@@ -171,7 +171,13 @@ internal fun AppListOptionsDialog(
                 }
 
                 SectionGap()
-                OptionsRadioGroup(stringResource(R.string.direction), ListDirection.entries, appList.direction, { it.label }, onDirectionChange)
+                ArrangementOptions(appList.arrangement, onArrangementChange)
+
+                // A Grid fills row by row, so it has no Direction.
+                if (!appList.arrangement.isGrid) {
+                    SectionGap()
+                    OptionsRadioGroup(stringResource(R.string.direction), ListDirection.entries, appList.direction, { it.label }, onDirectionChange)
+                }
 
                 SectionGap()
                 OptionsRadioGroup(
@@ -181,9 +187,6 @@ internal fun AppListOptionsDialog(
                     { it.label(appList.direction) },
                     onAlignmentChange,
                 )
-
-                SectionGap()
-                OptionsRadioGroup(stringResource(R.string.app_icons), IconPosition.entries, appList.icons, { it.label }, onIconsChange)
 
                 SectionGap()
                 KoSection(stringResource(R.string.entries)) {

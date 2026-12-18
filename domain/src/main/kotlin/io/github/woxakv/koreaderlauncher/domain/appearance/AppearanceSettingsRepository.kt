@@ -23,6 +23,11 @@ interface AppearanceSettingsRepository {
     /** Null goes back to no picture. */
     suspend fun setBackgroundImage(name: String?)
 
+    /** Replaces the list of Background pictures, in order. */
+    suspend fun setBackgroundImages(names: List<String>)
+
+    suspend fun setBackgroundRotation(rotation: BackgroundRotation)
+
     suspend fun setBoldText(enabled: Boolean)
 
     /** Clamped to AppearanceSettings' text scale range. */

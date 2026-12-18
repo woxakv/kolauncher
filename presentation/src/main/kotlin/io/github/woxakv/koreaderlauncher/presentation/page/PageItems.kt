@@ -5,6 +5,7 @@ import io.github.woxakv.koreaderlauncher.presentation.R
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
@@ -23,7 +24,9 @@ import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.Page
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.StackingAction
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.overlaps
 import io.github.woxakv.koreaderlauncher.presentation.hostedwidget.HostedWidgetOptionsDialog
 import io.github.woxakv.koreaderlauncher.presentation.hostedwidget.HostedWidgetView
@@ -45,6 +48,7 @@ internal class PageItemActions(
     val update: (itemId: String, transform: (LauncherWidget) -> LauncherWidget) -> Unit,
     val restack: (itemId: String, StackingAction) -> Unit,
     val setCard: (itemId: String, card: Boolean) -> Unit,
+    val setSpacing: (itemId: String, spacing: WidgetSpacing) -> Unit,
     /** Picks the item up to place it on another Page. */
     val carry: (itemId: String) -> Unit,
     /** Opens a Hosted widget's configuration screen; null if it has none. */
@@ -69,6 +73,12 @@ internal fun PageItemContent(item: PageItem, heightPx: Int, editing: Boolean, ac
                 widget = widget,
                 interactive = !editing,
                 onLongPress = { actions.select(item.id) },
+                // This app's own widgets draw their spacing themselves; another app's is padded from outside.
+                padding = if (widget.provider.packageName == LocalContext.current.packageName) {
+                    PaddingValues()
+                } else {
+                    LocalContentSpacing.current.externalPadding()
+                },
             )
         }
     }
@@ -106,7 +116,14 @@ internal fun PageItemActions.onItemTap(item: PageItem, context: Context) {
 
 /** The options dialog for [item] on [page], with whatever pickers it opens. */
 @Composable
-internal fun PageItemOptions(item: PageItem, page: Page, canMove: Boolean, actions: PageItemActions, onDismiss: () -> Unit) {
+internal fun PageItemOptions(
+    item: PageItem,
+    page: Page,
+    globalSpacing: PageSpacing,
+    canMove: Boolean,
+    actions: PageItemActions,
+    onDismiss: () -> Unit,
+) {
     val overlapsOthers = page.items.any { it.id != item.id && it.overlaps(item) }
     val onRestack: (StackingAction) -> Unit = { actions.restack(item.id, it) }
     // Keyed so one item's open picker never carries over to the next item's options.
@@ -116,6 +133,11 @@ internal fun PageItemOptions(item: PageItem, page: Page, canMove: Boolean, actio
           onCarry = if (canMove) ({ actions.carry(item.id); onDismiss() }) else null,
           onChange = { actions.setCard(item.id, it) },
       )) {
+       CompositionLocalProvider(LocalItemSpacing provides ItemSpacingControl(
+           global = globalSpacing,
+           own = item.spacing,
+           onChange = { actions.setSpacing(item.id, it) },
+       )) {
         when (val widget = item.widget) {
             is LauncherWidget.Clock -> ClockOptions(item.id, widget, overlapsOthers, actions, onRestack, onDismiss)
             is LauncherWidget.AppList -> AppListOptions(item.id, widget, overlapsOthers, actions, onRestack, onDismiss)
@@ -127,6 +149,7 @@ internal fun PageItemOptions(item: PageItem, page: Page, canMove: Boolean, actio
                 onConfigure = actions.configureAction(widget.appWidgetId),
             )
         }
+       }
       }
     }
 }

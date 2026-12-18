@@ -39,9 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.woxakv.koreaderlauncher.domain.apps.InstalledApp
-import io.github.woxakv.koreaderlauncher.presentation.apps.APP_ICON_SIZE
 import io.github.woxakv.koreaderlauncher.presentation.apps.AppIcon
 import io.github.woxakv.koreaderlauncher.presentation.apps.OwnAppIcon
 import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
@@ -102,8 +102,8 @@ fun AppDrawerScreen(
         },
         autoFocusSearch = state.autoOpenKeyboard,
         verticalAlignment = state.verticalAlignment,
-        icons = state.icons,
-        icon = { entry -> DrawerIcon(entry) },
+        arrangement = state.arrangement,
+        icon = { entry, size -> DrawerIcon(entry, size) },
         badge = { entry -> if (state.searchesAllProfiles) ProfileBadge(entry.profile) },
         modifier = Modifier.weight(1f),
         sectionHeader = { listSection ->
@@ -198,11 +198,11 @@ internal fun DrawerTabs(tabs: List<ProfileType>, selected: ProfileType, onSelect
  * space blank so every name lines up.
  */
 @Composable
-private fun DrawerIcon(entry: DrawerEntry) {
+private fun DrawerIcon(entry: DrawerEntry, size: Dp) {
     when (entry) {
-        is DrawerEntry.App -> AppIcon(entry.app.id)
-        is DrawerEntry.Screen -> OwnAppIcon()
-        is DrawerEntry.Shortcut -> Spacer(Modifier.size(APP_ICON_SIZE))
+        is DrawerEntry.App -> AppIcon(entry.app.id, size = size)
+        is DrawerEntry.Screen -> OwnAppIcon(size = size)
+        is DrawerEntry.Shortcut -> Spacer(Modifier.size(size))
     }
 }
 

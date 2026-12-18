@@ -37,6 +37,7 @@ class LauncherAppearanceViewModelTest {
     private val fonts = FakeCustomFontStore()
     private val images = object : BackgroundImageStore {
         override suspend fun import(uri: String): String? = null
+        override suspend fun delete(name: String) {}
         override suspend fun clear() {}
         override suspend fun file(name: String): File = File("/app/files", name)
     }

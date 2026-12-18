@@ -19,15 +19,6 @@ import androidx.glance.layout.padding
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 
-// Kept at 12dp (matching the book/stats rows' own padding) rather than
-// trimmed for the combined widget: this padding is breathing room around
-// the bitmap within whatever box this section is given, not part of the
-// column's fixed-height budget - the graph already claims 100% of the
-// column's leftover space via defaultWeight(), so
-// shrinking this doesn't free space for other sections, it only changes how
-// close the heatmap sits to its own box edges. Left as-is for visual
-// consistency with the rest of the widget.
-private val CONTENT_PADDING = 12.dp
 
 /**
  * Pure Glance content: no reference to MainActivity/KOReader package lookups
@@ -47,7 +38,7 @@ fun CalendarGridGraphWidgetContent(
 ) {
     Box(
         modifier = modifier
-            .padding(CONTENT_PADDING)
+            .padding(horizontal = LocalWidgetSpacing.current.externalHorizontalDp.dp, vertical = LocalWidgetSpacing.current.externalVerticalDp.dp)
             .clickable(onClick),
     ) {
         if (bitmap == null) {

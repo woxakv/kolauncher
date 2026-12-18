@@ -11,6 +11,7 @@ import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
 import io.github.woxakv.koreaderlauncher.domain.library.LibraryStacks
 import io.github.woxakv.koreaderlauncher.domain.library.StackName
 import io.github.woxakv.koreaderlauncher.domain.library.listLibrary
+import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.scheduler.WidgetRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +41,8 @@ data class LibraryTabState(
 class LibraryViewModel @Inject constructor(
     library: LibraryRepository,
     scheduler: WidgetRefreshScheduler,
+    private val settings: LauncherSettingsRepository,
+    private val search: LibrarySearch,
 ) : ViewModel() {
 
     init {
@@ -50,10 +53,15 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    private val query = MutableStateFlow("")
-    private val sort = MutableStateFlow(LibrarySort.LATEST_OPENED)
+    private val query = search.query
 
-    private val groupBy = MutableStateFlow(GroupBy.NONE)
+    private val sort = settings.librarySort
+
+    /** The Group by a widget tap asked for on this visit; the saved one is untouched and returns next time. */
+    private val widgetGroupBy = MutableStateFlow<GroupBy?>(null)
+
+    private val groupBy = combine(widgetGroupBy, settings.libraryGroupBy) { widget, saved -> widget ?: saved }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, GroupBy.NONE)
 
     /** The key of the open Stack (a folder's path), or null at the top. */
     private val openStack = MutableStateFlow<String?>(null)
@@ -82,12 +90,13 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun onSortChange(value: LibrarySort) {
-        sort.value = value
+        viewModelScope.launch { settings.setLibrarySort(value) }
     }
 
     /** Gathers the Library into Stacks, or back into the flat list; closes any open Stack. */
     fun onGroupByChange(value: GroupBy) {
-        groupBy.value = value
+        widgetGroupBy.value = null
+        viewModelScope.launch { settings.setLibraryGroupBy(value) }
         openStack.value = null
     }
 
@@ -99,7 +108,7 @@ class LibraryViewModel @Inject constructor(
     /** A widget's tap: opens the Stack with [key] of the Library grouped [by]. */
     fun onOpenStackFrom(by: GroupBy, key: String) {
         query.value = ""
-        groupBy.value = by
+        widgetGroupBy.value = by
         openStack.value = key
     }
 

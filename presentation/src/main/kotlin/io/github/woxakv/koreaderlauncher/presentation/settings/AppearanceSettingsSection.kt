@@ -11,6 +11,15 @@ import io.github.woxakv.koreaderlauncher.presentation.library.WidgetFontRow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder
+import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoFilterChipRow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -76,9 +85,16 @@ fun AppearanceSettingsSection(
     onResetDesignTokens: () -> Unit = {},
     imageRejected: Boolean = false,
     onBackgroundImagePicked: (uri: String) -> Unit = {},
-    onRemoveBackgroundImage: () -> Unit = {},
+    onRemoveBackgroundImage: (name: String) -> Unit = {},
+    onRemoveAllBackgroundImages: () -> Unit = {},
+    onSelectBackgroundImage: (name: String) -> Unit = {},
+    intervalInvalid: Boolean = false,
+    onRotationEnabledChange: (Boolean) -> Unit = {},
+    onRotationIntervalTyped: (String) -> Unit = {},
+    onRotationOrderChange: (RotationOrder) -> Unit = {},
     accentSection: @Composable () -> Unit = {},
     fontsSection: @Composable () -> Unit = {},
+    iconsSection: @Composable () -> Unit = {},
     canUndoPreset: Boolean = false,
     onApplyPreset: (AppearancePreset) -> Unit = {},
     onUndoPreset: () -> Unit = {},
@@ -192,18 +208,39 @@ fun AppearanceSettingsSection(
 
         KoSection(stringResource(R.string.background)) {
             KoRow(
-                title = stringResource(R.string.background_image),
-                supporting = stringResource(if (appearance.backgroundImage != null) R.string.image_set else R.string.image_none),
+                title = stringResource(R.string.background_pictures),
+                supporting = stringResource(if (appearance.backgroundImages.isEmpty()) R.string.image_none else R.string.image_set),
                 trailing = {
                     Row {
-                        KoButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, label = stringResource(R.string.choose))
-                        if (appearance.backgroundImage != null) {
+                        KoButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, label = stringResource(R.string.add_picture))
+                        if (appearance.backgroundImages.size > 1) {
                             Spacer(Modifier.width(KoSpacing.S))
-                            KoButton(onClick = onRemoveBackgroundImage, label = stringResource(R.string.remove), variant = KoButtonVariant.Text)
+                            KoButton(onClick = onRemoveAllBackgroundImages, label = stringResource(R.string.remove_all_pictures), variant = KoButtonVariant.Text)
                         }
                     }
                 },
             )
+            appearance.backgroundImages.forEachIndexed { index, name ->
+                KoDivider()
+                KoRow(
+                    title = stringResource(R.string.picture_n, index + 1),
+                    supporting = if (name == appearance.backgroundImage) stringResource(R.string.picture_current) else null,
+                    onClick = { onSelectBackgroundImage(name) },
+                    trailing = {
+                        KoButton(onClick = { onRemoveBackgroundImage(name) }, label = stringResource(R.string.remove), variant = KoButtonVariant.Text)
+                    },
+                )
+            }
+            if (appearance.backgroundImages.size > 1) {
+                KoDivider()
+                RotationRows(
+                    rotation = appearance.backgroundRotation,
+                    intervalInvalid = intervalInvalid,
+                    onEnabledChange = onRotationEnabledChange,
+                    onIntervalTyped = onRotationIntervalTyped,
+                    onOrderChange = onRotationOrderChange,
+                )
+            }
             if (imageRejected) {
                 KoDivider()
                 KoRow(title = stringResource(R.string.not_a_picture))
@@ -237,6 +274,8 @@ fun AppearanceSettingsSection(
 
             fontsSection()
 
+            iconsSection()
+
             KoSection(stringResource(R.string.widget_text_size)) {
                 ChoiceRows(
                     options = ReadingTextSize.entries,
@@ -263,6 +302,46 @@ fun AppearanceSettingsSection(
         }
     }
 }
+
+/** The Rotation of the Background pictures: the switch, the interval in hours and In order or Random. */
+@Composable
+private fun RotationRows(
+    rotation: BackgroundRotation,
+    intervalInvalid: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+    onIntervalTyped: (String) -> Unit,
+    onOrderChange: (RotationOrder) -> Unit,
+) {
+    KoSwitchRow(title = stringResource(R.string.rotation_title), checked = rotation.enabled, onCheckedChange = onEnabledChange)
+    var text by rememberSaveable { mutableStateOf(formatHours(rotation.intervalHours)) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = KoSpacing.M, vertical = KoSpacing.S)) {
+        KoTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                onIntervalTyped(it)
+            },
+            label = stringResource(R.string.rotation_hours),
+            supportingText = stringResource(R.string.rotation_hours_hint),
+            isError = intervalInvalid,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(KoSpacing.S))
+        KoFilterChipRow(
+            options = listOf(
+                RotationOrder.IN_ORDER to stringResource(R.string.rotation_in_order),
+                RotationOrder.RANDOM to stringResource(R.string.rotation_random),
+            ),
+            selected = rotation.order,
+            onSelected = onOrderChange,
+        )
+    }
+}
+
+/** 24 rather than 24.0; 0.5 stays 0.5. */
+private fun formatHours(hours: Double): String =
+    if (hours % 1.0 == 0.0) hours.toInt().toString() else hours.toString()
 
 /** A row with a title, an optional [description] and a [KoStepper] showing [value]. */
 @Composable
@@ -321,8 +400,15 @@ fun AppearanceSettingsRoute(modifier: Modifier = Modifier) {
         imageRejected = imageRejected,
         onBackgroundImagePicked = viewModel::onBackgroundImagePicked,
         onRemoveBackgroundImage = viewModel::onRemoveBackgroundImage,
+        onRemoveAllBackgroundImages = viewModel::onRemoveAllBackgroundImages,
+        onSelectBackgroundImage = viewModel::onSelectBackgroundImage,
+        intervalInvalid = viewModel.intervalInvalid.collectAsStateWithLifecycle().value,
+        onRotationEnabledChange = viewModel::onRotationEnabledChange,
+        onRotationIntervalTyped = viewModel::onRotationIntervalTyped,
+        onRotationOrderChange = viewModel::onRotationOrderChange,
         accentSection = { AccentSettingsRoute() },
         fontsSection = { FontsSection() },
+        iconsSection = { IconPackSection() },
         canUndoPreset = undoLook != null,
         onApplyPreset = viewModel::onApplyPreset,
         onUndoPreset = viewModel::onUndoPreset,

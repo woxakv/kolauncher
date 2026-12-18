@@ -6,7 +6,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.Page
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
 import io.github.woxakv.koreaderlauncher.domain.page.StepGridCellSizeUseCase
-import io.github.woxakv.koreaderlauncher.domain.page.StepPageMarginUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.StepPageSpacingUseCase
 import io.github.woxakv.koreaderlauncher.presentation.FakeLauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.presentation.page.FakePageLayoutRepository
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +40,7 @@ class PageSettingsViewModelTest {
             launcherSettings = launcherSettings,
             layoutRepository = layoutRepository,
             addLauncherWidget = AddLauncherWidgetUseCase(layoutRepository) { "clock" },
-            stepGridCellSize = StepGridCellSizeUseCase(launcherSettings), StepPageMarginUseCase(launcherSettings)
+            stepGridCellSize = StepGridCellSizeUseCase(launcherSettings), stepPageSpacing = StepPageSpacingUseCase(launcherSettings)
         )
     }
 

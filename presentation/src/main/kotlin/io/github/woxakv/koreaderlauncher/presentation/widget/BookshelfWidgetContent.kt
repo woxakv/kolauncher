@@ -39,10 +39,6 @@ import io.github.woxakv.koreaderlauncher.domain.library.BookshelfLayout
 import io.github.woxakv.koreaderlauncher.domain.library.SetBarSize
 import io.github.woxakv.koreaderlauncher.domain.library.WidgetTap
 
-/** Around a Library widget, and between its parts. */
-internal val LIBRARY_PADDING = 8.dp
-internal val LIBRARY_GAP = 6.dp
-
 /** The bar under the covers when there are several sets, in one of the [SetBarSize]s: arrows with a generous tap area. */
 internal data class SetBarMetrics(val height: Dp, val arrowWidth: Dp, val labelSp: Float, val arrowSp: Float) {
     companion object {
@@ -83,7 +79,8 @@ fun BookshelfWidgetContent(
     onTap: (WidgetTap) -> Action,
     onSet: (Int) -> Action,
 ) {
-    val frame = GlanceModifier.fillMaxSize().padding(LIBRARY_PADDING)
+    val spacing = LocalWidgetSpacing.current
+    val frame = GlanceModifier.fillMaxSize().padding(horizontal = spacing.externalHorizontalDp.dp, vertical = spacing.externalVerticalDp.dp)
     when (shelf) {
         is BookshelfUi.Empty -> LibraryMessageContent(shelf.message, dark, onTap(shelf.message.tap))
 
@@ -97,7 +94,7 @@ fun BookshelfWidgetContent(
             val headingLineHeight = plateLineHeight(TextRole.SECTION_HEADER)
             val headingHeight = if (shelf.heading != null) headingLineHeight else 0.dp
             // The width of the whole cover bitmap, which keeps 2:3 and includes shadow and tags.
-            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight, titles = shelf.titlesShown, headingLineHeight = headingLineHeight)
+            val fit = bookshelfCoverFit(size, layout, shelf.heading != null, barHeight, lineHeight, titles = shelf.titlesShown, headingLineHeight = headingLineHeight, spacing = spacing)
             val titled = fit.titled
             val coverWidth = fit.width
             val coverHeight = coverWidth * 1.5f

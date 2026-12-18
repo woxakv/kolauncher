@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -40,20 +41,23 @@ import androidx.compose.ui.text.font.FontWeight
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
 import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
+import io.github.woxakv.koreaderlauncher.domain.page.FittedGrid
+import io.github.woxakv.koreaderlauncher.domain.page.GridBounds
 import io.github.woxakv.koreaderlauncher.domain.page.GridPosition
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
+import io.github.woxakv.koreaderlauncher.domain.page.resolvedFor
 import io.github.woxakv.koreaderlauncher.domain.page.GridSpec
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
 import io.github.woxakv.koreaderlauncher.domain.page.pageStepForDrag
 import io.github.woxakv.koreaderlauncher.domain.page.TapPoint
 import io.github.woxakv.koreaderlauncher.domain.page.coversCell
 import io.github.woxakv.koreaderlauncher.domain.page.cycleSelection
-import io.github.woxakv.koreaderlauncher.domain.page.gridBounds
 import kotlin.math.roundToInt
 
 /**
- * The Page's grid: as many whole cells of the user's cell size as fit, centred sideways and pinned to the top (the
- * leftover height, under one cell, goes below the grid, not above it), with every item
- * drawn in paint order (ascending zIndex).
+ * The Page's grid: as many whole cells of the user's cell size as fit, shared out over the whole area (a
+ * [FittedGrid], so no blank band is left at the sides or bottom), with every item drawn in paint
+ * order (ascending zIndex).
  *
  * Gestures on the grid area (margins around it are left to the Page itself):
  * - Tap: opens the top item under the finger. While editing, selects instead, and tapping the same
@@ -73,6 +77,7 @@ fun PageGrid(
     cellSizeDp: Int,
     selectedItemId: String?,
     onGridMeasured: (columns: Int, rows: Int, cellSizeDp: Int) -> Unit,
+    spacing: PageSpacing,
     onItemTap: (PageItem) -> Unit,
     onEmptyCellLongPress: (GridPosition) -> Unit,
     onSelectItem: (String?) -> Unit,
@@ -91,7 +96,7 @@ fun PageGrid(
         if (grid != GridSpec(columns, rows, cellSizeDp)) return@BoxWithConstraints
 
         val density = LocalDensity.current
-        val cellPx = with(density) { cellSizeDp.dp.roundToPx() }
+        val fitted = FittedGrid(columns, rows, constraints.maxWidth, constraints.maxHeight)
         val editing = selectedItemId != null
         val currentItems by rememberUpdatedState(items)
         val tapItem by rememberUpdatedState(onItemTap)
@@ -104,13 +109,10 @@ fun PageGrid(
 
         Box(
             modifier = Modifier
-                .size(with(density) { (columns * cellPx).toDp() }, with(density) { (rows * cellPx).toDp() })
-                .then(if (editing) Modifier.drawBehind { drawGridLines(columns, rows, cellPx, gridLineColor) } else Modifier)
-                .pointerInput(cellPx, columns, rows, editing) {
-                    fun cellAt(offset: Offset) = GridPosition(
-                        (offset.x / cellPx).toInt().coerceIn(0, columns - 1),
-                        (offset.y / cellPx).toInt().coerceIn(0, rows - 1),
-                    )
+                .fillMaxSize()
+                .then(if (editing) Modifier.drawBehind { drawGridLines(fitted, gridLineColor) } else Modifier)
+                .pointerInput(fitted, editing) {
+                    fun cellAt(offset: Offset) = GridPosition(fitted.columnAt(offset.x), fitted.rowAt(offset.y))
                     fun itemsAt(cell: GridPosition) = currentItems.filter { it.coversCell(cell.col, cell.row) }
 
                     detectTapGestures(
@@ -140,9 +142,8 @@ fun PageGrid(
                 key(item.id) {
                     GridItemBox(
                         item = item,
-                        cellPx = cellPx,
-                        columns = columns,
-                        rows = rows,
+                        fitted = fitted,
+                        spacing = spacing,
                         selected = item.id == selectedItemId,
                         editing = editing,
                         onMove = { col, row -> onMoveItem(item.id, col, row) },
@@ -161,9 +162,8 @@ private fun List<PageItem>.topmost(): PageItem? = sortedBy { it.zIndex }.lastOrN
 @Composable
 private fun GridItemBox(
     item: PageItem,
-    cellPx: Int,
-    columns: Int,
-    rows: Int,
+    fitted: FittedGrid,
+    spacing: PageSpacing,
     selected: Boolean,
     editing: Boolean,
     onMove: (col: Int, row: Int) -> Unit,
@@ -180,12 +180,15 @@ private fun GridItemBox(
     var resizeX by remember { mutableFloatStateOf(0f) }
     var resizeY by remember { mutableFloatStateOf(0f) }
 
-    fun cells(px: Float) = (px / cellPx).roundToInt()
-    val spanX = (item.spanX + cells(resizeX)).coerceIn(1, columns - item.col)
-    val spanY = (item.spanY + cells(resizeY)).coerceIn(1, rows - item.row)
-    val col = (item.col + cells(dragX)).coerceIn(0, columns - spanX)
-    val row = (item.row + cells(dragY)).coerceIn(0, rows - spanY)
-    val bounds = gridBounds(col, row, spanX, spanY, cellPx)
+    val columns = fitted.columns
+    val rows = fitted.rows
+    val spanX = (item.spanX + fitted.cellsAcross(resizeX)).coerceIn(1, columns - item.col)
+    val spanY = (item.spanY + fitted.cellsDown(resizeY)).coerceIn(1, rows - item.row)
+    val col = (item.col + fitted.cellsAcross(dragX)).coerceIn(0, columns - spanX)
+    val row = (item.row + fitted.cellsDown(dragY)).coerceIn(0, rows - spanY)
+    val cells = fitted.bounds(col, row, spanX, spanY)
+    // The box is always exactly the cells; spacing only moves what is drawn inside it.
+    val bounds = cells
     val outline = MaterialTheme.colorScheme.onBackground
 
     Box(
@@ -203,12 +206,12 @@ private fun GridItemBox(
                 if (!selected) {
                     Modifier
                 } else {
-                    Modifier.pointerInput(item.id, cellPx, columns, rows) {
+                    Modifier.pointerInput(item.id, fitted) {
                         detectDragGestures(
                             onDragEnd = {
                                 val it = current
-                                val toCol = (it.col + cells(dragX)).coerceIn(0, columns - it.spanX)
-                                val toRow = (it.row + cells(dragY)).coerceIn(0, rows - it.spanY)
+                                val toCol = (it.col + fitted.cellsAcross(dragX)).coerceIn(0, columns - it.spanX)
+                                val toRow = (it.row + fitted.cellsDown(dragY)).coerceIn(0, rows - it.spanY)
                                 dragX = 0f
                                 dragY = 0f
                                 if (toCol != it.col || toRow != it.row) {
@@ -225,7 +228,9 @@ private fun GridItemBox(
                 },
             ),
     ) {
-        content(item, bounds.height)
+        CompositionLocalProvider(LocalContentSpacing provides spacing.resolvedFor(item.spacing)) {
+            content(item, bounds.height)
+        }
 
         if (selected) {
             Box(
@@ -234,12 +239,12 @@ private fun GridItemBox(
                     .size(RESIZE_HANDLE_SIZE)
                     .background(outline)
                     .semantics { contentDescription = resizeDescription }
-                    .pointerInput(item.id, cellPx, columns, rows) {
+                    .pointerInput(item.id, fitted) {
                         detectDragGestures(
                             onDragEnd = {
                                 val it = current
-                                val toSpanX = (it.spanX + cells(resizeX)).coerceIn(1, columns - it.col)
-                                val toSpanY = (it.spanY + cells(resizeY)).coerceIn(1, rows - it.row)
+                                val toSpanX = (it.spanX + fitted.cellsAcross(resizeX)).coerceIn(1, columns - it.col)
+                                val toSpanY = (it.spanY + fitted.cellsDown(resizeY)).coerceIn(1, rows - it.row)
                                 resizeX = 0f
                                 resizeY = 0f
                                 if (toSpanX != it.spanX || toSpanY != it.spanY) resize(toSpanX, toSpanY)
@@ -258,18 +263,13 @@ private fun GridItemBox(
 
 private val RESIZE_HANDLE_SIZE = 20.dp
 
-private fun DrawScope.drawGridLines(
-    columns: Int,
-    rows: Int,
-    cellPx: Int,
-    color: Color,
-) {
-    for (c in 0..columns) {
-        val x = (c * cellPx).toFloat()
+private fun DrawScope.drawGridLines(grid: FittedGrid, color: Color) {
+    for (c in 0..grid.columns) {
+        val x = grid.columnEdge(c).toFloat()
         drawLine(color, Offset(x, 0f), Offset(x, size.height))
     }
-    for (r in 0..rows) {
-        val y = (r * cellPx).toFloat()
+    for (r in 0..grid.rows) {
+        val y = grid.rowEdge(r).toFloat()
         drawLine(color, Offset(0f, y), Offset(size.width, y))
     }
 }

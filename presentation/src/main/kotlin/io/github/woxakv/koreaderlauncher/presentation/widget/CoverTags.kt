@@ -39,11 +39,14 @@ internal fun bookshelfCoverFit(
     /** Whether a title is drawn under each cover where there is room; Stacks have their names in their pictures. */
     titles: Boolean = true,
     headingLineHeight: Dp = lineHeight,
+    spacing: WidgetSpacingLook = WidgetSpacingLook(),
 ): CoverFit {
-    val slotWidth = (size.width - LIBRARY_PADDING * 2) / layout.columns
+    val gap = spacing.gapDp.dp
+    val slotWidth = (size.width - spacing.externalHorizontalDp.dp * 2) / layout.columns
     val headingHeight = if (headingShown) headingLineHeight else 0.dp
-    val slotHeight = (size.height - LIBRARY_PADDING * 2 - headingHeight - barHeight) / layout.rows
-    fun fit(height: Dp) = min(slotWidth - LIBRARY_GAP, height * (2f / 3f)).coerceAtLeast(1.dp)
+    val slotHeight = (size.height - spacing.externalVerticalDp.dp * 2 - headingHeight - barHeight) / layout.rows
+    // The Gap is kept between covers, across and down.
+    fun fit(height: Dp) = min(slotWidth - gap, (height - gap) * (2f / 3f)).coerceAtLeast(1.dp)
     val titled = titles && fit(slotHeight - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH
     return CoverFit(fit(if (titled) slotHeight - lineHeight else slotHeight), titled)
 }
@@ -51,12 +54,12 @@ internal fun bookshelfCoverFit(
 /** Where Next in series puts its details: beside the cover when there is room, otherwise under it. */
 internal class NextInSeriesFit(val width: Dp, val detailsBeside: Boolean, val titled: Boolean)
 
-internal fun nextInSeriesCoverFit(size: DpSize, lineHeight: Dp, hasStatus: Boolean): NextInSeriesFit {
-    val width = size.width - LIBRARY_PADDING * 2
-    val height = size.height - LIBRARY_PADDING * 2
+internal fun nextInSeriesCoverFit(size: DpSize, lineHeight: Dp, hasStatus: Boolean, spacing: WidgetSpacingLook = WidgetSpacingLook()): NextInSeriesFit {
+    val width = size.width - spacing.externalHorizontalDp.dp * 2
+    val height = size.height - spacing.externalVerticalDp.dp * 2
     fun fit(coverHeight: Dp) = min(width, coverHeight * (2f / 3f)).coerceAtLeast(1.dp)
     val fullHeight = fit(height)
-    if (width - fullHeight - LIBRARY_GAP >= fullHeight) return NextInSeriesFit(fullHeight, detailsBeside = true, titled = false)
+    if (width - fullHeight - spacing.gapDp.dp >= fullHeight) return NextInSeriesFit(fullHeight, detailsBeside = true, titled = false)
     // A status is all that tells the state apart, so it stays on covers too narrow for a title.
     val titled = if (hasStatus) height >= lineHeight * 3 else fit(height - lineHeight) * COVER_ART_WIDTH >= MIN_TITLED_COVER_WIDTH
     return NextInSeriesFit(if (titled) fit(height - lineHeight) else fullHeight, detailsBeside = false, titled = titled)

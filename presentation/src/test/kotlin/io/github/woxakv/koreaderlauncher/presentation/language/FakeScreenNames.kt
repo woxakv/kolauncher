@@ -7,7 +7,12 @@ import io.github.woxakv.koreaderlauncher.presentation.drawer.DrawerScreen
 object FakeScreenNames : ScreenNames {
     override fun openScreen(tab: NavTab) = "Open " + tab.name.lowercase().replaceFirstChar { it.uppercase() }
 
-    override fun drawerScreen(screen: DrawerScreen) = if (screen == DrawerScreen.STATS) "Reading stats" else "Vocabulary"
+    override fun drawerScreen(screen: DrawerScreen) = when (screen) {
+        DrawerScreen.LIBRARY -> "Library"
+        DrawerScreen.VOCABULARY -> "Vocabulary"
+        DrawerScreen.STATS -> "Reading stats"
+        DrawerScreen.SETTINGS -> "Settings"
+    }
 
     override fun defaultFont() = "Default font"
 

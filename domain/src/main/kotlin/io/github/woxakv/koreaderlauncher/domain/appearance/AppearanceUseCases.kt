@@ -116,20 +116,21 @@ class SetInkUseCase(private val settings: AppearanceSettingsRepository) {
     suspend operator fun invoke(dark: Boolean, color: Int?) = settings.setInk(dark, color)
 }
 
-/** Copies a picture into app storage and shows it behind the launcher. */
+/** Copies a picture into app storage and adds it to the Background pictures. */
 class ImportBackgroundImageUseCase(
     private val settings: AppearanceSettingsRepository,
     private val images: BackgroundImageStore,
 ) {
     /**
-     * False, changing nothing, when the file at [uri] isn't a picture that can be read. A solid
-     * background would hide the new picture, so it is made see-through; any partial opacity the
-     * user chose is kept.
+     * False, changing nothing, when the file at [uri] isn't a picture that can be read. A picture added
+     * to a solid background becomes the current one, and the solid background is made see-through so it
+     * shows; any partial opacity the user chose is kept. Later pictures wait in the list.
      */
     suspend operator fun invoke(uri: String): Boolean {
         val name = images.import(uri) ?: return false
-        settings.setBackgroundImage(name)
         val current = settings.appearance.first()
+        settings.setBackgroundImages(current.backgroundImages + name)
+        if (current.backgroundImage == null) settings.setBackgroundImage(name)
         if (current.homeBackgroundOpacity == AppearanceSettings.MAX_OPACITY) {
             settings.setHomeBackgroundOpacity(AppearanceSettings.MIN_OPACITY)
         }
@@ -140,15 +141,50 @@ class ImportBackgroundImageUseCase(
     }
 }
 
-/** Removes the picture and goes back to a solid background. */
+/** Makes the Background picture called [name] the current one; a name not in the list changes nothing. */
+class SelectBackgroundImageUseCase(private val settings: AppearanceSettingsRepository) {
+    suspend operator fun invoke(name: String) {
+        if (name in settings.appearance.first().backgroundImages) settings.setBackgroundImage(name)
+    }
+}
+
+/**
+ * Removes one Background picture. If it was the current one, the next in order takes over (the first
+ * after the last); removing the only one goes back to a solid background.
+ */
 class RemoveBackgroundImageUseCase(
     private val settings: AppearanceSettingsRepository,
     private val images: BackgroundImageStore,
 ) {
+    suspend operator fun invoke(name: String) {
+        val current = settings.appearance.first()
+        val index = current.backgroundImages.indexOf(name)
+        if (index < 0) return
+        val rest = current.backgroundImages - name
+        settings.setBackgroundImages(rest)
+        if (rest.isEmpty()) {
+            solidBackground(settings)
+        } else if (current.backgroundImage == name) {
+            settings.setBackgroundImage(rest[index % rest.size])
+        }
+        images.delete(name)
+    }
+}
+
+/** Removes every Background picture and goes back to a solid background. */
+class RemoveAllBackgroundImagesUseCase(
+    private val settings: AppearanceSettingsRepository,
+    private val images: BackgroundImageStore,
+) {
     suspend operator fun invoke() {
-        settings.setBackgroundImage(null)
-        settings.setHomeBackgroundOpacity(AppearanceSettings.MAX_OPACITY)
-        settings.setDrawerBackgroundOpacity(AppearanceSettings.MAX_OPACITY)
+        settings.setBackgroundImages(emptyList())
+        solidBackground(settings)
         images.clear()
     }
+}
+
+private suspend fun solidBackground(settings: AppearanceSettingsRepository) {
+    settings.setBackgroundImage(null)
+    settings.setHomeBackgroundOpacity(AppearanceSettings.MAX_OPACITY)
+    settings.setDrawerBackgroundOpacity(AppearanceSettings.MAX_OPACITY)
 }

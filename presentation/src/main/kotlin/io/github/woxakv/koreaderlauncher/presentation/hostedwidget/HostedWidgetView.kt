@@ -17,6 +17,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,8 @@ fun HostedWidgetView(
     interactive: Boolean,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Space kept between the widget and the edge of its box. */
+    padding: PaddingValues = PaddingValues(),
 ) {
     val context = LocalContext.current
     val host = remember(context) {
@@ -81,6 +84,7 @@ fun HostedWidgetView(
         },
         modifier = modifier
             .fillMaxSize()
+            .padding(padding)
             .onSizeChanged { size ->
                 val view = hostView[0] ?: return@onSizeChanged
                 with(density) { host.updateSize(view, size.width.toDp().value, size.height.toDp().value) }

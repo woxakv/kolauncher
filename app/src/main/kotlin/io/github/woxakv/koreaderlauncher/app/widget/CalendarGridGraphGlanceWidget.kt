@@ -20,6 +20,7 @@ import io.github.woxakv.koreaderlauncher.presentation.widget.assignBuckets
 import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetTextScale
 import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetText
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
+import io.github.woxakv.koreaderlauncher.presentation.widget.LocalWidgetSpacing
 import io.github.woxakv.koreaderlauncher.presentation.widget.renderHeatmapFor
 import java.time.LocalDate
 
@@ -56,9 +57,10 @@ class CalendarGridGraphGlanceWidget(
             val textScale = LocalWidgetTextScale.current * text.factor(TextRole.CAPTION)
             val screen = context.resources.displayMetrics
             val typeface = text.typeface(TextRole.CAPTION)
-            val heatmap = remember(dark, accent, size, textScale, settings, typeface) {
+            val spacing = LocalWidgetSpacing.current
+            val heatmap = remember(dark, accent, size, textScale, settings, typeface, spacing) {
                 buckets?.let {
-                    renderHeatmapFor(it, today, days, size, textScale, screen.density, screen.widthPixels, screen.heightPixels, dark, accent, typeface)
+                    renderHeatmapFor(it, today, days, size, textScale, screen.density, screen.widthPixels, screen.heightPixels, dark, accent, typeface, spacing.externalHorizontalDp, spacing.externalVerticalDp)
                 }
             }
             CalendarGridGraphWidgetContent(

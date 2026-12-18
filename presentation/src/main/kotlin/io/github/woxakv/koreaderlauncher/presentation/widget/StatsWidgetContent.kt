@@ -54,10 +54,12 @@ fun StatsWidgetContent(
 ) {
     val resolvedSummary = summary ?: zeroSummary
     val resources = LocalContext.current.resources
+    val spacing = LocalWidgetSpacing.current
+    val gap = spacing.gapDp.dp
 
     Column(
         modifier = modifier
-            .padding(8.dp)
+            .padding(horizontal = spacing.externalHorizontalDp.dp, vertical = spacing.externalVerticalDp.dp)
             .clickable(onClick),
         // Centers the two rows within whatever height the widget is given
         // rather than top-aligning them - otherwise a box taller than the
@@ -98,21 +100,22 @@ fun StatsWidgetContent(
                         )
                     }
                     if (itemIndex != row.lastIndex) {
-                        Spacer(GlanceModifier.height(2.dp))
+                        Spacer(GlanceModifier.height(gap))
                     }
                 }
             } else {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    row.forEach { item ->
-                        Column(
-                            modifier = GlanceModifier.defaultWeight(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
+                    row.forEachIndexed { index, item ->
+                        // Space between: the first stat starts at the left edge of the box, the last ends at the
+                        // right edge, and the gaps between them are equal.
+                        if (index > 0) Spacer(GlanceModifier.defaultWeight())
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             WidgetText(
                                 text = item.label(resources),
                                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12), textAlign = TextAlign.Center),
                                 role = TextRole.CAPTION,
                             )
+                            Spacer(GlanceModifier.height(gap))
                             WidgetText(
                                 text = item.value(resolvedSummary, resources),
                                 style = TextStyle(
@@ -128,7 +131,7 @@ fun StatsWidgetContent(
                 }
             }
             if (rowIndex != rows.lastIndex) {
-                Spacer(GlanceModifier.height(6.dp))
+                Spacer(GlanceModifier.height(gap))
             }
         }
     }

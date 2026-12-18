@@ -48,6 +48,11 @@
     <string name="stack_no_author">Sin autor</string>
     <string name="stack_no_series">Sin serie</string>
     <string name="stack_no_collection">Sin colección</string>
+    <string name="library_filters">Filtros</string>
+    <string name="search_short">Buscar</string>
+    <string name="library_page_short">%1$d/%2$d</string>
+    <string name="library_row_menu">Más acciones</string>
+    <string name="sort_by_title">Ordenar por</string>
     <plurals name="receive_connections">
         <item quantity="one">%1$d conexión, la última desde %2$s.</item>
         <item quantity="other">%1$d conexiones, la última desde %2$s.</item>

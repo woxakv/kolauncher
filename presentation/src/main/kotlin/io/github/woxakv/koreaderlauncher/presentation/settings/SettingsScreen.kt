@@ -42,10 +42,10 @@ import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoTextRole
 import io.github.woxakv.koreaderlauncher.designsystem.theme.LocalKoColors
 import io.github.woxakv.koreaderlauncher.designsystem.theme.styleFor
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.presentation.apps.ArrangementOptions
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
-import io.github.woxakv.koreaderlauncher.presentation.apps.label
 import io.github.woxakv.koreaderlauncher.presentation.navigation.StorageGrantUiState
 import io.github.woxakv.koreaderlauncher.presentation.onboarding.KOREADER_FOLDER_HINT_URI
 import io.github.woxakv.koreaderlauncher.presentation.onboarding.STORAGE_ROOT_HINT_URI
@@ -242,8 +242,8 @@ fun AppDrawerSettings(
     autoOpenKeyboard: Boolean,
     onAutoOpenKeyboardChange: (Boolean) -> Unit,
     onOpenHiddenApps: () -> Unit,
-    icons: IconPosition,
-    onIconsChange: (IconPosition) -> Unit,
+    arrangement: Arrangement,
+    onArrangementChange: (Arrangement) -> Unit,
     verticalAlignment: VerticalAlignment = VerticalAlignment.TOP,
     onVerticalAlignmentSelected: (VerticalAlignment) -> Unit = {},
     openSingleSearchMatch: Boolean = false,
@@ -265,14 +265,7 @@ fun AppDrawerSettings(
                 onCheckedChange = onOpenSingleSearchMatchChange,
             )
         }
-        KoSection(stringResource(R.string.app_icons)) {
-            ChoiceRows(
-                options = IconPosition.entries,
-                selected = icons,
-                label = { it.label },
-                onSelect = onIconsChange,
-            )
-        }
+        ArrangementOptions(arrangement, onArrangementChange)
         Row {
             KoButton(onClick = onOpenHiddenApps, label = stringResource(R.string.hidden_apps))
         }

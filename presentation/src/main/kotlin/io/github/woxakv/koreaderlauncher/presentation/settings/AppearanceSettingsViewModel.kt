@@ -20,7 +20,11 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.look
 import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveAllBackgroundImagesUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder
+import io.github.woxakv.koreaderlauncher.domain.appearance.SelectBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBackgroundRotationUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetBoldTextUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 import io.github.woxakv.koreaderlauncher.domain.appearance.FontWidgetUsage
@@ -92,6 +96,9 @@ class AppearanceSettingsViewModel @Inject constructor(
     private val applyEinkPreset: ApplyEinkPresetUseCase,
     private val importBackgroundImage: ImportBackgroundImageUseCase,
     private val removeBackgroundImage: RemoveBackgroundImageUseCase,
+    private val removeAllBackgroundImages: RemoveAllBackgroundImagesUseCase,
+    private val selectBackgroundImage: SelectBackgroundImageUseCase,
+    private val setBackgroundRotation: SetBackgroundRotationUseCase,
     private val applyLook: ApplyAppearanceLookUseCase,
     private val setShadow: SetShadowUseCase,
     private val setShadowStyle: SetShadowStyleUseCase,
@@ -117,9 +124,37 @@ class AppearanceSettingsViewModel @Inject constructor(
         viewModelScope.launch { _imageRejected.value = !importBackgroundImage(uri) }
     }
 
-    fun onRemoveBackgroundImage() {
+    fun onRemoveBackgroundImage(name: String) {
         _imageRejected.value = false
-        viewModelScope.launch { removeBackgroundImage() }
+        viewModelScope.launch { removeBackgroundImage(name) }
+    }
+
+    fun onRemoveAllBackgroundImages() {
+        _imageRejected.value = false
+        viewModelScope.launch { removeAllBackgroundImages() }
+    }
+
+    private val _intervalInvalid = MutableStateFlow(false)
+
+    /** True after the last typed Rotation interval was refused (not a number, or outside 0.1 to 720 hours). */
+    val intervalInvalid: StateFlow<Boolean> = _intervalInvalid.asStateFlow()
+
+    fun onRotationEnabledChange(enabled: Boolean) {
+        viewModelScope.launch { setBackgroundRotation.setEnabled(enabled) }
+    }
+
+    fun onRotationOrderChange(order: RotationOrder) {
+        viewModelScope.launch { setBackgroundRotation.setOrder(order) }
+    }
+
+    /** [text] is what the user typed, in hours; a comma counts as the decimal point. */
+    fun onRotationIntervalTyped(text: String) {
+        val hours = text.trim().replace(',', '.').toDoubleOrNull()
+        viewModelScope.launch { _intervalInvalid.value = hours == null || !setBackgroundRotation.setIntervalHours(hours) }
+    }
+
+    fun onSelectBackgroundImage(name: String) {
+        viewModelScope.launch { selectBackgroundImage(name) }
     }
 
     fun onThemeSelected(mode: ThemeMode) {

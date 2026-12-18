@@ -20,7 +20,7 @@ import io.github.woxakv.koreaderlauncher.domain.library.LibraryMessage
  */
 @Composable
 fun LibraryMessageContent(message: LibraryMessage, dark: Boolean, onClick: Action) {
-    Box(modifier = GlanceModifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = GlanceModifier.fillMaxSize().padding(horizontal = LocalWidgetSpacing.current.externalHorizontalDp.dp, vertical = LocalWidgetSpacing.current.externalVerticalDp.dp), contentAlignment = Alignment.Center) {
         PlateText(message.notice.text(LocalContext.current.resources), dark, fontSize = 14.sp, maxLines = 4, modifier = GlanceModifier.clickable(onClick))
     }
 }

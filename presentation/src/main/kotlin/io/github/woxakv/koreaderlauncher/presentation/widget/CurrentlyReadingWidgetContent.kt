@@ -57,18 +57,21 @@ fun CurrentlyReadingWidgetContent(
     // (e.g. the Palma 2).
     coverSize: CoverSizeChoice = CoverSizeChoice.AUTO,
     showCover: Boolean = true,
-    contentPadding: Dp = 12.dp,
+    horizontalPadding: Dp = LocalWidgetSpacing.current.externalHorizontalDp.dp,
+    verticalPadding: Dp = LocalWidgetSpacing.current.externalVerticalDp.dp,
+    // The space between the title, author, progress bar and the lines under it.
+    gap: Dp = LocalWidgetSpacing.current.gapDp.dp,
     coverWidth: Dp = CurrentlyReadingCover.box(
         LocalSize.current.width.value,
         LocalSize.current.height.value,
         coverSize,
-        contentPadding.value,
+        verticalPadding.value,
     ).widthDp.dp,
     coverHeight: Dp = CurrentlyReadingCover.box(
         LocalSize.current.width.value,
         LocalSize.current.height.value,
         coverSize,
-        contentPadding.value,
+        verticalPadding.value,
     ).heightDp.dp,
     emptyStateMessage: String = LocalContext.current.getString(R.string.open_to_set_up),
     // Unbounded by default; a caller short on height can cap the lines.
@@ -81,7 +84,7 @@ fun CurrentlyReadingWidgetContent(
         // draw step, so it doesn't reintroduce the old gap/border artifact
         // that came from not fully filling the bounds.
         modifier = modifier
-            .padding(contentPadding)
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
             .clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -122,7 +125,7 @@ fun CurrentlyReadingWidgetContent(
 
         // What is left of the widget beside the cover: the room a Custom font's text wraps within.
         val besideCover = if (book.coverBitmap != null && showCover) min(coverWidth, coverHeight * (2f / 3f)) + 12.dp else 0.dp
-        val textRoom = (LocalSize.current.width - contentPadding * 2 - besideCover).coerceAtLeast(40.dp)
+        val textRoom = (LocalSize.current.width - horizontalPadding * 2 - besideCover).coerceAtLeast(40.dp)
         // Centred beside the cover, as Next in series centres its details.
         Column(modifier = GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             WidgetText(
@@ -133,23 +136,26 @@ fun CurrentlyReadingWidgetContent(
                 maxWidth = textRoom,
             )
             book.author?.let {
-                WidgetText(
-                    text = it,
-                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
-                    role = TextRole.SUPPORTING,
-                    maxLines = titleAndAuthorMaxLines,
-                    maxWidth = textRoom,
-                )
+                Column {
+                    Spacer(GlanceModifier.height(gap))
+                    WidgetText(
+                        text = it,
+                        style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(14)),
+                        role = TextRole.SUPPORTING,
+                        maxLines = titleAndAuthorMaxLines,
+                        maxWidth = textRoom,
+                    )
+                }
             }
             val resources = LocalContext.current.resources
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(gap))
             LinearProgressIndicator(
                 progress = book.progressFraction,
                 modifier = GlanceModifier.fillMaxWidth().height(4.dp),
                 color = LocalWidgetPalette.current.mark,
                 backgroundColor = LocalWidgetPalette.current.progressTrack,
             )
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(gap))
             WidgetText(
                 text = listOfNotNull(book.percentLabel(resources), book.remainingLabel(resources)).joinToString(" · "),
                 style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
@@ -157,20 +163,26 @@ fun CurrentlyReadingWidgetContent(
                 maxWidth = textRoom,
             )
             book.finishLabel(resources)?.let {
-                WidgetText(
-                    text = it,
-                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
-                    role = TextRole.CAPTION,
-                    maxWidth = textRoom,
-                )
+                Column {
+                    Spacer(GlanceModifier.height(gap))
+                    WidgetText(
+                        text = it,
+                        style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
+                        role = TextRole.CAPTION,
+                        maxWidth = textRoom,
+                    )
+                }
             }
             if (book.totalPages > 0) {
-                WidgetText(
-                    text = book.pageLabel(resources),
-                    style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
-                    role = TextRole.CAPTION,
-                    maxWidth = textRoom,
-                )
+                Column {
+                    Spacer(GlanceModifier.height(gap))
+                    WidgetText(
+                        text = book.pageLabel(resources),
+                        style = TextStyle(color = LocalWidgetPalette.current.text, fontSize = widgetSp(12)),
+                        role = TextRole.CAPTION,
+                        maxWidth = textRoom,
+                    )
+                }
             }
         }
     }

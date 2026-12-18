@@ -104,6 +104,7 @@ fun PageScreen(
         update = viewModel::onUpdateWidget,
         restack = viewModel::onRestackItem,
         setCard = viewModel::onSetItemCard,
+        setSpacing = viewModel::onSetItemSpacing,
         carry = viewModel::onStartCarry,
         configureAction = { appWidgetId ->
             if (widgetPicker.canReconfigure(appWidgetId)) {
@@ -187,8 +188,8 @@ fun PageScreen(
                 onMoveItem = viewModel::onMoveItem,
                 onResizeItem = viewModel::onResizeItem,
                 onEmptyTap = onEmptyTap,
-                // Keeps widgets off the screen edge, where the bezel hides them on e-ink devices.
-                modifier = Modifier.padding(horizontal = state.pageMarginDp.dp),
+                // External spacing is padding inside the boxes at the screen edge, where the bezel hides them on e-ink devices.
+                spacing = state.spacing,
             ) { item, heightPx ->
                 PageItemContent(item, heightPx, editing, actions)
             }
@@ -271,7 +272,7 @@ fun PageScreen(
     val page = state.page
     val optionsItem = optionsItemId?.let { page?.item(it) }
     if (page != null && optionsItem != null) {
-        PageItemOptions(optionsItem, page, canMove = state.pageCount > 1, actions = actions, onDismiss = { optionsItemId = null })
+        PageItemOptions(optionsItem, page, globalSpacing = state.spacing, canMove = state.pageCount > 1, actions = actions, onDismiss = { optionsItemId = null })
     }
 
     HostedWidgetFlow(

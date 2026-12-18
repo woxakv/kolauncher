@@ -13,6 +13,7 @@ import android.text.format.DateFormat
 import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -45,8 +47,12 @@ import java.util.Locale
  * minute (the system's time tick), when the time or zone changes, and when the Page comes back.
  */
 @Composable
-fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier = Modifier) {
+fun ClockWidget(clock: LauncherWidget.Clock, boxHeightPx: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // External spacing is padding inside the box, so the text is sized to what is left of its height.
+    val spacing = LocalContentSpacing.current
+    val padded = modifier.padding(spacing.externalPadding())
+    val heightPx = (boxHeightPx - with(LocalDensity.current) { (spacing.externalVerticalDp * 2).dp.roundToPx() }).coerceAtLeast(1)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     DisposableEffect(context) {
@@ -93,7 +99,7 @@ fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier =
             softWrap = false,
             textAlign = textAlign,
             color = color,
-            modifier = modifier
+            modifier = padded
                 .fillMaxSize()
                 .wrapContentHeight(Alignment.CenterVertically),
         )
@@ -106,7 +112,8 @@ fun ClockWidget(clock: LauncherWidget.Clock, heightPx: Int, modifier: Modifier =
         }
         Column(
             horizontalAlignment = clock.alignment.toHorizontalAlignment(),
-            modifier = modifier
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing.gapDp.dp),
+            modifier = padded
                 .fillMaxSize()
                 .wrapContentHeight(Alignment.CenterVertically),
         ) {

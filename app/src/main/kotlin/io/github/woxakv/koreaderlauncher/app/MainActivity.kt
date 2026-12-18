@@ -20,6 +20,7 @@ import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyDispat
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyRegistry
 import androidx.lifecycle.lifecycleScope
 import io.github.woxakv.koreaderlauncher.app.widget.WidgetAccentSync
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotateBackgroundImageUseCase
 import io.github.woxakv.koreaderlauncher.domain.scheduler.RefreshReadingWidgetsOnReturnHomeUseCase
 import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
@@ -40,6 +41,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.presentation.appearance.LauncherTheme
+import io.github.woxakv.koreaderlauncher.presentation.apps.LocalGrayscaleIcons
+import io.github.woxakv.koreaderlauncher.presentation.apps.LocalIconPack
+import io.github.woxakv.koreaderlauncher.presentation.settings.SettingsViewModel
 import io.github.woxakv.koreaderlauncher.presentation.appearance.ReduceAnimationsDurationScale
 import io.github.woxakv.koreaderlauncher.presentation.hostedwidget.LauncherWidgetHost
 import io.github.woxakv.koreaderlauncher.presentation.navigation.AppDestinations
@@ -56,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var refreshOnReturnHome: RefreshReadingWidgetsOnReturnHomeUseCase
+
+    @Inject
+    lateinit var rotateBackground: RotateBackgroundImageUseCase
 
     @Inject
     lateinit var widgetAccentSync: WidgetAccentSync
@@ -109,10 +116,14 @@ class MainActivity : ComponentActivity() {
             LauncherTheme {
                 val viewModel: AppStartViewModel = hiltViewModel()
                 val startDestination by viewModel.startDestination.collectAsState()
+                val settingsViewModel = hiltViewModel<SettingsViewModel>()
+                val iconPack by settingsViewModel.iconPack.collectAsState()
+                val grayscaleIcons by settingsViewModel.grayscaleIcons.collectAsState()
 
                 // A brief blank frame while the storage grant resolves,
                 // rather than flashing the wrong start destination.
                 startDestination?.let { destination ->
+                  CompositionLocalProvider(LocalIconPack provides iconPack, LocalGrayscaleIcons provides grayscaleIcons) {
                     AppNavHost(
                         startDestination = destination,
                         navigationRequest = navigationRequestState.value,
@@ -121,6 +132,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onShareBook = ::shareBook,
                     )
+                  }
                 }
             }
             }
@@ -191,6 +203,7 @@ class MainActivity : ComponentActivity() {
         widgetHost.startListening()
         syncWidgetAccent()
         refreshReadingWidgetsOnReturnHome()
+        rotateBackgroundImage()
     }
 
     /** Opening the app is when a new wallpaper colour reaches the Reading widgets' Accent. */
@@ -210,6 +223,14 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             runCatching { refreshOnReturnHome() }
                 .onFailure { Log.w("KoreaderLauncher", "Return-home Reading widget refresh failed", it) }
+        }
+    }
+
+    /** Each time the launcher comes to the front: the Rotation moves the picture on if its interval has passed. */
+    private fun rotateBackgroundImage() {
+        lifecycleScope.launch {
+            runCatching { rotateBackground() }
+                .onFailure { Log.w("KoreaderLauncher", "Background Rotation failed", it) }
         }
     }
 

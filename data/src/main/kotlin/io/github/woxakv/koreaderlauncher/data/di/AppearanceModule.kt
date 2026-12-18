@@ -11,7 +11,13 @@ import io.github.woxakv.koreaderlauncher.data.appearance.FileBackgroundImageStor
 import io.github.woxakv.koreaderlauncher.data.appearance.FileCustomFontStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundImageStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveAllBackgroundImagesUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotateBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SelectBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBackgroundRotationUseCase
+import io.github.woxakv.koreaderlauncher.core.time.TimeProvider
+import kotlin.random.Random
 import io.github.woxakv.koreaderlauncher.data.eink.AndroidDeviceInfoProvider
 import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyAppearanceLookUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.DeleteSavedPresetUseCase
@@ -83,6 +89,22 @@ object AppearanceModule {
     @Provides
     fun provideImportBackgroundImageUseCase(settings: AppearanceSettingsRepository, images: BackgroundImageStore) =
         ImportBackgroundImageUseCase(settings, images)
+
+    @Provides
+    fun provideSetBackgroundRotationUseCase(settings: AppearanceSettingsRepository, time: TimeProvider) =
+        SetBackgroundRotationUseCase(settings, time)
+
+    @Provides
+    fun provideRotateBackgroundImageUseCase(settings: AppearanceSettingsRepository, time: TimeProvider) =
+        RotateBackgroundImageUseCase(settings, time) { bound -> Random.nextInt(bound) }
+
+    @Provides
+    fun provideSelectBackgroundImageUseCase(settings: AppearanceSettingsRepository) =
+        SelectBackgroundImageUseCase(settings)
+
+    @Provides
+    fun provideRemoveAllBackgroundImagesUseCase(settings: AppearanceSettingsRepository, images: BackgroundImageStore) =
+        RemoveAllBackgroundImagesUseCase(settings, images)
 
     @Provides
     fun provideRemoveBackgroundImageUseCase(settings: AppearanceSettingsRepository, images: BackgroundImageStore) =

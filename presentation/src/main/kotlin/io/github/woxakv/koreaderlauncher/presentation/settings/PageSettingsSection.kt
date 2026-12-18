@@ -12,15 +12,17 @@ import io.github.woxakv.koreaderlauncher.designsystem.components.KoRow
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoSection
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.GridSettings
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
 import io.github.woxakv.koreaderlauncher.presentation.page.LauncherWidgetKind
 
-/** Settings for the Page: the grid cell size, side margins, and adding Launcher widgets. */
+/** Settings for the Page: the grid cell size, External and Gap spacing, and adding Launcher widgets. */
 @Composable
 fun PageSettingsSection(
     cellSizeDp: Int,
     onCellSizeStep: (steps: Int) -> Unit,
-    pageMarginDp: Int,
-    onPageMarginStep: (steps: Int) -> Unit,
+    spacing: PageSpacing,
+    onExternalSpacingStep: (steps: Int) -> Unit,
+    onGapSpacingStep: (steps: Int) -> Unit,
     onAddLauncherWidget: (LauncherWidgetKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -36,12 +38,21 @@ fun PageSettingsSection(
             )
             KoDivider()
             StepperRow(
-                title = stringResource(R.string.side_margins),
-                value = "$pageMarginDp dp",
-                description = stringResource(R.string.side_margins_note),
-                canDecrease = pageMarginDp > GridSettings.MIN_PAGE_MARGIN_DP,
-                canIncrease = pageMarginDp < GridSettings.MAX_PAGE_MARGIN_DP,
-                onStep = onPageMarginStep,
+                title = stringResource(R.string.external_spacing),
+                value = "${spacing.externalHorizontalDp} dp",
+                description = stringResource(R.string.external_spacing_note),
+                canDecrease = spacing.externalHorizontalDp > PageSpacing.MIN_DP,
+                canIncrease = spacing.externalHorizontalDp < PageSpacing.MAX_DP,
+                onStep = onExternalSpacingStep,
+            )
+            KoDivider()
+            StepperRow(
+                title = stringResource(R.string.gap_spacing),
+                value = "${spacing.gapDp} dp",
+                description = stringResource(R.string.gap_spacing_note),
+                canDecrease = spacing.gapDp > PageSpacing.MIN_DP,
+                canIncrease = spacing.gapDp < PageSpacing.MAX_DP,
+                onStep = onGapSpacingStep,
             )
         }
         KoSection(stringResource(R.string.launcher_widgets)) {

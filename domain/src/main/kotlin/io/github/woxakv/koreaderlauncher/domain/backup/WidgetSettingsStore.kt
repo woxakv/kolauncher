@@ -6,6 +6,14 @@ import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 const val WIDGET_FONT_KEY_PREFIX = "look_font_"
 
 /**
+ * Where a widget keeps its own External and Gap spacing in dp, in its settings; [WIDGET_SPACING_FOLLOWS_GLOBAL]
+ * (or no value) means it follows the global one.
+ */
+const val WIDGET_EXTERNAL_KEY = "look_external_dp"
+const val WIDGET_GAP_KEY = "look_gap_dp"
+const val WIDGET_SPACING_FOLLOWS_GLOBAL = -1
+
+/**
  * The settings of placed widgets. Only this app's own Reading widgets have any that can be read;
  * another app keeps its own to itself. Values are String, Int or Boolean.
  */

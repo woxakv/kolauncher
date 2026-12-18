@@ -1,5 +1,21 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoDialog
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoMenu
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoMenuItem
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoRadioRow
+import io.github.woxakv.koreaderlauncher.designsystem.components.KoSection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import io.github.woxakv.koreaderlauncher.presentation.language.text
@@ -57,7 +73,6 @@ import io.github.woxakv.koreaderlauncher.designsystem.theme.LocalKoDarkTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
 import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
@@ -68,7 +83,8 @@ const val LIBRARY_PAGE_SIZE = 25
 
 /**
  * The whole Library as a searchable, sortable list, a page at a time. Tapping a book opens it in KOReader;
- * Share hands the file to another app.
+ * Share, in the row's menu, hands the file to another app. One bar fixed at the bottom holds the filter
+ * button, the search and the paging; the filter button opens a dialog with Sort, Group by and Receive.
  */
 @Composable
 fun LibraryScreen(
@@ -86,62 +102,26 @@ fun LibraryScreen(
     onReceive: (() -> Unit)? = null,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    // Back leaves an open Stack before it leaves the tab.
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    // The dialog closes on Back itself; with it closed, Back leaves an open Stack before it leaves the tab.
     BackHandler(enabled = state.stackTitle != null) { onBack() }
     val resources = LocalContext.current.resources
+    val perPage = LIBRARY_PAGE_SIZE
+    val pages = ((state.books.size + perPage - 1) / perPage).coerceAtLeast(1)
+    val shownPage = page.coerceIn(0, pages - 1)
 
-    Column(modifier = modifier.fillMaxSize().padding(KoSpacing.M)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.library_title), style = MaterialTheme.typography.styleFor(KoTextRole.ScreenTitle), modifier = Modifier.weight(1f))
-            onReceive?.let { KoButton(onClick = it, label = stringResource(R.string.receive), variant = KoButtonVariant.Secondary) }
-        }
-        Spacer(Modifier.height(KoSpacing.M))
-        KoTextField(
-            value = state.query,
-            onValueChange = {
-                page = 0
-                onQueryChange(it)
-            },
-            placeholder = stringResource(R.string.search_library),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(KoSpacing.S))
-        KoFilterChipRow(
-            options = LibrarySort.entries.map { it to it.label },
-            selected = state.sort,
-            onSelected = {
-                page = 0
-                onSortChange(it)
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(KoSpacing.S))
-        Text(stringResource(R.string.group_by_title), style = MaterialTheme.typography.styleFor(KoTextRole.Supporting))
-        KoFilterChipRow(
-            options = GroupBy.entries.map { it to it.label },
-            selected = state.groupBy,
-            onSelected = {
-                page = 0
-                onGroupByChange(it)
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        state.stackTitle?.let { title ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                KoButton(onClick = { page = 0; onBack() }, label = stringResource(R.string.back), variant = KoButtonVariant.Text)
-                Text(title.text(resources), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader), modifier = Modifier.weight(1f))
-            }
-        }
-        Spacer(Modifier.height(KoSpacing.S))
-        // A long page scrolls inside the space above the paging bar, which always stays in view.
-        Column(Modifier.weight(1f).fillMaxWidth()) {
-            val perPage = LIBRARY_PAGE_SIZE
-            val pages = ((state.books.size + perPage - 1) / perPage).coerceAtLeast(1)
-            val shownPage = page.coerceIn(0, pages - 1)
-            // The keys stop at the first and last page; the bar below wraps.
-            VolumeKeyHandler { action -> page = stepPage(shownPage, pages, action) }
-            val shown = state.books.drop(shownPage * perPage).take(perPage)
-            Column(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = KoSpacing.M)) {
+                state.stackTitle?.let { title ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        KoButton(onClick = { page = 0; onBack() }, label = stringResource(R.string.back), variant = KoButtonVariant.Text)
+                        Text(title.text(resources), style = MaterialTheme.typography.styleFor(KoTextRole.SectionHeader), modifier = Modifier.weight(1f))
+                    }
+                }
+                // The keys stop at the first and last page; the bar below wraps.
+                VolumeKeyHandler { action -> page = stepPage(shownPage, pages, action) }
+                val shown = state.books.drop(shownPage * perPage).take(perPage)
                 if (shown.isEmpty() && state.stacks.isEmpty()) {
                     Text(
                         if (state.libraryEmpty) stringResource(R.string.no_books_found) else stringResource(R.string.no_book_matches),
@@ -149,48 +129,167 @@ fun LibraryScreen(
                         modifier = Modifier.padding(vertical = KoSpacing.M),
                     )
                 } else {
+                    // A long page scrolls inside the space above the bar, which always stays in view.
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         StackGrid(state.stacks, onOpen = { page = 0; onOpenStack(it) })
                         shown.forEachIndexed { index, book ->
                             if (index > 0) KoDivider()
-                            KoRow(
-                                title = book.displayTitle,
-                                supporting = listOfNotNull(book.subtitle(), book.progressLabel()).joinToString(" · ")
-                                    .ifBlank { null },
-                                onClick = { onOpenBook(book) },
-                                leading = { BookCover(book) },
-                                trailing = {
-                                    KoButton(onClick = { onShareBook(book) }, label = stringResource(R.string.share), variant = KoButtonVariant.Text)
-                                },
-                            )
+                            BookRow(book, onOpen = { onOpenBook(book) }, onShare = { onShareBook(book) })
                         }
                     }
                 }
-                if (pages > 1) {
-                    KoCard(Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(KoSpacing.XS),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            KoButton(
-                                onClick = { page = if (shownPage == 0) pages - 1 else shownPage - 1 },
-                                label = stringResource(R.string.previous),
-                                variant = KoButtonVariant.Text,
-                            )
-                            Text(
-                                stringResource(R.string.page_of, shownPage + 1, pages),
-                                style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
-                            )
-                            KoButton(
-                                onClick = { page = if (shownPage == pages - 1) 0 else shownPage + 1 },
-                                label = stringResource(R.string.next),
-                                variant = KoButtonVariant.Text,
-                            )
-                        }
+            }
+            LibraryBar(
+                query = state.query,
+                onQueryChange = {
+                    page = 0
+                    onQueryChange(it)
+                },
+                onFilter = { filtersOpen = true },
+                page = shownPage,
+                pages = pages,
+                onPage = { page = it },
+            )
+        }
+        if (filtersOpen) {
+            LibraryDialog(
+                state = state,
+                onSortChange = { page = 0; onSortChange(it) },
+                onGroupByChange = { page = 0; onGroupByChange(it) },
+                onReceive = onReceive?.let { receive -> { filtersOpen = false; receive() } },
+                onDismiss = { filtersOpen = false },
+            )
+        }
+    }
+}
+
+/** The bar at the bottom: the filter button, the search box and `‹ 2/4 ›`, which wraps at the ends. */
+@Composable
+private fun LibraryBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onFilter: () -> Unit,
+    page: Int,
+    pages: Int,
+    onPage: (Int) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        KoDivider()
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = KoSpacing.S, vertical = KoSpacing.XS),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(KoSpacing.XS),
+        ) {
+            KoButton(
+                onClick = onFilter,
+                label = stringResource(R.string.library_filters),
+                variant = KoButtonVariant.Secondary,
+                contentPadding = PaddingValues(horizontal = KoSpacing.S),
+                maxLines = 1,
+            )
+            KoTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(R.string.search_short),
+                modifier = Modifier.weight(1f),
+            )
+            val hasPages = pages > 1
+            val previousLabel = stringResource(R.string.previous)
+            val nextLabel = stringResource(R.string.next)
+            KoButton(
+                onClick = { onPage(if (page == 0) pages - 1 else page - 1) },
+                label = "\u2039",
+                variant = KoButtonVariant.Text,
+                enabled = hasPages,
+                contentPadding = PaddingValues(horizontal = KoSpacing.XS),
+                modifier = Modifier.semantics { contentDescription = previousLabel },
+            )
+            Text(
+                stringResource(R.string.library_page_short, page + 1, pages),
+                style = MaterialTheme.typography.styleFor(KoTextRole.Supporting),
+                maxLines = 1,
+            )
+            KoButton(
+                onClick = { onPage(if (page == pages - 1) 0 else page + 1) },
+                label = "\u203a",
+                variant = KoButtonVariant.Text,
+                enabled = hasPages,
+                contentPadding = PaddingValues(horizontal = KoSpacing.XS),
+                modifier = Modifier.semantics { contentDescription = nextLabel },
+            )
+        }
+    }
+}
+
+/**
+ * The filter dialog: Sort, Group by and Receive. It opens at once, with no slide, and a tap on the rest of
+ * the screen or Back closes it.
+ */
+@Composable
+private fun LibraryDialog(
+    state: LibraryTabState,
+    onSortChange: (LibrarySort) -> Unit,
+    onGroupByChange: (GroupBy) -> Unit,
+    onReceive: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    KoDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.library_filters)) },
+        confirmButton = { KoButton(onClick = onDismiss, label = stringResource(R.string.done)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                KoSection(stringResource(R.string.sort_by_title)) {
+                    LibrarySort.entries.forEachIndexed { index, sort ->
+                        if (index > 0) KoDivider()
+                        KoRadioRow(title = sort.label, selected = sort == state.sort, onSelect = { onSortChange(sort) })
                     }
                 }
+                Spacer(Modifier.height(KoSpacing.M))
+                KoSection(stringResource(R.string.group_by_title)) {
+                    GroupBy.entries.forEachIndexed { index, by ->
+                        if (index > 0) KoDivider()
+                        KoRadioRow(title = by.label, selected = by == state.groupBy, onSelect = { onGroupByChange(by) })
+                    }
+                }
+                onReceive?.let { receive ->
+                    Spacer(Modifier.height(KoSpacing.M))
+                    KoSection(stringResource(R.string.receive)) {
+                        KoRow(title = stringResource(R.string.receive_a_book), onClick = receive)
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** One book: its small cover, the title, the author and progress under it, and a menu holding Share. */
+@Composable
+private fun BookRow(book: LibraryBook, onOpen: () -> Unit, onShare: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = KoSpacing.XS),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KoSpacing.S),
+    ) {
+        BookCover(book)
+        Column(Modifier.weight(1f)) {
+            Text(book.displayTitle, style = MaterialTheme.typography.styleFor(KoTextRole.Body), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            listOfNotNull(book.subtitle(), book.progressLabel()).joinToString(" \u00b7 ").ifBlank { null }?.let {
+                Text(it, style = MaterialTheme.typography.styleFor(KoTextRole.Supporting), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box {
+            val more = stringResource(R.string.library_row_menu)
+            KoButton(
+                onClick = { menuOpen = true },
+                label = "\u22ee",
+                variant = KoButtonVariant.Text,
+                contentPadding = PaddingValues(horizontal = KoSpacing.S),
+                modifier = Modifier.semantics { contentDescription = more },
+            )
+            KoMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                KoMenuItem(text = { Text(stringResource(R.string.share)) }, onClick = { menuOpen = false; onShare() })
             }
         }
     }

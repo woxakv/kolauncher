@@ -36,10 +36,14 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Spacer
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.presentation.apps.dp
 import io.github.woxakv.koreaderlauncher.domain.page.AppListEntry
-import io.github.woxakv.koreaderlauncher.presentation.apps.APP_ICON_SIZE
 import io.github.woxakv.koreaderlauncher.presentation.apps.AppIcon
 import io.github.woxakv.koreaderlauncher.domain.page.label
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
@@ -60,7 +64,7 @@ fun AppListWidget(
     alignment: HorizontalAlignment,
     onEntryTap: ((index: Int, entry: AppListEntry) -> Unit)?,
     modifier: Modifier = Modifier,
-    icons: IconPosition = IconPosition.OFF,
+    arrangement: Arrangement = Arrangement(),
     font: FontRef? = null,
     textSize: Int? = null,
 ) {
@@ -74,15 +78,28 @@ fun AppListWidget(
         HorizontalAlignment.END -> if (horizontal) Alignment.BottomStart else Alignment.CenterEnd
     }
     val slot: @Composable (Modifier, Int, AppListEntry) -> Unit = { slotModifier, index, entry ->
-        AppListSlot(entry, slotAlignment, icons, textStyle, onEntryTap?.let { tap -> { tap(index, entry) } }, slotModifier)
+        AppListSlot(entry, slotAlignment, arrangement, textStyle, onEntryTap?.let { tap -> { tap(index, entry) } }, slotModifier)
     }
 
-    if (horizontal) {
-        Row(modifier.fillMaxSize()) {
+    val spacing = LocalContentSpacing.current
+    val gap = spacing.gapDp.dp
+    val padded = modifier.padding(spacing.externalPadding())
+    if (arrangement.isGrid) {
+        // A Grid fills row by row and has no Direction; the rows share the height.
+        Column(padded.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)) {
+            entries.withIndex().chunked(arrangement.columns).forEach { row ->
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)) {
+                    row.forEach { (index, entry) -> slot(Modifier.weight(1f).fillMaxHeight(), index, entry) }
+                    repeat(arrangement.columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    } else if (horizontal) {
+        Row(padded.fillMaxSize(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)) {
             entries.forEachIndexed { index, entry -> slot(Modifier.weight(1f).fillMaxHeight(), index, entry) }
         }
     } else {
-        Column(modifier.fillMaxSize()) {
+        Column(padded.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)) {
             entries.forEachIndexed { index, entry -> slot(Modifier.weight(1f).fillMaxWidth(), index, entry) }
         }
     }
@@ -92,7 +109,7 @@ fun AppListWidget(
 private fun AppListSlot(
     entry: AppListEntry,
     contentAlignment: Alignment,
-    icons: IconPosition,
+    arrangement: Arrangement,
     textStyle: TextStyle,
     onTap: (() -> Unit)?,
     modifier: Modifier,
@@ -107,21 +124,36 @@ private fun AppListSlot(
         // An installed app shows its icon, an empty slot a "+"; an uninstalled app has neither.
         val app = (entry as? AppListEntry.App)?.app
         val empty = entry == AppListEntry.Empty
+        val iconSize = arrangement.iconSize.dp
         val icon: @Composable (Modifier) -> Unit = { iconModifier ->
-            if (app != null) AppIcon(app, iconModifier) else if (empty) AddAppIcon(iconModifier)
+            if (app != null) AppIcon(app, iconModifier, iconSize) else if (empty) AddAppIcon(iconModifier, iconSize)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icons == IconPosition.LEFT) icon(Modifier.padding(end = KoSpacing.S))
+        // An uninstalled app has no icon, so its name stays even where names are hidden.
+        val hasIcon = app != null || empty
+        val showLabel = arrangement.showsLabel || !hasIcon
+        val labelContent: @Composable (Modifier) -> Unit = { labelModifier ->
             Text(
                 text = label,
                 style = textStyle,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .then(if (app != null || empty) Modifier else Modifier.alpha(DIMMED_ALPHA)),
+                textAlign = if (arrangement.isGrid) TextAlign.Center else null,
+                modifier = labelModifier.then(if (hasIcon) Modifier else Modifier.alpha(DIMMED_ALPHA)),
             )
+        }
+        if (arrangement.isGrid) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (arrangement.showsIcon && hasIcon) icon(Modifier)
+                if (showLabel) labelContent(Modifier)
+            }
+            return@Box
+        }
+        val icons = arrangement.icons
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icons == IconPosition.LEFT) icon(Modifier.padding(end = KoSpacing.S))
+            if (icons == IconPosition.ONLY && hasIcon) icon(Modifier)
+            if (showLabel) labelContent(Modifier.weight(1f, fill = false))
             if (icons == IconPosition.RIGHT) icon(Modifier.padding(start = KoSpacing.S))
         }
     }
@@ -129,9 +161,9 @@ private fun AppListSlot(
 
 /** Stands where an empty slot's app icon would be. Decorative: the slot itself takes the tap. */
 @Composable
-private fun AddAppIcon(modifier: Modifier) {
+private fun AddAppIcon(modifier: Modifier, iconSize: Dp) {
     val color = MaterialTheme.colorScheme.onBackground
-    Canvas(modifier.size(APP_ICON_SIZE).padding(3.dp)) {
+    Canvas(modifier.size(iconSize).padding(3.dp)) {
         val stroke = 2.dp.toPx()
         drawRoundRect(color, cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(stroke))
         val arm = size.minDimension / 4

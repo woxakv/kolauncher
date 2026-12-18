@@ -6,7 +6,7 @@ import androidx.compose.ui.text.TextStyle
 import io.github.woxakv.koreaderlauncher.presentation.volumekeys.VolumeKeyScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Arrangement as LayoutArrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,10 +34,17 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoTextField
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.presentation.apps.dp
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.presentation.appearance.LocalLabelAlignment
 
@@ -103,8 +110,8 @@ fun <T> SearchableAppList(
     onItemLongClick: ((T) -> Unit)? = null,
     rowMenu: @Composable (T) -> Unit = {},
     sectionHeader: @Composable (AppListSection<T>) -> Unit = {},
-    icons: IconPosition = IconPosition.OFF,
-    icon: @Composable (T) -> Unit = {},
+    arrangement: Arrangement = Arrangement(),
+    icon: @Composable (T, Dp) -> Unit = { _, _ -> },
     badge: @Composable (T) -> Unit = {},
     searchPlaceholder: String = stringResource(R.string.search_apps),
     /** The style of the row labels; null is the Section header one. */
@@ -146,43 +153,34 @@ fun <T> SearchableAppList(
         LazyColumn(
             state = listState,
             verticalArrangement = when (verticalAlignment) {
-                VerticalAlignment.TOP -> Arrangement.Top
-                VerticalAlignment.MIDDLE -> Arrangement.Center
-                VerticalAlignment.BOTTOM -> Arrangement.Bottom
+                VerticalAlignment.TOP -> LayoutArrangement.Top
+                VerticalAlignment.MIDDLE -> LayoutArrangement.Center
+                VerticalAlignment.BOTTOM -> LayoutArrangement.Bottom
             },
             modifier = Modifier.fillMaxSize(),
         ) {
             sections.forEach { section ->
                 if (pinnedHeader == null) item(key = sectionHeaderKey(section.key)) { sectionHeader(section) }
-                items(section.items, key = { rowKey(key(it)) }) { item ->
-                    Box {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = { onItemClick(item) },
-                                    onLongClick = onItemLongClick?.let { { it(item) } },
-                                )
-                                // Icons are taller than the text, so they eat into the padding.
-                                .padding(horizontal = KoSpacing.L, vertical = if (icons == IconPosition.OFF) 14.dp else 10.dp),
-                        ) {
-                            val textAlign = LocalLabelAlignment.current
-                            // Pushes name and icon together to the side the alignment setting asks for.
-                            if (textAlign != TextAlign.Start) Spacer(Modifier.weight(1f))
-                            if (icons == IconPosition.LEFT) {
-                                icon(item)
-                                Spacer(Modifier.width(KoSpacing.M))
+                val iconSize = arrangement.iconSize.dp
+                if (arrangement.isGrid) {
+                    items(section.items.chunked(arrangement.columns), key = { row -> rowKey(key(row.first())) }) { row ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = KoSpacing.S, vertical = KoSpacing.XS)) {
+                            row.forEach { item ->
+                                Box(Modifier.weight(1f)) {
+                                    ArrangedItem(item, onItemClick, onItemLongClick, label, labelStyle, arrangement, iconSize, icon, badge)
+                                    rowMenu(item)
+                                }
                             }
-                            Text(text = label(item), style = labelStyle ?: MaterialTheme.typography.titleMedium)
-                            badge(item)
-                            if (icons == IconPosition.RIGHT) {
-                                Spacer(Modifier.width(KoSpacing.M))
-                                icon(item)
-                            }
-                            if (textAlign != TextAlign.End) Spacer(Modifier.weight(1f))
+                            // The last row keeps its cells the width of the others.
+                            repeat(arrangement.columns - row.size) { Spacer(Modifier.weight(1f)) }
                         }
-                        rowMenu(item)
+                    }
+                } else {
+                    items(section.items, key = { rowKey(key(it)) }) { item ->
+                        Box {
+                            ArrangedItem(item, onItemClick, onItemLongClick, label, labelStyle, arrangement, iconSize, icon, badge)
+                            rowMenu(item)
+                        }
                     }
                 }
             }
@@ -194,3 +192,75 @@ fun <T> SearchableAppList(
 // Callers pass domain values (AppId, enums), so flatten them to strings here.
 internal fun sectionHeaderKey(sectionKey: Any): String = "section:$sectionKey"
 internal fun rowKey(itemKey: Any): String = "row:$itemKey"
+
+/**
+ * One app of a [SearchableAppList]: a row (icon beside the name, or the icon alone) or a Grid cell
+ * (icon with the name under it, or the icon alone). A name that isn't drawn is still read aloud.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun <T> ArrangedItem(
+    item: T,
+    onItemClick: (T) -> Unit,
+    onItemLongClick: ((T) -> Unit)?,
+    label: (T) -> String,
+    labelStyle: TextStyle?,
+    arrangement: Arrangement,
+    iconSize: Dp,
+    icon: @Composable (T, Dp) -> Unit,
+    badge: @Composable (T) -> Unit,
+) {
+    val name = label(item)
+    val clickable = Modifier
+        .fillMaxWidth()
+        .combinedClickable(
+            onClick = { onItemClick(item) },
+            onLongClick = onItemLongClick?.let { { it(item) } },
+        )
+        .then(if (arrangement.showsLabel) Modifier else Modifier.semantics { contentDescription = name })
+    if (arrangement.isGrid) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = clickable.padding(horizontal = KoSpacing.XS, vertical = KoSpacing.S),
+        ) {
+            icon(item, iconSize)
+            if (arrangement.showsLabel) {
+                Text(
+                    text = name,
+                    // Under an icon the name is smaller than a row's, so a cell fits it on one or two lines.
+                    style = (labelStyle ?: MaterialTheme.typography.bodyMedium).copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = KoSpacing.XS),
+                )
+            }
+        }
+        return
+    }
+    val icons = arrangement.icons
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = clickable
+            // Icons are taller than the text, so they eat into the padding.
+            .padding(horizontal = KoSpacing.L, vertical = if (icons == IconPosition.OFF) 14.dp else 10.dp),
+    ) {
+        val textAlign = LocalLabelAlignment.current
+        // Pushes name and icon together to the side the alignment setting asks for.
+        if (textAlign != TextAlign.Start) Spacer(Modifier.weight(1f))
+        if (icons == IconPosition.LEFT) {
+            icon(item, iconSize)
+            Spacer(Modifier.width(KoSpacing.M))
+        }
+        if (icons == IconPosition.ONLY) icon(item, iconSize)
+        if (arrangement.showsLabel) {
+            Text(text = name, style = labelStyle ?: MaterialTheme.typography.titleMedium)
+            badge(item)
+        }
+        if (icons == IconPosition.RIGHT) {
+            Spacer(Modifier.width(KoSpacing.M))
+            icon(item, iconSize)
+        }
+        if (textAlign != TextAlign.End) Spacer(Modifier.weight(1f))
+    }
+}

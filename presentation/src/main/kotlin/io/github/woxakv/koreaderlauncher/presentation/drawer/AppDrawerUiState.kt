@@ -2,7 +2,7 @@ package io.github.woxakv.koreaderlauncher.presentation.drawer
 
 import io.github.woxakv.koreaderlauncher.presentation.R
 import androidx.annotation.StringRes
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
 import io.github.woxakv.koreaderlauncher.domain.apps.InstalledApp
 import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
 import io.github.woxakv.koreaderlauncher.domain.apps.UserProfile
@@ -11,15 +11,19 @@ import io.github.woxakv.koreaderlauncher.domain.shortcuts.PinnedShortcut
 
 /** The app's own screens that appear in the drawer alongside installed apps. */
 enum class DrawerScreen {
-    STATS,
+    LIBRARY,
     VOCABULARY,
+    STATS,
+    SETTINGS,
 }
 
 @get:StringRes
 val DrawerScreen.nameRes: Int
     get() = when (this) {
-        DrawerScreen.STATS -> R.string.reading_stats
+        DrawerScreen.LIBRARY -> R.string.nav_library
         DrawerScreen.VOCABULARY -> R.string.nav_vocabulary
+        DrawerScreen.STATS -> R.string.reading_stats
+        DrawerScreen.SETTINGS -> R.string.settings
     }
 
 /** One row of the app drawer. */
@@ -65,7 +69,7 @@ data class AppDrawerUiState(
     val autoOpenKeyboard: Boolean = false,
     /** Where the list sits down the screen. */
     val verticalAlignment: VerticalAlignment = VerticalAlignment.TOP,
-    val icons: IconPosition = IconPosition.OFF,
+    val arrangement: Arrangement = Arrangement(),
 ) {
     /** Every row in display order, across sections. */
     val entries: List<DrawerEntry> get() = sections.flatMap { it.entries }

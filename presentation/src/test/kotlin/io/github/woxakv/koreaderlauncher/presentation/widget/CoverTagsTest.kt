@@ -39,8 +39,8 @@ class CoverTagsTest {
     @Test
     fun `the cover fits agree with the layout the widgets draw`() {
         val fit = bookshelfCoverFit(DpSize(400.dp, 300.dp), BookshelfLayout(1, 2), headingShown = false, barHeight = 0.dp, lineHeight = 18.dp)
-        // Height bound: a 2:3 cover in 300 - 16 - 18 of height, narrower than the 186dp the two columns allow.
-        assertEquals(177.33f, fit.width.value, 0.01f)
+        // Height bound: a 2:3 cover in 300 - 18 of height (no padding), 188dp, against the 200dp the two columns allow.
+        assertEquals(188f, fit.width.value, 0.01f)
         assertTrue(fit.titled)
         val side = nextInSeriesCoverFit(DpSize(500.dp, 200.dp), 18.dp, hasStatus = false)
         assertTrue(side.detailsBeside)

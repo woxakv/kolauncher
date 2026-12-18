@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.drawer
 
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.domain.apps.ArrangementKind
 import io.github.woxakv.koreaderlauncher.presentation.language.FakeScreenNames
 import io.github.woxakv.koreaderlauncher.domain.apps.AppCatalog
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
@@ -7,7 +9,7 @@ import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
 import io.github.woxakv.koreaderlauncher.domain.apps.UserProfile
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
-import io.github.woxakv.koreaderlauncher.domain.usecase.HasKoreaderAccessUseCase
+
 import io.github.woxakv.koreaderlauncher.presentation.FakeAppActions
 import io.github.woxakv.koreaderlauncher.presentation.FakeAppOverridesRepository
 import io.github.woxakv.koreaderlauncher.presentation.FakeInstalledAppsRepository
@@ -62,16 +64,19 @@ class AppDrawerViewModelTest {
     private val settings = FakeLauncherSettingsRepository()
     private val shortcuts = FakePinnedShortcutsRepository()
     private var koreaderGranted = true
+    private var booksGranted = true
 
     private fun TestScope.buildViewModel(): AppDrawerViewModel {
-        val storage = if (koreaderGranted) FakeStorageAccessRepository(StorageTarget.KOREADER) else FakeStorageAccessRepository()
+        val storage = FakeStorageAccessRepository(
+            *listOfNotNull(StorageTarget.KOREADER.takeIf { koreaderGranted }, StorageTarget.BOOKS.takeIf { booksGranted }).toTypedArray(),
+        )
         val viewModel = AppDrawerViewModel(
             AppCatalog(repository, overrides),
             profiles,
             actions,
             settings,
             shortcuts,
-            HasKoreaderAccessUseCase(storage),
+            storage,
             names = FakeScreenNames,
         )
         backgroundScope.launch { viewModel.state.collect {} }
@@ -82,13 +87,37 @@ class AppDrawerViewModelTest {
     private fun AppDrawerViewModel.labels() = state.value.entries.map { it.label }
 
     @Test
-    fun `lists every installed app with the Stats and Vocabulary entries, alphabetically`() = runTest(testDispatcher) {
+    fun `lists every installed app with an entry for each tab, alphabetically`() = runTest(testDispatcher) {
         val viewModel = buildViewModel()
 
         assertEquals(
-            listOf("Clock", "KOReader", "Maps", "Reading stats", "Vocabulary"),
+            listOf("Clock", "KOReader", "Library", "Maps", "Reading stats", "Settings", "Vocabulary"),
             viewModel.labels(),
         )
+    }
+
+    @Test
+    fun `the tabs are listed whatever the KOReader folder, and Library only once the Books folder is chosen`() = runTest(testDispatcher) {
+        koreaderGranted = false
+        booksGranted = false
+        val viewModel = buildViewModel()
+
+        assertEquals(
+            listOf("Clock", "KOReader", "Maps", "Reading stats", "Settings", "Vocabulary"),
+            viewModel.labels(),
+        )
+    }
+
+    @Test
+    fun `the state carries the drawer's Arrangement and follows its changes`() = runTest(testDispatcher) {
+        val viewModel = buildViewModel()
+        assertEquals(Arrangement(), viewModel.state.value.arrangement)
+
+        val grid = Arrangement(kind = ArrangementKind.GRID, columns = 3)
+        settings.drawerArrangement.value = grid
+        advanceUntilIdle()
+
+        assertEquals(grid, viewModel.state.value.arrangement)
     }
 
     @Test
@@ -98,7 +127,7 @@ class AppDrawerViewModelTest {
         repository.apps.value = listOf(maps, app("Anki"))
         advanceUntilIdle()
 
-        assertEquals(listOf("Anki", "Maps", "Reading stats", "Vocabulary"), viewModel.labels())
+        assertEquals(listOf("Anki", "Library", "Maps", "Reading stats", "Settings", "Vocabulary"), viewModel.labels())
     }
 
     @Test
@@ -134,7 +163,7 @@ class AppDrawerViewModelTest {
         viewModel.onQueryChange("")
         advanceUntilIdle()
 
-        assertEquals(5, viewModel.labels().size)
+        assertEquals(7, viewModel.labels().size)
     }
 
     private fun TestScope.collectEvents(viewModel: AppDrawerViewModel): List<AppDrawerEvent> {
@@ -221,10 +250,10 @@ class AppDrawerViewModelTest {
     }
 
     @Test
-    fun `without KOReader access the drawer lists no Stats or Vocabulary entry`() = runTest(testDispatcher) {
+    fun `without KOReader access the drawer still lists the tabs`() = runTest(testDispatcher) {
         koreaderGranted = false
 
-        assertEquals(listOf("Clock", "KOReader", "Maps"), buildViewModel().labels())
+        assertEquals(listOf("Clock", "KOReader", "Library", "Maps", "Reading stats", "Settings", "Vocabulary"), buildViewModel().labels())
     }
 
     // Open the app when search leaves only one
@@ -295,7 +324,7 @@ class AppDrawerViewModelTest {
         viewModel.onHide(maps)
         advanceUntilIdle()
 
-        assertEquals(listOf("Clock", "KOReader", "Reading stats", "Vocabulary"), viewModel.labels())
+        assertEquals(listOf("Clock", "KOReader", "Library", "Reading stats", "Settings", "Vocabulary"), viewModel.labels())
     }
 
     @Test
@@ -305,7 +334,7 @@ class AppDrawerViewModelTest {
         viewModel.onRename(maps, "Atlas")
         advanceUntilIdle()
 
-        assertEquals(listOf("Atlas", "Clock", "KOReader", "Reading stats", "Vocabulary"), viewModel.labels())
+        assertEquals(listOf("Atlas", "Clock", "KOReader", "Library", "Reading stats", "Settings", "Vocabulary"), viewModel.labels())
     }
 
     @Test
@@ -327,7 +356,7 @@ class AppDrawerViewModelTest {
         viewModel.onRename(maps, " ")
         advanceUntilIdle()
 
-        assertEquals(listOf("Clock", "KOReader", "Maps", "Reading stats", "Vocabulary"), viewModel.labels())
+        assertEquals(listOf("Clock", "KOReader", "Library", "Maps", "Reading stats", "Settings", "Vocabulary"), viewModel.labels())
     }
 
     // Profile sections (#10)
@@ -344,7 +373,7 @@ class AppDrawerViewModelTest {
     @Test
     fun `with only a personal profile the drawer has a single section`() = runTest(testDispatcher) {
         assertEquals(
-            listOf(ProfileType.PERSONAL to listOf("Clock", "KOReader", "Maps", "Reading stats", "Vocabulary")),
+            listOf(ProfileType.PERSONAL to listOf("Clock", "KOReader", "Library", "Maps", "Reading stats", "Settings", "Vocabulary")),
             buildViewModel().sections(),
         )
     }
@@ -355,7 +384,7 @@ class AppDrawerViewModelTest {
         profiles.profiles.value = listOf(personal, work, privateSpace)
         val viewModel = buildViewModel()
 
-        assertEquals(listOf(ProfileType.PERSONAL to listOf("Maps", "Reading stats", "Vocabulary")), viewModel.sections())
+        assertEquals(listOf(ProfileType.PERSONAL to listOf("Library", "Maps", "Reading stats", "Settings", "Vocabulary")), viewModel.sections())
 
         viewModel.onTabSelected(ProfileType.WORK)
         advanceUntilIdle()
@@ -425,7 +454,7 @@ class AppDrawerViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.searchesAllProfiles)
-        assertEquals(listOf(ProfileType.PERSONAL to listOf("Maps", "Reading stats", "Vocabulary")), viewModel.sections())
+        assertEquals(listOf(ProfileType.PERSONAL to listOf("Library", "Maps", "Reading stats", "Settings", "Vocabulary")), viewModel.sections())
     }
 
     @Test
@@ -462,7 +491,7 @@ class AppDrawerViewModelTest {
         val viewModel = buildViewModel()
 
         assertEquals(emptyList<ProfileType>(), viewModel.state.value.tabs)
-        assertEquals(listOf("Maps", "Reading stats", "Vocabulary", "Work mail"), viewModel.labels().sortedBy { it.first() })
+        assertEquals(listOf("Library", "Maps", "Reading stats", "Settings", "Vocabulary", "Work mail"), viewModel.labels().sortedBy { it.first() })
     }
 
     @Test
@@ -544,7 +573,7 @@ class AppDrawerViewModelTest {
         val viewModel = buildViewModel()
 
         assertEquals(
-            listOf("Article", "Clock", "KOReader", "Maps", "Reading stats", "Vocabulary"),
+            listOf("Article", "Clock", "KOReader", "Library", "Maps", "Reading stats", "Settings", "Vocabulary"),
             viewModel.labels(),
         )
 

@@ -26,6 +26,10 @@
         <!-- So a Reading widget tap can find KOReader and open the book's file in it. -->
         <package android:name="org.koreader.launcher" />
         <package android:name="org.koreader.launcher.fdroid" />
+        <!-- The Icon pack apps (the ADW, Nova and GO launcher themes), to list the installed ones. -->
+        <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+        <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <intent><action android:name="com.gau.go.launcherex.theme" /></intent>
         <!-- Package visibility for every launchable app, so the app drawer can list them
              without QUERY_ALL_PACKAGES. -->
         <intent>

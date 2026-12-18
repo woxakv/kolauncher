@@ -17,7 +17,10 @@ import io.github.woxakv.koreaderlauncher.designsystem.components.KoSection
 import io.github.woxakv.koreaderlauncher.designsystem.components.KoSwitchRow
 import io.github.woxakv.koreaderlauncher.designsystem.theme.KoSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.HorizontalAlignment
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.StackingAction
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetSpacing
+import io.github.woxakv.koreaderlauncher.presentation.settings.StepperRow
 
 /* Building blocks shared by the widget options dialogs. */
 
@@ -58,6 +61,57 @@ internal class ItemCardControl(val card: Boolean, val onCarry: (() -> Unit)?, va
 
 internal val LocalItemCard = compositionLocalOf { ItemCardControl(false, null) {} }
 
+/** The spacing the item being edited has of its own, the global one it otherwise follows, and how to change it. */
+internal class ItemSpacingControl(val global: PageSpacing, val own: WidgetSpacing, val onChange: (WidgetSpacing) -> Unit)
+
+internal val LocalItemSpacing = compositionLocalOf { ItemSpacingControl(PageSpacing(), WidgetSpacing()) {} }
+
+/**
+ * One own-or-global spacing: a switch to follow the global [globalDp], and when it is off a stepper
+ * from 0 to 48 dp that starts at the global value.
+ */
+@Composable
+private fun SpacingRows(title: String, ownDp: Int?, globalDp: Int, onChange: (Int?) -> Unit) {
+    KoSwitchRow(
+        title = stringResource(R.string.follow_global_spacing, title),
+        checked = ownDp == null,
+        onCheckedChange = { follow -> onChange(if (follow) null else globalDp) },
+        supporting = stringResource(R.string.global_spacing_value, globalDp),
+    )
+    if (ownDp != null) {
+        StepperRow(
+            title = title,
+            value = "$ownDp dp",
+            description = null,
+            canDecrease = ownDp > PageSpacing.MIN_DP,
+            canIncrease = ownDp < PageSpacing.MAX_DP,
+            onStep = { steps -> onChange(PageSpacing.coerce(ownDp + steps * PageSpacing.STEP_DP)) },
+        )
+    }
+}
+
+/** External and Gap spacing for the item being edited: each follows the global value or is its own. */
+@Composable
+internal fun ItemSpacingSection() {
+    val control = LocalItemSpacing.current
+    SectionGap()
+    KoSection(stringResource(R.string.spacing)) {
+        SpacingRows(
+            title = stringResource(R.string.external_spacing),
+            ownDp = control.own.externalDp,
+            globalDp = control.global.externalHorizontalDp,
+            onChange = { control.onChange(control.own.copy(externalDp = it)) },
+        )
+        KoDivider()
+        SpacingRows(
+            title = stringResource(R.string.gap_spacing),
+            ownDp = control.own.gapDp,
+            globalDp = control.global.gapDp,
+            onChange = { control.onChange(control.own.copy(gapDp = it)) },
+        )
+    }
+}
+
 /** The "Show as Card" switch and the way to move to another Page that every widget's options offer. */
 @Composable
 internal fun ItemCardSection() {
@@ -66,6 +120,7 @@ internal fun ItemCardSection() {
     KoSection(stringResource(R.string.appearance_section)) {
         KoSwitchRow(stringResource(R.string.show_as_card), control.card, control.onChange)
     }
+    ItemSpacingSection()
     control.onCarry?.let { carry ->
         SectionGap()
         KoSection(stringResource(R.string.page)) {

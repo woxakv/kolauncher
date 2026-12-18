@@ -53,6 +53,14 @@ val LocalWidgetDark = staticCompositionLocalOf<Boolean?> { null }
 /** The Reading text size factor (see ReadingTextSize); 1 draws each widget's own sizes. */
 val LocalWidgetTextScale = staticCompositionLocalOf { 1f }
 
+/**
+ * The spacing a Reading widget draws with, in dp: External is the padding between its content and the edge of its
+ * box (the horizontal value at the sides, the vertical one above and below), Gap the space between its items.
+ */
+data class WidgetSpacingLook(val externalHorizontalDp: Int = 0, val externalVerticalDp: Int = 0, val gapDp: Int = 0)
+
+val LocalWidgetSpacing = staticCompositionLocalOf { WidgetSpacingLook() }
+
 /** [base] sp, scaled by the Reading text size. */
 @Composable
 internal fun widgetSp(base: Int): TextUnit = (base * LocalWidgetTextScale.current).sp
@@ -64,6 +72,7 @@ fun ReadingWidgetTheme(
     dark: Boolean? = null,
     textScale: Float = 1f,
     text: WidgetTextLook = WidgetTextLook(),
+    spacing: WidgetSpacingLook = WidgetSpacingLook(),
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
@@ -71,6 +80,7 @@ fun ReadingWidgetTheme(
         LocalWidgetDark provides dark,
         LocalWidgetTextScale provides textScale,
         LocalWidgetText provides text,
+        LocalWidgetSpacing provides spacing,
         content = content,
     )
 }

@@ -474,15 +474,16 @@ private fun SettingsSectionContent(section: SettingsSection, navController: NavH
         SettingsSection.PAGES -> {
             val pageSettings: PageSettingsViewModel = hiltViewModel()
             val cellSizeDp by pageSettings.cellSizeDp.collectAsState()
-            val pageMarginDp by pageSettings.pageMarginDp.collectAsState()
+            val pageSpacing by pageSettings.pageSpacing.collectAsState()
             val pagesSettings: PagesSettingsViewModel = hiltViewModel()
             val pages by pagesSettings.pages.collectAsState()
             val skippedWidgets by pagesSettings.skippedWidgets.collectAsState()
             PageSettingsSection(
                 cellSizeDp = cellSizeDp,
                 onCellSizeStep = pageSettings::onCellSizeStep,
-                pageMarginDp = pageMarginDp,
-                onPageMarginStep = pageSettings::onPageMarginStep,
+                spacing = pageSpacing,
+                onExternalSpacingStep = pageSettings::onExternalSpacingStep,
+                onGapSpacingStep = pageSettings::onGapSpacingStep,
                 onAddLauncherWidget = { kind ->
                     pageSettings.onAddLauncherWidget(kind.create()) {
                         navController.popBackStack(AppDestinations.PAGE, inclusive = false)
@@ -509,12 +510,12 @@ private fun SettingsSectionContent(section: SettingsSection, navController: NavH
         SettingsSection.APP_DRAWER -> {
             val viewModel: SettingsViewModel = hiltViewModel()
             val autoOpenKeyboard by viewModel.autoOpenKeyboard.collectAsState()
-            val icons by viewModel.drawerIcons.collectAsState()
+            val arrangement by viewModel.drawerArrangement.collectAsState()
             val openSingleSearchMatch by viewModel.openSingleSearchMatch.collectAsState()
             val verticalAlignment by viewModel.drawerVerticalAlignment.collectAsState()
             AppDrawerSettings(
-                icons = icons,
-                onIconsChange = viewModel::onDrawerIconsChange,
+                arrangement = arrangement,
+                onArrangementChange = viewModel::onDrawerArrangementChange,
                 autoOpenKeyboard = autoOpenKeyboard,
                 onAutoOpenKeyboardChange = viewModel::onAutoOpenKeyboardChange,
                 verticalAlignment = verticalAlignment,
@@ -551,8 +552,10 @@ private fun NavHostController.openTab(tab: HubTab) {
 
 private val DrawerScreen.route: String
     get() = when (this) {
-        DrawerScreen.STATS -> AppDestinations.STATS
+        DrawerScreen.LIBRARY -> AppDestinations.LIBRARY
         DrawerScreen.VOCABULARY -> AppDestinations.VOCABULARY
+        DrawerScreen.STATS -> AppDestinations.STATS
+        DrawerScreen.SETTINGS -> AppDestinations.SETTINGS
     }
 
 private fun NavHostController.handle(request: NavigationRequest) {

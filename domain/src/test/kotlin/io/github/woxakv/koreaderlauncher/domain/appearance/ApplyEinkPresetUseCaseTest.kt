@@ -20,6 +20,8 @@ class ApplyEinkPresetUseCaseTest {
         override suspend fun setDrawerBackgroundOpacity(percent: Int) { writes += "drawerBackgroundOpacity=$percent" }
         override suspend fun updateFonts(change: (FontSettings) -> FontSettings) { writes += "fonts" }
         override suspend fun setBackgroundImage(name: String?) = Unit
+        override suspend fun setBackgroundImages(names: List<String>) = Unit
+        override suspend fun setBackgroundRotation(rotation: BackgroundRotation) = Unit
 
         override suspend fun setBoldText(enabled: Boolean) { writes += "boldText=$enabled" }
         override suspend fun setTextScale(scale: Float) { writes += "textScale=$scale" }

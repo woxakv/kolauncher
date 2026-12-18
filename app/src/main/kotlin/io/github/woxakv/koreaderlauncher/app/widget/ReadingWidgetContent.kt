@@ -28,6 +28,11 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
+import io.github.woxakv.koreaderlauncher.domain.page.resolvedFor
+import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
+import kotlinx.coroutines.flow.combine
+import io.github.woxakv.koreaderlauncher.presentation.widget.WidgetSpacingLook
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetAccent
 import io.github.woxakv.koreaderlauncher.presentation.widget.ReadingWidgetTheme
@@ -40,6 +45,7 @@ import kotlinx.coroutines.flow.map
 private interface WidgetAppearanceEntryPoint {
     fun appearanceSettings(): AppearanceSettingsRepository
     fun customFonts(): CustomFontStore
+    fun launcherSettings(): LauncherSettingsRepository
 }
 
 /** The theme and the accent resolved for the widgets, as they change. */
@@ -52,6 +58,8 @@ internal data class WidgetLook(
     val fonts: FontSettings = FontSettings(),
     /** The loaded Custom fonts by id. */
     val typefaces: Map<String, Typeface> = emptyMap(),
+    /** The Page's global spacing; a widget's own values replace it. */
+    val spacing: PageSpacing = PageSpacing(),
 ) {
     /** What a widget of [kind] with [overrides] draws its text in. */
     fun textLook(kind: ReadingWidgetKind, overrides: WidgetTextOverrides) = WidgetTextLook(
@@ -79,13 +87,13 @@ private object WidgetTypefaces {
 
 private fun looks(context: Context): Flow<WidgetLook> {
     val entry = EntryPointAccessors.fromApplication(context.applicationContext, WidgetAppearanceEntryPoint::class.java)
-    return entry.appearanceSettings().appearance.map {
+    return combine(entry.appearanceSettings().appearance, entry.launcherSettings().pageSpacing) { it, spacing ->
         // The drawing code reads the Paper and Ink from here, so set them before anything draws.
         WidgetPaperInk.update(it)
         val typefaces = entry.customFonts().filesOf(it.fonts)
             .mapNotNull { (id, file) -> WidgetTypefaces.of(file)?.let { face -> id to face } }
             .toMap()
-        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor, it.fonts, typefaces)
+        WidgetLook(it.theme, it.widgetAccent, WidgetPaperInk.signature, it.readingTextSize.factor, it.fonts, typefaces, spacing)
     }
 }
 
@@ -132,13 +140,16 @@ internal suspend fun GlanceAppWidget.provideReadingContent(
         val look by looks.collectAsState(initial)
         val (theme, widgetAccent, _, textScale) = look
         val dark = isDark(context, theme)
-        val text = look.textLook(kind, currentState<Preferences>().toTextOverrides())
+        val state = currentState<Preferences>()
+        val text = look.textLook(kind, state.toTextOverrides())
+        val spacing = look.spacing.resolvedFor(state.toWidgetSpacing())
         ReadingWidgetTheme(
             theme,
             widgetAccent,
             dark = dark.takeIf { theme != ThemeMode.FOLLOW_SYSTEM },
             textScale = textScale,
             text = text,
+            spacing = WidgetSpacingLook(spacing.externalHorizontalDp, spacing.externalVerticalDp, spacing.gapDp),
         ) {
             // Texts are read as the content is composed, so a change of App language starts it again.
             key(Locale.getDefault().toLanguageTag()) { content(dark, widgetAccent.forTheme(dark)) }

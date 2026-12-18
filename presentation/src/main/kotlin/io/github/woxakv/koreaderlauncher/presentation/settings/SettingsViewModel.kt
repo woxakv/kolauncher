@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.woxakv.koreaderlauncher.core.result.fold
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.repository.StorageTarget
@@ -65,11 +65,26 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { launcherSettings.setAutoOpenKeyboard(enabled) }
     }
 
-    val drawerIcons: StateFlow<IconPosition> = launcherSettings.drawerIcons
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IconPosition.OFF)
+    /** The chosen Icon pack's package name, or null for the apps' own icons. */
+    val iconPack: StateFlow<String?> = launcherSettings.iconPack
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun onDrawerIconsChange(position: IconPosition) {
-        viewModelScope.launch { launcherSettings.setDrawerIcons(position) }
+    fun onIconPackChange(packageName: String?) {
+        viewModelScope.launch { launcherSettings.setIconPack(packageName) }
+    }
+
+    val grayscaleIcons: StateFlow<Boolean> = launcherSettings.grayscaleIcons
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun onGrayscaleIconsChange(enabled: Boolean) {
+        viewModelScope.launch { launcherSettings.setGrayscaleIcons(enabled) }
+    }
+
+    val drawerArrangement: StateFlow<Arrangement> = launcherSettings.drawerArrangement
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Arrangement())
+
+    fun onDrawerArrangementChange(arrangement: Arrangement) {
+        viewModelScope.launch { launcherSettings.setDrawerArrangement(arrangement) }
     }
 
     /** Whether the app drawer launches the app at once when its search leaves exactly one. */

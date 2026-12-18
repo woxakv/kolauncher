@@ -11,6 +11,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
@@ -23,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.TextStyle
@@ -40,8 +43,6 @@ private val LARGE_MIN_HEIGHT = 150.dp
 private const val TEXT_LINE = 18f
 private const val WORD_LINE = 26f
 private const val BOOK_LINE = 17f
-private const val PLATE_SPACING = 7f
-private const val OUTER_PADDING = 8f
 
 private const val CONTEXT_MAX_LINES = 3
 
@@ -59,7 +60,7 @@ fun WordOfTheDayWidgetContent(shown: WordOfTheDay, dark: Boolean, onClick: Actio
     val context = LocalContext.current
     val views = RemoteViews(context.packageName, R.layout.word_of_the_day)
     val scale = LocalWidgetTextScale.current
-    views.render(shown, context.resources, dark, LocalSize.current, context.resources.configuration.fontScale * scale, scale, look)
+    views.render(shown, context.resources, dark, LocalSize.current, context.resources.configuration.fontScale * scale, scale, look, LocalWidgetSpacing.current, context.resources.displayMetrics.density)
     Box(modifier = GlanceModifier.fillMaxSize().clickable(onClick)) {
         AndroidRemoteViews(views)
     }
@@ -73,7 +74,17 @@ private fun RemoteViews.render(
     fontScale: Float,
     textScale: Float,
     look: WidgetTextLook,
+    spacing: WidgetSpacingLook,
+    density: Float,
 ) {
+    // External spacing is the padding inside the box; Gap is the space above each line after the first.
+    fun px(dp: Int) = (dp * density).roundToInt()
+    setViewPadding(R.id.word_of_the_day_root, px(spacing.externalHorizontalDp), px(spacing.externalVerticalDp), px(spacing.externalHorizontalDp), px(spacing.externalVerticalDp))
+    var first = true
+    fun gapAbove(id: Int) {
+        setViewPadding(id, 0, if (first) 0 else px(spacing.gapDp), 0, 0)
+        first = false
+    }
     // The layout holds the design sizes; the Reading text size scales them.
     for ((id, sp) in listOf(
         R.id.word_of_the_day_word to 18f * look.factor(TextRole.QUOTE),
@@ -85,6 +96,7 @@ private fun RemoteViews.render(
     fun text(id: Int, value: CharSequence?, maxLines: Int = 1) {
         setViewVisibility(id, if (value == null) View.GONE else View.VISIBLE)
         if (value == null) return
+        gapAbove(id)
         setTextViewText(id, value)
         setInt(id, "setMaxLines", maxLines)
         setTextColor(id, widgetColours(dark).text)
@@ -102,7 +114,7 @@ private fun RemoteViews.render(
             val sentence = shown.context.takeIf { large }
             val book = shown.bookTitle.takeIf { large }
 
-            val definitionLines = definitionLines(size, fontScale, look, sentence != null, book != null)
+            val definitionLines = definitionLines(size, fontScale, look, sentence != null, book != null, spacing)
 
             text(R.id.word_of_the_day_word, shown.word)
             text(R.id.word_of_the_day_definition, shown.definition, definitionLines)
@@ -113,7 +125,7 @@ private fun RemoteViews.render(
 }
 
 /** How many lines of the definition fit, beside the word and, when shown, the sentence and the book. */
-private fun definitionLines(size: DpSize, fontScale: Float, look: WidgetTextLook, context: Boolean, book: Boolean): Int {
+private fun definitionLines(size: DpSize, fontScale: Float, look: WidgetTextLook, context: Boolean, book: Boolean, spacing: WidgetSpacingLook): Int {
     val textLine = TEXT_LINE * look.factor(TextRole.BODY)
     var others = WORD_LINE * look.factor(TextRole.QUOTE)
     var plates = 2
@@ -125,8 +137,9 @@ private fun definitionLines(size: DpSize, fontScale: Float, look: WidgetTextLook
         others += BOOK_LINE * look.factor(TextRole.CAPTION)
         plates++
     }
-    val free = size.height.value - OUTER_PADDING - plates * PLATE_SPACING - others * fontScale
-    return (free / (textLine * fontScale)).toInt().coerceAtLeast(1)
+    // One gap above every line after the first.
+    val free = size.height.value - 2 * spacing.externalVerticalDp - (plates - 1) * spacing.gapDp - others * fontScale
+    return kotlin.math.round(free / (textLine * fontScale)).toInt().coerceAtLeast(1)
 }
 
 private fun ContextSentence.withBoldWord(): CharSequence {
@@ -152,25 +165,35 @@ private fun WordOfTheDayInCustomFont(shown: WordOfTheDay, dark: Boolean, onClick
     val resources = LocalContext.current.resources
     val fontScale = resources.configuration.fontScale * LocalWidgetTextScale.current
     val colour = ColorProvider(Color(widgetColours(dark).text))
-    val room = size.width - 8.dp - 12.dp
+    val spacing = LocalWidgetSpacing.current
+    val room = size.width - (spacing.externalHorizontalDp * 2).dp
+    var first = true
     @Composable
-    fun line(text: CharSequence, sp: Int, lines: Int, role: TextRole, weight: FontWeight = FontWeight.Normal) = WidgetText(
-        text = text,
-        role = role,
-        style = TextStyle(color = colour, fontSize = widgetSp(sp), fontWeight = weight),
-        modifier = GlanceModifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        maxLines = lines,
-        maxWidth = room,
-    )
+    fun line(text: CharSequence, sp: Int, lines: Int, role: TextRole, weight: FontWeight = FontWeight.Normal) {
+        // A column of its own: the gap above it is a spacer, and the text is not squeezed by padding.
+        Column {
+            if (!first) Spacer(GlanceModifier.height(spacing.gapDp.dp))
+            WidgetText(
+                text = text,
+                role = role,
+                style = TextStyle(color = colour, fontSize = widgetSp(sp), fontWeight = weight),
+                maxLines = lines,
+                maxWidth = room,
+            )
+        }
+        first = false
+    }
     Column(
-        modifier = GlanceModifier.fillMaxSize().padding(4.dp).clickable(onClick),
+        modifier = GlanceModifier.fillMaxSize()
+            .padding(horizontal = spacing.externalHorizontalDp.dp, vertical = spacing.externalVerticalDp.dp)
+            .clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (shown) {
             is WordOfTheDay.Empty -> line(shown.message.text(resources), 13, 3, TextRole.BODY)
             is WordOfTheDay.Word -> {
                 val large = size.width >= LARGE_MIN_WIDTH && size.height >= LARGE_MIN_HEIGHT
-                val definitionLines = definitionLines(size, fontScale, look, context = large, book = large)
+                val definitionLines = definitionLines(size, fontScale, look, context = large, book = large, spacing = spacing)
                 line(shown.word, 18, 1, TextRole.QUOTE, FontWeight.Bold)
                 line(shown.definition, 13, definitionLines, TextRole.BODY)
                 if (large) {

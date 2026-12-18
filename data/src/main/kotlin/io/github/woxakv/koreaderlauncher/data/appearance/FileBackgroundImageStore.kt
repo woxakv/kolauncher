@@ -11,8 +11,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * One background picture in app-private storage, so it survives restarts without keeping a grant
- * on the original. Each import gets a new file name, which is what tells the theme to reload.
+ * The Background pictures in app-private storage, so they survive restarts without keeping a grant
+ * on the originals. Each import gets a new file name, which is what tells the theme to reload.
  */
 class FileBackgroundImageStore(
     private val contentResolver: ContentResolver,
@@ -33,13 +33,16 @@ class FileBackgroundImageStore(
                 target.delete()
                 return@withContext null
             }
-            storedFiles().filter { it.name != name }.forEach { it.delete() }
             name
         } catch (e: Exception) {
             Log.e("FileBackgroundImageStore", "Couldn't copy the picked picture", e)
             target.delete()
             null
         }
+    }
+
+    override suspend fun delete(name: String) {
+        withContext(ioDispatcher) { storedFiles().filter { it.name == name }.forEach { it.delete() } }
     }
 
     override suspend fun clear() {

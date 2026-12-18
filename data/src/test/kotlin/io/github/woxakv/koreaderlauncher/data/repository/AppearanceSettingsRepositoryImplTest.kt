@@ -9,6 +9,8 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.FontSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFont
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
+import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder
 import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.ShadowStyle
 import io.github.woxakv.koreaderlauncher.domain.appearance.TextRole
@@ -57,6 +59,43 @@ class AppearanceSettingsRepositoryImplTest {
         val after = repository.appearance.first()
         assertEquals(90, after.homeBackgroundOpacity)
         assertEquals(40, after.drawerBackgroundOpacity)
+    }
+
+    @Test
+    fun `the single picture stored by an earlier version becomes the first and current one`() = runTest {
+        dataStore.edit { it[stringPreferencesKey("appearance_background_image")] = "background_7" }
+
+        val appearance = repository.appearance.first()
+
+        assertEquals("background_7", appearance.backgroundImage)
+        assertEquals(listOf("background_7"), appearance.backgroundImages)
+    }
+
+    @Test
+    fun `the Background pictures keep their order, and none is the default`() = runTest {
+        assertEquals(emptyList<String>(), repository.appearance.first().backgroundImages)
+
+        repository.setBackgroundImages(listOf("background_b", "background_a"))
+        repository.setBackgroundImage("background_a")
+
+        val appearance = repository.appearance.first()
+        assertEquals(listOf("background_b", "background_a"), appearance.backgroundImages)
+        assertEquals("background_a", appearance.backgroundImage)
+
+        repository.setBackgroundImages(emptyList())
+        assertEquals(emptyList<String>(), repository.appearance.first().backgroundImages)
+    }
+
+    @Test
+    fun `the Rotation is off with a day's interval until set, then persists, and a bad stored interval reads as a day`() = runTest {
+        assertEquals(BackgroundRotation(), repository.appearance.first().backgroundRotation)
+
+        val rotation = BackgroundRotation(true, 0.5, RotationOrder.RANDOM, 1234L, listOf("a", "b"))
+        repository.setBackgroundRotation(rotation)
+        assertEquals(rotation, repository.appearance.first().backgroundRotation)
+
+        dataStore.edit { it[androidx.datastore.preferences.core.doublePreferencesKey("appearance_rotation_hours")] = 0.0 }
+        assertEquals(24.0, repository.appearance.first().backgroundRotation.intervalHours, 0.0)
     }
 
     @Test

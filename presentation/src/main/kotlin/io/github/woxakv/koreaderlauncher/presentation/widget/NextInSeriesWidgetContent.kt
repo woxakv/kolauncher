@@ -78,16 +78,17 @@ fun NextInSeriesWidgetContent(
     onTap: (WidgetTap) -> Action,
     showCover: Boolean = true,
 ) {
-    val frame = GlanceModifier.fillMaxSize().padding(LIBRARY_PADDING)
+    val spacing = LocalWidgetSpacing.current
+    val frame = GlanceModifier.fillMaxSize().padding(horizontal = spacing.externalHorizontalDp.dp, vertical = spacing.externalVerticalDp.dp)
     when (ui) {
         is NextInSeriesUi.Empty -> LibraryMessageContent(ui.message, dark, onTap(ui.message.tap))
 
         is NextInSeriesUi.Book -> {
             val size = LocalSize.current
-            val width = size.width - LIBRARY_PADDING * 2
-            val height = size.height - LIBRARY_PADDING * 2
+            val width = size.width - spacing.externalHorizontalDp.dp * 2
+            val height = size.height - spacing.externalVerticalDp.dp * 2
             val lineHeight = plateLineHeight()
-            val fit = nextInSeriesCoverFit(size, lineHeight, hasStatus = ui.status != null)
+            val fit = nextInSeriesCoverFit(size, lineHeight, hasStatus = ui.status != null, spacing = spacing)
             val tap = onTap(ui.book.tap)
 
             if (!showCover) {
@@ -97,7 +98,7 @@ fun NextInSeriesWidgetContent(
             } else if (fit.detailsBeside) {
                 Row(modifier = frame, verticalAlignment = Alignment.CenterVertically) {
                     Cover(ui.book, fit.width, tap)
-                    Spacer(GlanceModifier.width(LIBRARY_GAP))
+                    Spacer(GlanceModifier.width(spacing.gapDp.dp))
                     Details(ui, lines = (height / lineHeight).toInt(), dark = dark, tap = tap)
                 }
             } else {

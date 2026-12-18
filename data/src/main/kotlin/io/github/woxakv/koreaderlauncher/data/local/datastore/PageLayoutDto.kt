@@ -4,7 +4,10 @@ import io.github.woxakv.koreaderlauncher.data.repository.decodeFontRef
 import io.github.woxakv.koreaderlauncher.data.repository.encodeFontRef
 import io.github.woxakv.koreaderlauncher.domain.appearance.WidgetTextOverrides
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.domain.apps.ArrangementKind
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.IconSize
 import io.github.woxakv.koreaderlauncher.domain.page.AppSlot
 import io.github.woxakv.koreaderlauncher.domain.page.GridSpec
 import io.github.woxakv.koreaderlauncher.domain.page.ListDirection
@@ -14,6 +17,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.HostedWidget
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.Page
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayout
 import io.github.woxakv.koreaderlauncher.domain.page.PageWidget
 import kotlinx.serialization.SerialName
@@ -66,6 +70,9 @@ internal data class PageItemDto(
     val zIndex: Int = 0,
     val widget: WidgetDto,
     val card: Boolean = false,
+    /** The widget's own spacing in dp; absent means it follows the global one. */
+    val externalSpacingDp: Int? = null,
+    val gapSpacingDp: Int? = null,
 )
 
 @Serializable
@@ -91,6 +98,11 @@ internal data class AppListDto(
     val direction: String = ListDirection.VERTICAL.name,
     val alignment: String = HorizontalAlignment.START.name,
     val icons: String = IconPosition.OFF.name,
+    /** The Arrangement's other parts; absent from layouts saved before Grids, which read as a List. */
+    val arrangement: String = ArrangementKind.LIST.name,
+    val gridLabels: Boolean = true,
+    val columns: Int = Arrangement.DEFAULT_COLUMNS,
+    val iconSize: String? = null,
     val font: String? = null,
     val textSize: Int? = null,
 ) : WidgetDto
@@ -162,6 +174,7 @@ private fun PageItemDto.toDomain() = PageItem(
     zIndex = zIndex,
     widget = widget.toDomain(),
     card = card,
+    spacing = WidgetSpacing.of(externalSpacingDp, gapSpacingDp),
 )
 
 private fun PageItem.toDto() = PageItemDto(
@@ -173,6 +186,8 @@ private fun PageItem.toDto() = PageItemDto(
     zIndex = zIndex,
     widget = widget.toDto(),
     card = card,
+    externalSpacingDp = spacing.externalDp,
+    gapSpacingDp = spacing.gapDp,
 )
 
 private fun WidgetDto.toDomain(): PageWidget = when (this) {
@@ -190,7 +205,13 @@ private fun WidgetDto.toDomain(): PageWidget = when (this) {
         slots = slots.map { AppSlot(it.app?.let { app -> AppId(app.packageName, app.activityName, app.userSerial) }, it.customLabel) },
         direction = enumOrDefault(direction, ListDirection.VERTICAL),
         alignment = enumOrDefault(alignment, HorizontalAlignment.START),
-        icons = enumOrDefault(icons, IconPosition.OFF),
+        arrangement = Arrangement(
+            kind = enumOrDefault(arrangement, ArrangementKind.LIST),
+            icons = enumOrDefault(icons, IconPosition.OFF),
+            gridLabels = gridLabels,
+            columns = Arrangement.coerceColumns(columns),
+            size = iconSize?.let { name -> IconSize.entries.firstOrNull { it.name == name } },
+        ),
         font = font?.let(::decodeFontRef),
         textSize = textSize?.coerceIn(WidgetTextOverrides.MIN_SP, WidgetTextOverrides.MAX_SP),
     ).resizeAppSlots(slots.size)
@@ -216,7 +237,11 @@ private fun PageWidget.toDto(): WidgetDto = when (this) {
         slots = slots.map { AppSlotDto(it.app?.let { app -> AppIdDto(app.packageName, app.activityName, app.userSerial) }, it.customLabel) },
         direction = direction.name,
         alignment = alignment.name,
-        icons = icons.name,
+        icons = arrangement.icons.name,
+        arrangement = arrangement.kind.name,
+        gridLabels = arrangement.gridLabels,
+        columns = arrangement.columns,
+        iconSize = arrangement.size?.name,
         font = font?.let(::encodeFontRef),
         textSize = textSize,
     )

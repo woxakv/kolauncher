@@ -1,5 +1,7 @@
 package io.github.woxakv.koreaderlauncher.presentation.library
 
+import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
+import io.github.woxakv.koreaderlauncher.presentation.FakeLauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.library.StackName
 import io.github.woxakv.koreaderlauncher.core.result.Try
 import io.github.woxakv.koreaderlauncher.domain.library.BookStack
@@ -56,7 +58,7 @@ class LibraryViewModelTest {
     @Test
     fun `opening the Library before its first scan starts one, with no widget placed`() = runTest {
         val scheduler = CountingScheduler()
-        LibraryViewModel(FakeLibrary(LibraryStatus(booksAccess = true, koreaderAccess = true, scanned = false)), scheduler)
+        LibraryViewModel(FakeLibrary(LibraryStatus(booksAccess = true, koreaderAccess = true, scanned = false)), scheduler, settings, search)
         advanceUntilIdle()
         assertEquals(1, scheduler.scans)
     }
@@ -64,7 +66,7 @@ class LibraryViewModelTest {
     @Test
     fun `an already scanned Library is not scanned again on open`() = runTest {
         val scheduler = CountingScheduler()
-        LibraryViewModel(FakeLibrary(LibraryStatus(booksAccess = true, koreaderAccess = true, scanned = true)), scheduler)
+        LibraryViewModel(FakeLibrary(LibraryStatus(booksAccess = true, koreaderAccess = true, scanned = true)), scheduler, settings, search)
         advanceUntilIdle()
         assertEquals(0, scheduler.scans)
     }
@@ -72,10 +74,13 @@ class LibraryViewModelTest {
     @Test
     fun `without access to the Books folder nothing is scanned`() = runTest {
         val scheduler = CountingScheduler()
-        LibraryViewModel(FakeLibrary(LibraryStatus(booksAccess = false, koreaderAccess = true, scanned = false)), scheduler)
+        LibraryViewModel(FakeLibrary(LibraryStatus(booksAccess = false, koreaderAccess = true, scanned = false)), scheduler, settings, search)
         advanceUntilIdle()
         assertEquals(0, scheduler.scans)
     }
+
+    private val settings = FakeLauncherSettingsRepository()
+    private val search = LibrarySearch()
 
     private val ready = LibraryStatus(booksAccess = true, koreaderAccess = true, scanned = true)
 
@@ -95,10 +100,54 @@ class LibraryViewModelTest {
     )
 
     private fun TestScope.viewModel(): LibraryViewModel {
-        val viewModel = LibraryViewModel(FakeLibrary(ready, books), CountingScheduler())
+        val viewModel = LibraryViewModel(FakeLibrary(ready, books), CountingScheduler(), settings, search)
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
         return viewModel
+    }
+
+    @Test
+    fun `the saved Sort and Group by are what the tab opens with, and picking one saves it`() = runTest {
+        settings.librarySort.value = LibrarySort.TITLE
+        settings.libraryGroupBy.value = GroupBy.FOLDER
+        val viewModel = viewModel()
+
+        assertEquals(LibrarySort.TITLE, viewModel.state.value.sort)
+        assertEquals(GroupBy.FOLDER, viewModel.state.value.groupBy)
+
+        viewModel.onGroupByChange(GroupBy.NONE)
+        viewModel.onSortChange(LibrarySort.RATING)
+        advanceUntilIdle()
+
+        assertEquals(GroupBy.NONE, settings.libraryGroupBy.value)
+        assertEquals(LibrarySort.RATING, settings.librarySort.value)
+        assertEquals(GroupBy.NONE, viewModel.state.value.groupBy)
+    }
+
+    @Test
+    fun `a Stack opened from a widget leaves the saved Group by alone`() = runTest {
+        settings.libraryGroupBy.value = GroupBy.AUTHOR
+        val viewModel = viewModel()
+
+        viewModel.onOpenStackFrom(GroupBy.FOLDER, "Fiction")
+        advanceUntilIdle()
+
+        assertEquals(GroupBy.FOLDER, viewModel.state.value.groupBy)
+        assertEquals(GroupBy.AUTHOR, settings.libraryGroupBy.value)
+        // The next visit starts from the saved choice again.
+        assertEquals(GroupBy.AUTHOR, viewModel().state.value.groupBy)
+    }
+
+    @Test
+    fun `the search is still there when the tab is left and opened again`() = runTest {
+        val first = viewModel()
+        first.onQueryChange("f1")
+        advanceUntilIdle()
+
+        val second = viewModel()
+
+        assertEquals("f1", second.state.value.query)
+        assertEquals(listOf("f1"), second.state.value.titles())
     }
 
     private fun LibraryTabState.titles() = books.map { it.displayTitle }

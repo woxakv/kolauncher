@@ -212,11 +212,8 @@ internal fun render(
     return bitmap
 }
 
-/** The widget's padding around the heatmap (see CalendarGridGraphWidgetContent). */
-private const val WIDGET_PADDING_DP = 12
-
 /**
- * The heatmap of the last [days] days for a widget of [size], filling the box inside its padding as far as square cells
+ * The heatmap of the last [days] days for a widget of [size], filling the box inside its padding ([paddingHorizontalDp] and [paddingVerticalDp], the External spacing) as far as square cells
  * let it: cells grow with the widget, labels with [textScale]. The bitmap is held to what one widget may weigh (half of `6 * screen width * screen height`
  * bytes), by drawing smaller, which the widget then scales up.
  */
@@ -232,10 +229,12 @@ fun renderHeatmapFor(
     dark: Boolean,
     accent: Int?,
     typeface: Typeface? = null,
+    paddingHorizontalDp: Int = 0,
+    paddingVerticalDp: Int = 0,
 ): Bitmap {
     val columns = ceil(days / 7.0).toInt()
-    var boxWidth = ((size.width.value - 2 * WIDGET_PADDING_DP) * density).toInt().coerceAtLeast(columns * 4)
-    var boxHeight = ((size.height.value - 2 * WIDGET_PADDING_DP) * density).toInt().coerceAtLeast(ROWS * 4)
+    var boxWidth = ((size.width.value - 2 * paddingHorizontalDp) * density).toInt().coerceAtLeast(columns * 4)
+    var boxHeight = ((size.height.value - 2 * paddingVerticalDp) * density).toInt().coerceAtLeast(ROWS * 4)
     val budget = 3L * screenWidthPx * screenHeightPx
     val bytes = 4L * boxWidth * boxHeight
     if (bytes > budget) {

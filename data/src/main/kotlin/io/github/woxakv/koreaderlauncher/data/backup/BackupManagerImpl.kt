@@ -8,12 +8,19 @@ import io.github.woxakv.koreaderlauncher.domain.backup.DisabledDictionaries
 import io.github.woxakv.koreaderlauncher.domain.backup.VocabReviewBackup
 import io.github.woxakv.koreaderlauncher.domain.apps.AppOverrides
 import io.github.woxakv.koreaderlauncher.domain.apps.AppOverridesRepository
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
+import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
+import io.github.woxakv.koreaderlauncher.domain.apps.ArrangementKind
 import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.IconSize
 import io.github.woxakv.koreaderlauncher.domain.apps.ProfileType
 import io.github.woxakv.koreaderlauncher.domain.apps.UserProfilesRepository
 import io.github.woxakv.koreaderlauncher.domain.navigation.NavBarSettings
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.domain.page.PageItem
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetSpacing
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.WidgetProvider
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.repository.VocabFilterRepository
@@ -37,6 +44,8 @@ import io.github.woxakv.koreaderlauncher.data.local.datastore.toDto
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.AccentResolver
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
+import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder
 import io.github.woxakv.koreaderlauncher.domain.appearance.ReadingTextSize
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.appearance.CustomFontStore
@@ -119,6 +128,12 @@ class BackupManagerImpl(
             language = appLanguage.language.first().tag,
             appearance = AppearanceDto(
                 hasBackgroundPicture = settings.backgroundImage != null,
+                // The pictures themselves are not in the file, only how they rotate.
+                rotation = RotationDto(
+                    settings.backgroundRotation.enabled,
+                    settings.backgroundRotation.intervalHours,
+                    settings.backgroundRotation.order.name,
+                ),
                 theme = settings.theme.name,
                 homeBackgroundOpacity = settings.homeBackgroundOpacity,
                 drawerBackgroundOpacity = settings.drawerBackgroundOpacity,
@@ -200,6 +215,8 @@ class BackupManagerImpl(
                     spanY = item.spanY,
                     zIndex = item.zIndex,
                     card = item.card,
+                    externalSpacingDp = item.spacing.externalDp,
+                    gapSpacingDp = item.spacing.gapDp,
                     packageName = widget.provider.packageName,
                     className = widget.provider.className,
                     profile = profileOf(widget.provider.userSerial).name,
@@ -211,22 +228,30 @@ class BackupManagerImpl(
 
     private suspend fun launcherSettings() = LauncherSnapshot(
         launcher.autoOpenKeyboard.first(),
-        launcher.drawerIcons.first(),
+        launcher.drawerArrangement.first(),
+        launcher.iconPack.first(),
+        launcher.grayscaleIcons.first(),
+        launcher.librarySort.first(),
+        launcher.libraryGroupBy.first(),
         launcher.openSingleSearchMatch.first(),
         launcher.drawerVerticalAlignment.first(),
         launcher.gridCellSizeDp.first(),
-        launcher.pageMarginDp.first(),
+        launcher.pageSpacing.first(),
         launcher.navBar.first(),
         launcher.showStatusBar.first(),
     )
 
     private suspend fun write(settings: LauncherSnapshot, attempting: suspend (suspend () -> Unit) -> Unit) {
         attempting { launcher.setAutoOpenKeyboard(settings.autoOpenKeyboard) }
-        attempting { launcher.setDrawerIcons(settings.drawerIcons) }
+        attempting { launcher.setDrawerArrangement(settings.drawerArrangement) }
+        attempting { launcher.setIconPack(settings.iconPack) }
+        attempting { launcher.setGrayscaleIcons(settings.grayscaleIcons) }
+        attempting { launcher.setLibrarySort(settings.librarySort) }
+        attempting { launcher.setLibraryGroupBy(settings.libraryGroupBy) }
         attempting { launcher.setOpenSingleSearchMatch(settings.openSingleSearchMatch) }
         attempting { launcher.setDrawerVerticalAlignment(settings.drawerVerticalAlignment) }
         attempting { launcher.setGridCellSizeDp(settings.gridCellSizeDp) }
-        attempting { launcher.setPageMarginDp(settings.pageMarginDp) }
+        attempting { launcher.setPageSpacing(settings.pageSpacing) }
         attempting { launcher.setNavBar(settings.navBar) }
         attempting { launcher.setShowStatusBar(settings.showStatusBar) }
     }
@@ -294,6 +319,14 @@ class BackupManagerImpl(
         appearance.setThemeMode(settings.theme)
         appearance.setHomeBackgroundOpacity(settings.homeBackgroundOpacity)
         appearance.setDrawerBackgroundOpacity(settings.drawerBackgroundOpacity)
+        // Only the settings: when and what was shown belong to the pictures on this device.
+        parsed.rotation?.let { wanted ->
+            appearance.setBackgroundRotation(
+                appearance.appearance.first().backgroundRotation.copy(
+                    enabled = wanted.enabled, intervalHours = wanted.intervalHours, order = wanted.order,
+                ),
+            )
+        }
         appearance.setBoldText(settings.boldText)
         appearance.setTextScale(settings.textScale)
         appearance.setLabelAlignment(settings.labelAlignment)
@@ -361,6 +394,7 @@ class BackupManagerImpl(
             attempt { appearance.setThemeMode(settings.theme) }
             attempt { appearance.setHomeBackgroundOpacity(settings.homeBackgroundOpacity) }
             attempt { appearance.setDrawerBackgroundOpacity(settings.drawerBackgroundOpacity) }
+            attempt { appearance.setBackgroundRotation(settings.backgroundRotation) }
             attempt { appearance.setBoldText(settings.boldText) }
             attempt { appearance.setTextScale(settings.textScale) }
             attempt { appearance.setLabelAlignment(settings.labelAlignment) }
@@ -429,6 +463,8 @@ class BackupManagerImpl(
         val gestures: GestureBindings,
         val layout: PageLayout,
         val hadBackgroundPicture: Boolean,
+        /** Null for a file from before the Rotation: this device's is then left alone. */
+        val rotation: BackgroundRotation?,
         /** Each null when the file doesn't have it: this device's is then left alone. */
         val launcher: LauncherSnapshot?,
         val apps: List<AppDto>?,
@@ -504,6 +540,13 @@ class BackupManagerImpl(
             appearance, wanted, stored.drawerFont, bindings,
             decodePageLayout(dto.pages).withoutHostedWidgets(),
             hadBackgroundPicture = stored.hasBackgroundPicture ?: false,
+            rotation = stored.rotation?.let { r ->
+                BackgroundRotation(
+                    enabled = r.enabled,
+                    intervalHours = r.intervalHours.takeIf(BackgroundRotation::isValidInterval) ?: BackgroundRotation.DEFAULT_HOURS,
+                    order = enumOf<RotationOrder>(r.order) ?: RotationOrder.IN_ORDER,
+                )
+            },
             launcher = dto.launcher?.toSnapshot(),
             apps = dto.apps,
             vocabulary = dto.vocabulary,
@@ -514,7 +557,7 @@ class BackupManagerImpl(
 
     private companion object {
         const val APP = "KoLauncher"
-        const val VERSION = 2
+        const val VERSION = 3
 
         val backupJson = Json(from = pageLayoutJson) {
             prettyPrint = true
@@ -575,12 +618,21 @@ private data class BackupDto(
     val language: String? = null,
 )
 
+@Serializable
+private data class RotationDto(
+    val enabled: Boolean = false,
+    val intervalHours: Double = BackgroundRotation.DEFAULT_HOURS,
+    val order: String? = null,
+)
+
 /** Settings missing from the file read as their defaults; fonts are only named, their files are not included. */
 @Serializable
 private data class AppearanceDto(
     val theme: String? = null,
     /** Set when there was a picture: it isn't in the file, so the user is told to choose it again. */
     val hasBackgroundPicture: Boolean? = null,
+    /** Absent in files from before the Rotation. */
+    val rotation: RotationDto? = null,
     /** Written by versions before Home and App drawer had their own; read as both when those are absent. */
     val backgroundOpacity: Int? = null,
     val homeBackgroundOpacity: Int? = null,
@@ -694,18 +746,32 @@ private fun TargetDto.toDomain(): GestureTarget = when {
 
 private class LauncherSnapshot(
     val autoOpenKeyboard: Boolean,
-    val drawerIcons: IconPosition,
+    val drawerArrangement: Arrangement,
+    val iconPack: String?,
+    val grayscaleIcons: Boolean,
+    val librarySort: LibrarySort,
+    val libraryGroupBy: GroupBy,
     val openSingleSearchMatch: Boolean,
     val drawerVerticalAlignment: VerticalAlignment,
     val gridCellSizeDp: Int,
-    val pageMarginDp: Int,
+    val pageSpacing: PageSpacing,
     val navBar: NavBarSettings,
     val showStatusBar: Boolean,
 ) {
     fun toDto() = LauncherDto(
-        autoOpenKeyboard, drawerIcons.name, openSingleSearchMatch, drawerVerticalAlignment.name, gridCellSizeDp, pageMarginDp,
+        autoOpenKeyboard, drawerArrangement.icons.name, openSingleSearchMatch, drawerVerticalAlignment.name, gridCellSizeDp, pageSpacing.externalHorizontalDp,
         navBar.showOnHome, navBar.order.map { it.name }, navBar.names.mapKeys { it.key.name }, navBar.hidden.map { it.name },
         showStatusBar,
+        drawerArrangement = drawerArrangement.kind.name,
+        drawerGridLabels = drawerArrangement.gridLabels,
+        drawerColumns = drawerArrangement.columns,
+        drawerIconSize = drawerArrangement.size?.name,
+        pageMarginVerticalDp = pageSpacing.externalVerticalDp,
+        pageGapDp = pageSpacing.gapDp,
+        iconPack = iconPack,
+        grayscaleIcons = grayscaleIcons,
+        librarySort = librarySort.name,
+        libraryGroupBy = libraryGroupBy.name,
     )
 }
 
@@ -722,16 +788,40 @@ private data class LauncherDto(
     val navNames: Map<String, String>,
     val navHidden: List<String>,
     val showStatusBar: Boolean,
+    // Added in version 3; a version 2 file has none and its drawer is a List.
+    val drawerArrangement: String = ArrangementKind.LIST.name,
+    val drawerGridLabels: Boolean = true,
+    val drawerColumns: Int = Arrangement.DEFAULT_COLUMNS,
+    val drawerIconSize: String? = null,
+    /** Added with External and Gap spacing; a file without them keeps nothing above or below and no Gap. */
+    val pageMarginVerticalDp: Int? = null,
+    val pageGapDp: Int? = null,
+    /** The Icon pack by package name; absent when none is chosen, and in files before it existed. */
+    val iconPack: String? = null,
+    val grayscaleIcons: Boolean = false,
+    /** The Library tab's Sort and Group by; absent in files before they were kept. */
+    val librarySort: String? = null,
+    val libraryGroupBy: String? = null,
 ) {
     fun toSnapshot(): LauncherSnapshot {
         fun tab(name: String) = requireNotNull(enumOf<NavTab>(name))
         return LauncherSnapshot(
             autoOpenKeyboard,
-            requireNotNull(enumOf<IconPosition>(drawerIcons)),
+            Arrangement(
+                kind = ArrangementKind.entries.firstOrNull { it.name == drawerArrangement } ?: ArrangementKind.LIST,
+                icons = requireNotNull(enumOf<IconPosition>(drawerIcons)),
+                gridLabels = drawerGridLabels,
+                columns = Arrangement.coerceColumns(drawerColumns),
+                size = IconSize.entries.firstOrNull { it.name == drawerIconSize },
+            ),
+            iconPack,
+            grayscaleIcons,
+            LibrarySort.entries.firstOrNull { it.name == librarySort } ?: LibrarySort.LATEST_OPENED,
+            GroupBy.entries.firstOrNull { it.name == libraryGroupBy } ?: GroupBy.NONE,
             openSingleSearchMatch,
             requireNotNull(enumOf<VerticalAlignment>(drawerVerticalAlignment)),
             gridCellSizeDp,
-            pageMarginDp,
+            PageSpacing(pageMarginDp, pageMarginVerticalDp ?: 0, pageGapDp ?: PageSpacing.DEFAULT_GAP_DP),
             NavBarSettings(
                 showOnHome = navShowOnHome,
                 order = NavBarSettings.normalisedOrder(navOrder.map(::tab)),
@@ -804,6 +894,9 @@ private data class BackupWidgetDto(
     val spanY: Int,
     val zIndex: Int = 0,
     val card: Boolean = false,
+    /** The widget's own spacing in dp; absent means it follows the global one. */
+    val externalSpacingDp: Int? = null,
+    val gapSpacingDp: Int? = null,
     val packageName: String,
     val className: String,
     val profile: String,
@@ -818,6 +911,7 @@ private data class BackupWidgetDto(
             id, col, row, spanX, spanY, zIndex,
             HostedWidget(NO_ID, WidgetProvider(packageName, className, serialOf(profile) ?: NO_PROFILE)),
             card,
+            WidgetSpacing.of(externalSpacingDp, gapSpacingDp),
         ),
         settings = settings.mapNotNull { (key, value) -> value.toValue()?.let { key to it } }.toMap()
             .withFontValues { name -> fonts.named(name)?.id },

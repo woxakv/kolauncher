@@ -13,6 +13,7 @@ import io.github.woxakv.koreaderlauncher.domain.page.widget
 import io.github.woxakv.koreaderlauncher.domain.page.GridPosition
 import io.github.woxakv.koreaderlauncher.domain.page.GridSettings
 import io.github.woxakv.koreaderlauncher.domain.page.GridSpec
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.MoveItemToPageUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.MoveItemUseCase
@@ -22,6 +23,8 @@ import io.github.woxakv.koreaderlauncher.domain.page.RemoveItemUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.ResizeItemUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.RestackItemUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.SetItemCardUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.SetItemSpacingUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.WidgetSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.TurnPageUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.UpdateLauncherWidgetUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.Page
@@ -63,7 +66,7 @@ data class PageUiState(
     val pageIndex: Int = 0,
     /** The item picked up to move to another Page, until it is placed or cancelled. */
     val carrying: Carry? = null,
-    val pageMarginDp: Int = GridSettings.DEFAULT_PAGE_MARGIN_DP,
+    val spacing: PageSpacing = PageSpacing(),
     /** Whether the hint about the home screen's gestures is still needed. */
     val showGestureHint: Boolean = false,
 )
@@ -81,6 +84,7 @@ class PageViewModel @Inject constructor(
     private val restackItem: RestackItemUseCase,
     private val updateWidget: UpdateLauncherWidgetUseCase,
     private val setItemCard: SetItemCardUseCase,
+    private val setItemSpacing: SetItemSpacingUseCase,
     private val turnPage: TurnPageUseCase,
     private val addPage: AddPageUseCase,
     private val launchWidgetApp: LaunchWidgetAppUseCase,
@@ -119,11 +123,11 @@ class PageViewModel @Inject constructor(
 
     val state: StateFlow<PageUiState> = combine(
         pageState,
-        launcherSettings.pageMarginDp,
+        launcherSettings.pageSpacing,
         launcherSettings.learnedHomeGestures,
         carrying,
-    ) { state, marginDp, learned, carry ->
-        state.copy(carrying = carry, pageMarginDp = marginDp, showGestureHint = !learned.containsAll(HomeGesture.entries))
+    ) { state, spacing, learned, carry ->
+        state.copy(carrying = carry, spacing = spacing, showGestureHint = !learned.containsAll(HomeGesture.entries))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PageUiState())
 
     /** The user long-pressed the Page to edit it, add to it or open Settings. */
@@ -247,6 +251,11 @@ class PageViewModel @Inject constructor(
     /** Draws the item [itemId] as a card, or plain again. */
     fun onSetItemCard(itemId: String, card: Boolean) = editCurrentPage { target ->
         setItemCard(target.item(itemId), card)
+    }
+
+    /** Gives the item [itemId] its own External and Gap spacing; a null value follows the global one. */
+    fun onSetItemSpacing(itemId: String, spacing: WidgetSpacing) = editCurrentPage { target ->
+        setItemSpacing(target.item(itemId), spacing)
     }
 
     fun onUpdateWidget(itemId: String, transform: (LauncherWidget) -> LauncherWidget) = editCurrentPage { target ->

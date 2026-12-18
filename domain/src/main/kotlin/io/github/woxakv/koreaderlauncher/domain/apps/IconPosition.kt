@@ -1,4 +1,4 @@
 package io.github.woxakv.koreaderlauncher.domain.apps
 
-/** Whether a list of apps shows their icons, and on which side of the name. */
-enum class IconPosition { OFF, LEFT, RIGHT }
+/** What a List shows of an app's icon: none, beside the name on either side, or the icon alone. */
+enum class IconPosition { OFF, LEFT, RIGHT, ONLY }

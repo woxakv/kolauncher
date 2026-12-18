@@ -26,8 +26,11 @@ private val LARGE_MIN_HEIGHT = 130.dp
 @Composable
 fun HighlightOfTheDayWidgetContent(shown: HighlightOfTheDay, dark: Boolean, onClick: Action) {
     val large = LocalSize.current.height >= LARGE_MIN_HEIGHT
+    val spacing = LocalWidgetSpacing.current
     Column(
-        modifier = GlanceModifier.fillMaxSize().padding(4.dp).clickable(onClick),
+        modifier = GlanceModifier.fillMaxSize()
+            .padding(horizontal = spacing.externalHorizontalDp.dp, vertical = spacing.externalVerticalDp.dp)
+            .clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -37,10 +40,10 @@ fun HighlightOfTheDayWidgetContent(shown: HighlightOfTheDay, dark: Boolean, onCl
                 PlateText("“${shown.text}”", dark, fontSize = 14.sp, maxLines = if (large) 8 else 4, role = TextRole.QUOTE)
                 if (large) {
                     shown.note?.let {
-                        Spacer(GlanceModifier.height(4.dp))
+                        Spacer(GlanceModifier.height(spacing.gapDp.dp))
                         PlateText(it, dark, fontSize = 12.sp, maxLines = 3, role = TextRole.SUPPORTING)
                     }
-                    Spacer(GlanceModifier.height(4.dp))
+                    Spacer(GlanceModifier.height(spacing.gapDp.dp))
                     PlateText(shown.bookTitle, dark, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }

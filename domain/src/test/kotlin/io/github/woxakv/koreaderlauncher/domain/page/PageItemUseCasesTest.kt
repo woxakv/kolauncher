@@ -1,6 +1,10 @@
 package io.github.woxakv.koreaderlauncher.domain.page
 
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_EXTERNAL_KEY
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_GAP_KEY
+import io.github.woxakv.koreaderlauncher.domain.backup.WIDGET_SPACING_FOLLOWS_GLOBAL
+import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
 
 import io.github.woxakv.koreaderlauncher.domain.widgets.asIdReleaser
 import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetHost
@@ -25,6 +29,11 @@ class PageItemUseCasesTest {
     private val removeItem = RemoveItemUseCase(repository, WidgetHost.None.asIdReleaser())
     private val restackItem = RestackItemUseCase(repository)
     private val updateWidget = UpdateLauncherWidgetUseCase(repository)
+    private val settings = object : WidgetSettingsStore {
+        val written = mutableListOf<Map<String, Any>>()
+        override suspend fun read(widget: HostedWidget): Map<String, Any> = emptyMap()
+        override suspend fun write(widget: HostedWidget, settings: Map<String, Any>) { written += settings }
+    }
 
     private val page get() = repository.state.value.pages.single { it.id == pageId }
 
@@ -39,6 +48,38 @@ class PageItemUseCasesTest {
 
         SetItemCardUseCase(repository)(target, card = false)
         assertEquals(before, page.items.single { it.id == id })
+    }
+
+    @Test
+    fun `an item can have its own spacing and go back to following the global one`() = runTest {
+        val id = addLauncherWidget(PageTarget(pageId, grid), LauncherWidget.Clock(), at = null)!!
+        val before = page.items.single { it.id == id }
+        val target = ItemTarget(PageTarget(pageId, grid), id)
+
+        SetItemSpacingUseCase(repository, settings)(target, WidgetSpacing(externalDp = 0, gapDp = 12))
+        assertEquals(before.copy(spacing = WidgetSpacing(0, 12)), page.items.single { it.id == id })
+
+        SetItemSpacingUseCase(repository, settings)(target, WidgetSpacing())
+        assertEquals(before, page.items.single { it.id == id })
+        assertTrue("a Launcher widget has no settings to write", settings.written.isEmpty())
+    }
+
+    @Test
+    fun `a hosted widget is handed its own spacing in its settings, and told to follow the global one again`() = runTest {
+        val widget = HostedWidget(7, WidgetProvider("pkg", "Cls", 0L))
+        val id = addHostedWidget(PageTarget(pageId, grid), widget, 100, 100)!!
+        val target = ItemTarget(PageTarget(pageId, grid), id)
+
+        SetItemSpacingUseCase(repository, settings)(target, WidgetSpacing(externalDp = 8, gapDp = null))
+        SetItemSpacingUseCase(repository, settings)(target, WidgetSpacing())
+
+        assertEquals(
+            listOf(
+                mapOf(WIDGET_EXTERNAL_KEY to 8, WIDGET_GAP_KEY to WIDGET_SPACING_FOLLOWS_GLOBAL),
+                mapOf(WIDGET_EXTERNAL_KEY to WIDGET_SPACING_FOLLOWS_GLOBAL, WIDGET_GAP_KEY to WIDGET_SPACING_FOLLOWS_GLOBAL),
+            ),
+            settings.written,
+        )
     }
 
     @Test

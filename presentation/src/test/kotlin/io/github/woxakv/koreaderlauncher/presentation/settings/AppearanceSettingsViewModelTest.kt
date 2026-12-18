@@ -16,7 +16,11 @@ import io.github.woxakv.koreaderlauncher.domain.appearance.ApplyAppearanceLookUs
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearancePreset
 import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundImageStore
 import io.github.woxakv.koreaderlauncher.domain.appearance.ImportBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveAllBackgroundImagesUseCase
 import io.github.woxakv.koreaderlauncher.domain.appearance.RemoveBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SelectBackgroundImageUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.SetBackgroundRotationUseCase
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder
 import io.github.woxakv.koreaderlauncher.domain.appearance.AppearanceSettings
 import io.github.woxakv.koreaderlauncher.domain.appearance.ThemeMode
 import io.github.woxakv.koreaderlauncher.domain.appearance.SetBoldTextUseCase
@@ -104,6 +108,9 @@ class AppearanceSettingsViewModelTest {
             applyEinkPreset = testApplyEinkPreset(appearanceSettings),
             importBackgroundImage = ImportBackgroundImageUseCase(appearanceSettings, noImages),
             removeBackgroundImage = RemoveBackgroundImageUseCase(appearanceSettings, noImages),
+            removeAllBackgroundImages = RemoveAllBackgroundImagesUseCase(appearanceSettings, noImages),
+            selectBackgroundImage = SelectBackgroundImageUseCase(appearanceSettings),
+            setBackgroundRotation = SetBackgroundRotationUseCase(appearanceSettings, testTime),
             applyLook = ApplyAppearanceLookUseCase(appearanceSettings),
             setShadow = io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowUseCase(appearanceSettings),
             setShadowStyle = io.github.woxakv.koreaderlauncher.domain.appearance.SetShadowStyleUseCase(appearanceSettings),
@@ -115,6 +122,56 @@ class AppearanceSettingsViewModelTest {
     private fun TestScope.observe() {
         backgroundScope.launch { viewModel.appearance.collect {} }
         advanceUntilIdle()
+    }
+
+    @Test
+    fun `tapping a Background picture makes it current, and removing one or all updates the list`() = runTest {
+        appearanceSettings.appearance.value = AppearanceSettings(
+            backgroundImage = "a",
+            backgroundImages = listOf("a", "b", "c"),
+            homeBackgroundOpacity = 0,
+        )
+        observe()
+
+        viewModel.onSelectBackgroundImage("b")
+        advanceUntilIdle()
+        assertEquals("b", viewModel.appearance.value.backgroundImage)
+
+        viewModel.onRemoveBackgroundImage("b")
+        advanceUntilIdle()
+        assertEquals(listOf("a", "c"), viewModel.appearance.value.backgroundImages)
+        assertEquals("c", viewModel.appearance.value.backgroundImage)
+
+        viewModel.onRemoveAllBackgroundImages()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), viewModel.appearance.value.backgroundImages)
+        assertEquals(null, viewModel.appearance.value.backgroundImage)
+    }
+
+    @Test
+    fun `the Rotation interval is typed in hours, a comma counts, and a bad one is refused and keeps the last good one`() = runTest {
+        observe()
+
+        viewModel.onRotationIntervalTyped("0,5")
+        advanceUntilIdle()
+        assertEquals(0.5, viewModel.appearance.value.backgroundRotation.intervalHours, 0.0)
+        assertFalse(viewModel.intervalInvalid.value)
+
+        for (bad in listOf("", "abc", "0.01", "721")) {
+            viewModel.onRotationIntervalTyped(bad)
+            advanceUntilIdle()
+            assertTrue(bad, viewModel.intervalInvalid.value)
+            assertEquals(0.5, viewModel.appearance.value.backgroundRotation.intervalHours, 0.0)
+        }
+
+        viewModel.onRotationEnabledChange(true)
+        viewModel.onRotationOrderChange(RotationOrder.RANDOM)
+        advanceUntilIdle()
+        viewModel.onRotationEnabledChange(false)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.appearance.value.backgroundRotation.enabled)
+        assertEquals(RotationOrder.RANDOM, viewModel.appearance.value.backgroundRotation.order)
+        assertEquals(0.5, viewModel.appearance.value.backgroundRotation.intervalHours, 0.0)
     }
 
     @Test
@@ -545,8 +602,14 @@ class AppearanceSettingsViewModelTest {
     }
 }
 
+private val testTime = object : io.github.woxakv.koreaderlauncher.core.time.TimeProvider {
+    override fun now(): java.time.Instant = java.time.Instant.ofEpochMilli(1_000_000)
+    override fun zone(): java.time.ZoneId = java.time.ZoneId.of("UTC")
+}
+
 private val noImages = object : BackgroundImageStore {
     override suspend fun import(uri: String): String? = null
+    override suspend fun delete(name: String) {}
     override suspend fun clear() {}
     override suspend fun file(name: String): java.io.File? = null
 }

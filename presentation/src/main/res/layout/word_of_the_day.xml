@@ -1,53 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A RemoteViews layout rather than Glance text: only a real TextView can set one word in bold and
-     end truncated text with an ellipsis. The text is drawn straight on the Page or the Card; there is no panel or plate. -->
+     end truncated text with an ellipsis. The text is drawn straight on the Page or the Card; there is no panel or plate, and it runs to the edge of the box: External spacing is set from code as the padding of the root, and Gap as the top padding of each line. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:id="@+id/word_of_the_day_root"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:padding="0dp">
 
     <TextView
         android:id="@+id/word_of_the_day_word"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
         android:ellipsize="end"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
+        android:paddingHorizontal="0dp"
         android:textSize="18sp"
         android:maxLines="1"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/word_of_the_day_definition"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
         android:ellipsize="end"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
+        android:paddingHorizontal="0dp"
         android:textSize="13sp" />
 
     <TextView
         android:id="@+id/word_of_the_day_context"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
         android:ellipsize="end"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
+        android:paddingHorizontal="0dp"
         android:textSize="13sp" />
 
     <TextView
         android:id="@+id/word_of_the_day_book"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
         android:ellipsize="end"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
+        android:paddingHorizontal="0dp"
         android:textSize="12sp"
         android:maxLines="1"
         android:textStyle="italic" />

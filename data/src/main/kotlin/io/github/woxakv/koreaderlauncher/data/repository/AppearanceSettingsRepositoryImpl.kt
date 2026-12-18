@@ -6,7 +6,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import io.github.woxakv.koreaderlauncher.domain.appearance.BackgroundRotation
+import io.github.woxakv.koreaderlauncher.domain.appearance.RotationOrder
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -50,6 +54,12 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
     private val legacyFontNameKey = stringPreferencesKey("appearance_custom_font_name")
     private val fontsKey = stringPreferencesKey("appearance_fonts")
     private val backgroundImageKey = stringPreferencesKey("appearance_background_image")
+    private val backgroundImagesKey = stringPreferencesKey("appearance_background_images")
+    private val rotationEnabledKey = booleanPreferencesKey("appearance_rotation_enabled")
+    private val rotationHoursKey = doublePreferencesKey("appearance_rotation_hours")
+    private val rotationOrderKey = stringPreferencesKey("appearance_rotation_order")
+    private val rotationLastChangeKey = longPreferencesKey("appearance_rotation_last_change")
+    private val rotationShownKey = stringPreferencesKey("appearance_rotation_shown")
     private val boldTextKey = booleanPreferencesKey("appearance_bold_text")
     private val textScaleKey = floatPreferencesKey("appearance_text_scale")
     private val labelAlignmentKey = stringPreferencesKey("appearance_label_alignment")
@@ -93,6 +103,17 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
                 ),
                 fonts = prefs.fonts(),
                 backgroundImage = prefs[backgroundImageKey],
+                // An install from before several pictures holds only the current one: it is the list.
+                backgroundImages = prefs[backgroundImagesKey]?.split('\n')?.filter { it.isNotBlank() }
+                    ?: listOfNotNull(prefs[backgroundImageKey]),
+                backgroundRotation = BackgroundRotation(
+                    enabled = prefs[rotationEnabledKey] ?: false,
+                    intervalHours = prefs[rotationHoursKey]?.takeIf(BackgroundRotation::isValidInterval)
+                        ?: BackgroundRotation.DEFAULT_HOURS,
+                    order = enumOrNull<RotationOrder>(prefs[rotationOrderKey]) ?: RotationOrder.IN_ORDER,
+                    lastChangeAt = prefs[rotationLastChangeKey] ?: 0,
+                    shown = prefs[rotationShownKey]?.split('\n')?.filter { it.isNotBlank() }.orEmpty(),
+                ),
                 boldText = prefs[boldTextKey] ?: defaults.boldText,
                 textScale = AppearanceSettings.coerceTextScale(prefs[textScaleKey] ?: defaults.textScale),
                 drawerText = DrawerText(
@@ -153,6 +174,20 @@ class AppearanceSettingsRepositoryImpl @Inject constructor(
                 default = FontRef.Added(CustomFontStore.LEGACY_ID),
             )
         } ?: FontSettings()
+
+    override suspend fun setBackgroundImages(names: List<String>) {
+        dataStore.edit { it[backgroundImagesKey] = names.joinToString("\n") }
+    }
+
+    override suspend fun setBackgroundRotation(rotation: BackgroundRotation) {
+        dataStore.edit {
+            it[rotationEnabledKey] = rotation.enabled
+            it[rotationHoursKey] = rotation.intervalHours
+            it[rotationOrderKey] = rotation.order.name
+            it[rotationLastChangeKey] = rotation.lastChangeAt
+            it[rotationShownKey] = rotation.shown.joinToString("\n")
+        }
+    }
 
     override suspend fun setBackgroundImage(name: String?) {
         dataStore.edit { if (name == null) it.remove(backgroundImageKey) else it[backgroundImageKey] = name }

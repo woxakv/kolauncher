@@ -23,12 +23,14 @@ import io.github.woxakv.koreaderlauncher.domain.page.RenamePageUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.ResizeItemUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.RestackItemUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.StepGridCellSizeUseCase
-import io.github.woxakv.koreaderlauncher.domain.page.StepPageMarginUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.StepPageSpacingUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.LaunchWidgetAppUseCase
 import io.github.woxakv.koreaderlauncher.domain.apps.AppActions
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import io.github.woxakv.koreaderlauncher.domain.page.TurnPageUseCase
+import io.github.woxakv.koreaderlauncher.domain.backup.WidgetSettingsStore
 import io.github.woxakv.koreaderlauncher.domain.page.SetItemCardUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.SetItemSpacingUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.UpdateLauncherWidgetUseCase
 import io.github.woxakv.koreaderlauncher.domain.widgets.WidgetHost
 import io.github.woxakv.koreaderlauncher.domain.widgets.asIdReleaser
@@ -77,6 +79,10 @@ object PagesModule {
     fun provideSetItemCardUseCase(repository: PageLayoutRepository) = SetItemCardUseCase(repository)
 
     @Provides
+    fun provideSetItemSpacingUseCase(repository: PageLayoutRepository, widgetSettings: WidgetSettingsStore) =
+        SetItemSpacingUseCase(repository, widgetSettings)
+
+    @Provides
     fun provideUpdateLauncherWidgetUseCase(repository: PageLayoutRepository) = UpdateLauncherWidgetUseCase(repository)
 
     @Provides
@@ -108,7 +114,7 @@ object PagesModule {
     fun provideStepGridCellSizeUseCase(settings: LauncherSettingsRepository) = StepGridCellSizeUseCase(settings)
 
     @Provides
-    fun provideStepPageMarginUseCase(settings: LauncherSettingsRepository) = StepPageMarginUseCase(settings)
+    fun provideStepPageSpacingUseCase(settings: LauncherSettingsRepository) = StepPageSpacingUseCase(settings)
 
     @Provides
     fun provideLaunchWidgetAppUseCase(appActions: AppActions) = LaunchWidgetAppUseCase(appActions)

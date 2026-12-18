@@ -1,7 +1,10 @@
 package io.github.woxakv.koreaderlauncher.domain.onboarding
 
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
+import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
 import io.github.woxakv.koreaderlauncher.domain.navigation.NavBarSettings
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
 import io.github.woxakv.koreaderlauncher.domain.page.GridSettings
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
@@ -32,10 +35,10 @@ class OnboardingTest {
             navBar.value = settings
         }
 
-        override val pageMarginDp = MutableStateFlow(GridSettings.DEFAULT_PAGE_MARGIN_DP)
+        override val pageSpacing = MutableStateFlow(PageSpacing())
 
-        override suspend fun setPageMarginDp(marginDp: Int) {
-            pageMarginDp.value = GridSettings.coercePageMargin(marginDp)
+        override suspend fun setPageSpacing(spacing: PageSpacing) {
+            pageSpacing.value = spacing
         }
 
         override val learnedHomeGestures = MutableStateFlow(emptySet<HomeGesture>())
@@ -44,10 +47,18 @@ class OnboardingTest {
             learnedHomeGestures.value += gesture
         }
 
-        override val drawerIcons = MutableStateFlow(IconPosition.OFF)
+        override val drawerArrangement = MutableStateFlow(Arrangement())
+        override val iconPack = MutableStateFlow<String?>(null)
+        override suspend fun setIconPack(packageName: String?) { iconPack.value = packageName }
+        override val grayscaleIcons = MutableStateFlow(false)
+        override suspend fun setGrayscaleIcons(enabled: Boolean) { grayscaleIcons.value = enabled }
+        override val librarySort = MutableStateFlow(LibrarySort.LATEST_OPENED)
+        override suspend fun setLibrarySort(sort: LibrarySort) { librarySort.value = sort }
+        override val libraryGroupBy = MutableStateFlow(GroupBy.NONE)
+        override suspend fun setLibraryGroupBy(groupBy: GroupBy) { libraryGroupBy.value = groupBy }
 
-        override suspend fun setDrawerIcons(position: IconPosition) {
-            drawerIcons.value = position
+        override suspend fun setDrawerArrangement(arrangement: Arrangement) {
+            drawerArrangement.value = arrangement
         }
 
         override val showStatusBar = MutableStateFlow(false)

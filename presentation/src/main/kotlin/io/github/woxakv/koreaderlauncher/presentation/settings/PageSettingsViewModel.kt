@@ -7,8 +7,9 @@ import io.github.woxakv.koreaderlauncher.domain.page.AddLauncherWidgetUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.LauncherWidget
 import io.github.woxakv.koreaderlauncher.domain.page.PageTarget
 import io.github.woxakv.koreaderlauncher.domain.page.StepGridCellSizeUseCase
-import io.github.woxakv.koreaderlauncher.domain.page.StepPageMarginUseCase
+import io.github.woxakv.koreaderlauncher.domain.page.StepPageSpacingUseCase
 import io.github.woxakv.koreaderlauncher.domain.page.GridSettings
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
 import io.github.woxakv.koreaderlauncher.domain.page.PageLayoutRepository
 import io.github.woxakv.koreaderlauncher.domain.repository.LauncherSettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,18 +26,23 @@ class PageSettingsViewModel @Inject constructor(
     private val layoutRepository: PageLayoutRepository,
     private val addLauncherWidget: AddLauncherWidgetUseCase,
     private val stepGridCellSize: StepGridCellSizeUseCase,
-    private val stepPageMargin: StepPageMarginUseCase,
+    private val stepPageSpacing: StepPageSpacingUseCase,
 ) : ViewModel() {
 
     val cellSizeDp: StateFlow<Int> = launcherSettings.gridCellSizeDp
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GridSettings.DEFAULT_CELL_SIZE_DP)
 
-    val pageMarginDp: StateFlow<Int> = launcherSettings.pageMarginDp
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GridSettings.DEFAULT_PAGE_MARGIN_DP)
+    val pageSpacing: StateFlow<PageSpacing> = launcherSettings.pageSpacing
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PageSpacing())
 
-    /** Changes the side margins by [steps] of [GridSettings.PAGE_MARGIN_STEP_DP]. */
-    fun onPageMarginStep(steps: Int) {
-        viewModelScope.launch { stepPageMargin(steps) }
+    /** Changes External spacing by [steps] of [PageSpacing.STEP_DP]. */
+    fun onExternalSpacingStep(steps: Int) {
+        viewModelScope.launch { stepPageSpacing.external(steps) }
+    }
+
+    /** Changes Gap spacing by [steps] of [PageSpacing.STEP_DP]. */
+    fun onGapSpacingStep(steps: Int) {
+        viewModelScope.launch { stepPageSpacing.gap(steps) }
     }
 
     /** Changes the cell size by [steps] of [GridSettings.CELL_SIZE_STEP_DP]. */

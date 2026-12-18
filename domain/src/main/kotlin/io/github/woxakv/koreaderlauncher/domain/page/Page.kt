@@ -1,7 +1,7 @@
 package io.github.woxakv.koreaderlauncher.domain.page
 
 import io.github.woxakv.koreaderlauncher.domain.apps.AppId
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
 import io.github.woxakv.koreaderlauncher.domain.appearance.FontRef
 
 /**
@@ -36,6 +36,8 @@ data class PageItem(
     val widget: PageWidget,
     /** Whether the item is drawn as a card: the design tokens' outline, corners and Card fill, if one is set. */
     val card: Boolean = false,
+    /** The widget's own External and Gap spacing; a value left null follows the global one. */
+    val spacing: WidgetSpacing = WidgetSpacing(),
 )
 
 /**
@@ -84,7 +86,7 @@ sealed interface LauncherWidget : PageWidget {
         val slots: List<AppSlot> = List(DEFAULT_APP_LIST_SLOT_COUNT) { AppSlot() },
         val direction: ListDirection = ListDirection.VERTICAL,
         val alignment: HorizontalAlignment = HorizontalAlignment.START,
-        val icons: IconPosition = IconPosition.OFF,
+        val arrangement: Arrangement = Arrangement(),
         val font: FontRef? = null,
         val textSize: Int? = null,
     ) : LauncherWidget {

@@ -46,8 +46,8 @@ tabs can be reordered and renamed in Settings > Navigation Bar (`NavBarSettings`
 
 ## Library
 
-- **Library tab**: search and sort the whole Library, 25 books a page with a scrolling list, open a book in KOReader or
-  Share it. Shown once the Books folder is granted.
+- **Library tab**: search and sort the whole Library from one bottom bar (filter button, search, `‹ 2/4 ›` paging that wraps; the filter button opens a dialog with Sort, Group by and Receive; the Sort and Group by are kept when the launcher closes, the search only while it runs), 25 compact rows a page, open a book in KOReader or
+  Share it from its ⋮ menu. Shown once the Books folder is granted.
 - **Receive into Books**: share a book file to KoLauncher and it is saved in the Books folder,
   never overwriting (ADR 0007). The Library tab's
   **Receive** button also shows an address and QR code: another device on the same network opens it

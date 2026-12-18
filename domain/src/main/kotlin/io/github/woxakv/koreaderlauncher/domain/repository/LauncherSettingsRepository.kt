@@ -1,6 +1,9 @@
 package io.github.woxakv.koreaderlauncher.domain.repository
 
-import io.github.woxakv.koreaderlauncher.domain.apps.IconPosition
+import io.github.woxakv.koreaderlauncher.domain.apps.Arrangement
+import io.github.woxakv.koreaderlauncher.domain.library.GroupBy
+import io.github.woxakv.koreaderlauncher.domain.page.PageSpacing
+import io.github.woxakv.koreaderlauncher.domain.library.LibrarySort
 import io.github.woxakv.koreaderlauncher.domain.navigation.NavBarSettings
 import io.github.woxakv.koreaderlauncher.domain.onboarding.HomeGesture
 import io.github.woxakv.koreaderlauncher.domain.page.VerticalAlignment
@@ -16,10 +19,33 @@ interface LauncherSettingsRepository {
 
     suspend fun setAutoOpenKeyboard(enabled: Boolean)
 
-    /** Whether the app drawer shows app icons, and on which side. Defaults to off. */
-    val drawerIcons: Flow<IconPosition>
+    /** How the app drawer lays out its apps. Defaults to a List without icons. */
+    val drawerArrangement: Flow<Arrangement>
 
-    suspend fun setDrawerIcons(position: IconPosition)
+    suspend fun setDrawerArrangement(arrangement: Arrangement)
+
+    /**
+     * The package name of the Icon pack that draws app icons, or null for the apps' own. It stays
+     * set while that pack is uninstalled.
+     */
+    val iconPack: Flow<String?>
+
+    suspend fun setIconPack(packageName: String?)
+
+    /** Whether every app icon is drawn in grays, from an Icon pack or not. Defaults to false. */
+    val grayscaleIcons: Flow<Boolean>
+
+    suspend fun setGrayscaleIcons(enabled: Boolean)
+
+    /** How the Library tab orders its books. Defaults to the latest opened. */
+    val librarySort: Flow<LibrarySort>
+
+    suspend fun setLibrarySort(sort: LibrarySort)
+
+    /** How the Library tab gathers books into Stacks. Defaults to None. */
+    val libraryGroupBy: Flow<GroupBy>
+
+    suspend fun setLibraryGroupBy(groupBy: GroupBy)
 
     /**
      * Whether the app drawer launches the app at once when its search leaves exactly one. Defaults
@@ -43,12 +69,13 @@ interface LauncherSettingsRepository {
     suspend fun setGridCellSizeDp(cellSizeDp: Int)
 
     /**
-     * The Page's side margins in dp, within GridSettings' range. Defaults to
-     * GridSettings.DEFAULT_PAGE_MARGIN_DP.
+     * The global External and Gap spacing of the Pages. An install that had Side margins before this
+     * keeps 0 above and below until External is first changed; a new install gets it on all sides
+     * when onboarding completes.
      */
-    val pageMarginDp: Flow<Int>
+    val pageSpacing: Flow<PageSpacing>
 
-    suspend fun setPageMarginDp(marginDp: Int)
+    suspend fun setPageSpacing(spacing: PageSpacing)
 
     /** The bottom navigation bar's tabs, their order and names, and whether Home shows it. */
     val navBar: Flow<NavBarSettings>
